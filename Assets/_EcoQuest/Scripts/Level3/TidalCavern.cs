@@ -1,0 +1,72 @@
+using UnityEngine;
+
+namespace EcoQuest
+{
+    public sealed class TidalCavern : MonoBehaviour
+    {
+        [SerializeField] private Level1Game level;
+        [SerializeField] private Transform water;
+        [SerializeField] private Transform[] hiddenRocks;
+        [SerializeField] private float dryHeight;
+        [SerializeField] private float floodHeight;
+        private Rigidbody2D playerBody;
+        private Collider2D playerShape;
+        private Vector3 waterStart;
+        private Vector2 lastPosition;
+        private float elapsed;
+        private float stillTime;
+        private bool waiting;
+
+        private void Start()
+        {
+            playerBody = level.Player.GetComponent<Rigidbody2D>();
+            playerShape = level.Player.GetComponent<Collider2D>();
+            lastPosition = playerBody.position;
+            waterStart = water.localPosition;
+        }
+
+        private void Update() => Advance(Time.deltaTime);
+
+        private void Advance(float delta)
+        {
+            if (delta <= 0f) return;
+            elapsed += delta;
+            float phase = Mathf.Repeat(elapsed, 30f);
+            bool active = elapsed >= 30f && phase < 12f;
+            float tide = active ? Mathf.Clamp01(Mathf.Min(phase, 12f - phase) / 4f) : 0f;
+            float surface = Mathf.Lerp(dryHeight, floodHeight, tide);
+            water.localPosition = waterStart + Vector3.up * (surface - dryHeight);
+
+            if (waiting && !active)
+            {
+                waiting = false;
+                level.SetTideWaiting(false);
+            }
+            else if (!waiting && active &&
+                (playerShape.bounds.min.y < surface || level.ashi.transform.position.y < surface - .06f))
+            {
+                waiting = true;
+                stillTime = 0f;
+                level.SetTideWaiting(true);
+            }
+
+            Vector2 position = playerBody.position;
+            bool nearRock = false;
+            foreach (Transform rock in hiddenRocks)
+            {
+                if (rock.gameObject.activeInHierarchy &&
+                    Mathf.Abs(rock.position.x - position.x) <= 1.25f &&
+                    Mathf.Abs(rock.position.y - playerShape.bounds.min.y) <= .9f)
+                {
+                    nearRock = true;
+                    break;
+                }
+            }
+            bool moving = (position - lastPosition).sqrMagnitude > .000001f ||
+                playerBody.velocity.sqrMagnitude > .01f || !level.Player.IsGrounded;
+            lastPosition = position;
+            stillTime = !waiting && nearRock && !moving ? stillTime + delta : 0f;
+            level.ashi.SetTideCue(!waiting && phase >= 25f, stillTime >= 3f);
+        }
+    }
+}

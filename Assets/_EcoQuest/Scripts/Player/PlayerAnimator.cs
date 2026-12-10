@@ -21,8 +21,29 @@ namespace EcoQuest
         private static readonly int OnLadderHash = Animator.StringToHash("OnLadder");
         private static readonly int CollectHash = Animator.StringToHash("Collect");
 
+        [SerializeField] private Sprite pushingPose;
+        private SpriteRenderer playerSprite;
+        private Sprite standingPose;
+        private bool showingPushPose;
+        private void LateUpdate()
+        {
+            if (pushingPose == null || playerSprite == null) return;
+            if (playerController.IsPushing)
+            {
+                if (!showingPushPose) standingPose = playerSprite.sprite;
+                showingPushPose = true;
+                playerSprite.sprite = pushingPose;
+            }
+            else if (showingPushPose)
+            {
+                showingPushPose = false;
+                if (playerSprite.sprite == pushingPose) playerSprite.sprite = standingPose;
+            }
+        }
+
         private void Awake()
         {
+            playerSprite = GetComponent<SpriteRenderer>();
             if (animator == null) animator = GetComponent<Animator>();
             if (playerController == null) playerController = GetComponent<PlayerController>();
             if (rb == null) rb = GetComponent<Rigidbody2D>();

@@ -6,12 +6,20 @@ namespace EcoQuest
     {
         [Header("垃圾数据")]
         [SerializeField] private TrashData trashData;
+        [SerializeField] private bool english;
+        [SerializeField] private bool prioritizePickup;
+        public bool PrioritizePickup => prioritizePickup;
         public TrashData Data => trashData;
+
+        private void Awake()
+        {
+            if (prioritizePickup) GetComponent<Collider2D>().isTrigger = true;
+        }
 
         public override string GetPrompt()
         {
             string itemName = trashData != null ? trashData.displayName : "垃圾";
-            return $"按 E 拾取：{itemName}";
+            return english ? $"E   Pick up {itemName}" : $"按 E 拾取：{itemName}";
         }
 
         public override void Interact(GameObject interactor)

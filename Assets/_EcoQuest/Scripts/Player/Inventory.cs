@@ -7,6 +7,7 @@ namespace EcoQuest
     {
         [Header("背包规则")]
         [SerializeField] private int capacity = 4; // 来源：Step 3 & 4，背包固定为 4 格
+        [SerializeField] private bool english;
         [SerializeField] private List<TrashData> items = new List<TrashData>();
         public event Action InventoryChanged;
         public event Action<string> NoticeChanged;
@@ -24,12 +25,19 @@ namespace EcoQuest
             }
             if (IsFull)
             {
-                Notify($"背包已满（{items.Count}/{capacity}）。");
+                Notify(english ? "The backpack is full." : $"背包已满（{items.Count}/{capacity}）。");
                 return false;
             }
             items.Add(item);
             InventoryChanged?.Invoke();
-            Notify($"已拾取：{item.displayName}");
+            Notify(english ? $"Picked up: {item.displayName}" : $"已拾取：{item.displayName}");
+            return true;
+        }
+
+        public bool TryRemove(TrashData item)
+        {
+            if (item == null || !items.Remove(item)) return false;
+            InventoryChanged?.Invoke();
             return true;
         }
 

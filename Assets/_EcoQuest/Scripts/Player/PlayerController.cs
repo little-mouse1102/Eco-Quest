@@ -1,9 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace EcoQuest
 {
     [RequireComponent(typeof(Rigidbody2D))]
-    [RequireComponent(typeof(CapsuleCollider2D))]
     public sealed class PlayerController : MonoBehaviour
     {
         [Header("移动参数（Step 2）")]
@@ -23,8 +23,49 @@ namespace EcoQuest
         [SerializeField] private bool isGrounded;
         [SerializeField] private bool isOnLadder;
 
+        [SerializeField] private Collider2D levelLadderTop;
+        [SerializeField] private bool solidLadderOpening;
+        private readonly RaycastHit2D[] floorHits = new RaycastHit2D[4];
+        private readonly Collider2D[] mountOverlaps = new Collider2D[4];
+        [SerializeField] private Collider2D secondLadder;
+        [SerializeField] private Collider2D secondLadderTop;
+        private Collider2D nearbyLadder;
+        private Collider2D ignoredLadderTop;
+        [SerializeField] private Collider2D cratePlatform;
+        private float crateEdgeSupportTime;
+        private const float CrateEdgeGrace = .08f;
+        private readonly List<Collider2D> edgesBeingCleared = new List<Collider2D>(2);
+        private FloatingCrate crate;
+        private Collider2D LadderTop => secondLadder != null && nearbyLadder == secondLadder
+            ? secondLadderTop : levelLadderTop;
+        public bool IsPushing => crate != null;
+
+        public void ToggleCrate(FloatingCrate value)
+        {
+            if (crate == value) { crate = null; return; }
+            if (!isGrounded || isOnLadder || !value.CanPushFrom(bodyCollider)) return;
+            crate = value;
+            SetFacingDirection(value.SideFrom(rb.position.x) > 0f);
+        }
+
+        public void ReleaseCrate() => crate = null;
+
+        private void IgnoreLadderTop(Collider2D top)
+        {
+            if (ignoredLadderTop != null && ignoredLadderTop != top)
+                Physics2D.IgnoreCollision(bodyCollider, ignoredLadderTop, false);
+            ignoredLadderTop = top;
+            Physics2D.IgnoreCollision(bodyCollider, top, true);
+        }
+
+        private void RestoreLadderCollision()
+        {
+            if (ignoredLadderTop == null) return;
+            Physics2D.IgnoreCollision(bodyCollider, ignoredLadderTop, false);
+            ignoredLadderTop = null;
+        }
         private Rigidbody2D rb;
-        private CapsuleCollider2D capsuleCollider;
+        private Collider2D bodyCollider;
         private LayerMask groundMask;
         private int ladderLayer = -1;
         private float horizontalInput;
@@ -41,7 +82,7 @@ namespace EcoQuest
         private void Awake()
         {
             rb = GetComponent<Rigidbody2D>();
-            capsuleCollider = GetComponent<CapsuleCollider2D>();
+            bodyCollider = GetComponent<Collider2D>();
             initialScale = transform.localScale;
 
             rb.gravityScale = gravityScale;
@@ -79,6 +120,8 @@ namespace EcoQuest
                 Debug.LogError("EcoQuest requires a layer named 'Ladder'.", this);
             }
 
+            if (levelLadderTop != null) rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+
             if (groundCheck == null)
             {
                 Debug.LogError("Assign GroundCheck on the Player prefab.", this);
@@ -87,8 +130,21 @@ namespace EcoQuest
 
         private void Update()
         {
-            horizontalInput = Input.GetAxisRaw("Horizontal");
-            verticalInput = Input.GetAxisRaw("Vertical");
+            float horizontal = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
+                - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+            float vertical = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1f : 0f)
+                - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1f : 0f);
+            ApplyInput(horizontal, vertical, Input.GetKeyDown(KeyCode.Space));
+        }
+
+        private void ApplyInput(float horizontal, float vertical, bool jumpPressed)
+        {
+            horizontalInput = horizontal;
+            verticalInput = vertical;
+
+            if (crate != null && (jumpPressed || !crate.CanPushFrom(bodyCollider) ||
+                (horizontal != 0f && horizontal != crate.SideFrom(rb.position.x))))
+                ReleaseCrate();
 
             if (horizontalInput > 0f)
             {
@@ -97,6 +153,47 @@ namespace EcoQuest
             else if (horizontalInput < 0f)
             {
                 SetFacingDirection(false);
+            }
+
+            if (solidLadderOpening && nearbyLadder == null && ladderLayer >= 0 && Mathf.Abs(verticalInput) > .1f)
+            {
+                Vector2 atFeet = new Vector2(bodyCollider.bounds.center.x, bodyCollider.bounds.min.y + .08f);
+                nearbyLadder = Physics2D.OverlapPoint(atFeet, 1 << ladderLayer);
+            }
+
+            if (levelLadderTop != null && nearbyLadder != null && !isOnLadder && Mathf.Abs(verticalInput) > .1f)
+            {
+                Bounds ladder = nearbyLadder.bounds;
+                float feet = bodyCollider.bounds.min.y;
+                Collider2D top = LadderTop;
+                float upper = top.bounds.max.y;
+                if ((verticalInput > 0f && feet < upper - .13f) ||
+                    (verticalInput < 0f && feet > ladder.min.y + .17f))
+                {
+                    Vector2 mount = new Vector2(ladder.center.x, rb.position.y);
+                    if (solidLadderOpening)
+                    {
+                        if (Mathf.Abs(feet - upper) < .10f)
+                            mount.y += Mathf.Max(0f, upper + .035f - feet);
+
+                        var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
+                        Vector2 center = (Vector2)bodyCollider.bounds.center + mount - rb.position;
+                        int overlaps = Physics2D.OverlapBox(center, (Vector2)bodyCollider.bounds.size * .97f,
+                            0f, filter, mountOverlaps);
+                        if (overlaps == 0 || (overlaps == 1 && mountOverlaps[0] == top))
+                        {
+                            IgnoreLadderTop(top);
+                            rb.position = mount;
+                            StartClimbing();
+                        }
+                    }
+                    else
+                    {
+                        rb.position = mount;
+                        IgnoreLadderTop(top);
+                        StartClimbing();
+                    }
+                }
             }
 
             if (isGrounded)
@@ -108,7 +205,7 @@ namespace EcoQuest
                 coyoteTimer = Mathf.Max(0f, coyoteTimer - Time.deltaTime);
             }
 
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (jumpPressed)
             {
                 jumpBufferTimer = jumpBufferTime;
             }
@@ -117,7 +214,7 @@ namespace EcoQuest
                 jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
             }
 
-            if (isOnLadder && Input.GetKeyDown(KeyCode.Space))
+            if (isOnLadder && jumpPressed)
             {
                 StopClimbing();
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
@@ -132,22 +229,113 @@ namespace EcoQuest
             }
         }
 
+        private void RestoreClearedEdges(Bounds playerBounds, bool force = false)
+        {
+            for (int i = edgesBeingCleared.Count - 1; i >= 0; i--)
+            {
+                Collider2D edge = edgesBeingCleared[i];
+                if (edge != null)
+                {
+                    Bounds deck = edge.bounds;
+                    bool backAboveDeck = playerBounds.min.y >= deck.max.y &&
+                        playerBounds.center.x >= deck.min.x && playerBounds.center.x <= deck.max.x;
+                    bool clear = playerBounds.min.x > deck.max.x || playerBounds.max.x < deck.min.x ||
+                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f;
+                    if (!force && !backAboveDeck && !clear) continue;
+                    Physics2D.IgnoreCollision(bodyCollider, edge, false);
+                }
+                edgesBeingCleared.RemoveAt(i);
+            }
+        }
+
         private void FixedUpdate()
         {
+            if (!isOnLadder && ignoredLadderTop != null &&
+                !bodyCollider.bounds.Intersects(ignoredLadderTop.bounds))
+                RestoreLadderCollision();
+
             if (groundCheck != null)
             {
-                isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundMask) != null;
+                if (solidLadderOpening)
+                {
+                    Bounds playerBounds = bodyCollider.bounds;
+                    RestoreClearedEdges(playerBounds);
+                    var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
+                    int contacts = bodyCollider.Cast(Vector2.down, filter, floorHits, .075f);
+                    isGrounded = false;
+                    bool supportedByCratePlatform = false;
+                    for (int i = 0; i < contacts; i++)
+                    {
+                        if (isOnLadder || rb.velocity.y > .1f || floorHits[i].normal.y < .55f ||
+                            Physics2D.GetIgnoreCollision(bodyCollider, floorHits[i].collider)) continue;
+                        Collider2D floor = floorHits[i].collider;
+                        Bounds deck = floor.bounds;
+                        if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
+                        {
+                            if (floor == cratePlatform && playerBounds.center.x > deck.max.x &&
+                                crateEdgeSupportTime > 0f && playerBounds.min.y >= deck.max.y - .045f)
+                            {
+                                isGrounded = true;
+                                continue;
+                            }
+
+                            // The outer shoulder of the box can overlap the ledge after both feet are off.
+                            if (playerBounds.min.y >= deck.max.y - .045f)
+                            {
+                                Physics2D.IgnoreCollision(bodyCollider, floor, true);
+                                edgesBeingCleared.Add(floor);
+                            }
+                            continue;
+                        }
+                        isGrounded = true;
+                        supportedByCratePlatform |= floor == cratePlatform;
+                    }
+                    crateEdgeSupportTime = supportedByCratePlatform ? CrateEdgeGrace :
+                        Mathf.Max(0f, crateEdgeSupportTime - Time.fixedDeltaTime);
+                }
+                else
+                {
+                    Collider2D ground = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundMask);
+                    isGrounded = ground != null && (levelLadderTop == null ||
+                        (!isOnLadder && rb.velocity.y <= .1f && bodyCollider.bounds.min.y >= ground.bounds.max.y - .07f));
+                }
             }
 
             float targetVerticalSpeed = isOnLadder ? verticalInput * climbSpeed : rb.velocity.y;
-            rb.velocity = new Vector2(horizontalInput * moveSpeed, targetVerticalSpeed);
+            float targetHorizontalSpeed = horizontalInput * moveSpeed;
+            if (isOnLadder && levelLadderTop != null && nearbyLadder != null)
+            {
+                float feet = bodyCollider.bounds.min.y;
+                float top = LadderTop.bounds.max.y;
+                if (verticalInput >= 0f && (solidLadderOpening || verticalInput > 0f) && feet >= top + .03f)
+                {
+                    StopClimbing();
+                    targetVerticalSpeed = 0f;
+                }
+                else if (verticalInput < 0f && feet <= nearbyLadder.bounds.min.y + .10f)
+                {
+                    StopClimbing();
+                    targetVerticalSpeed = 0f;
+                }
+                else if (Mathf.Abs(verticalInput) > .1f)
+                {
+                    targetHorizontalSpeed = 0f;
+                }
+            }
+            if (crate != null && isGrounded)
+            {
+                targetHorizontalSpeed = horizontalInput * 3.5f;
+                crate.Push(targetHorizontalSpeed);
+            }
+            rb.velocity = new Vector2(targetHorizontalSpeed, targetVerticalSpeed);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (ladderLayer >= 0 && other.gameObject.layer == ladderLayer)
             {
-                StartClimbing();
+                nearbyLadder = other;
+                if (levelLadderTop == null) StartClimbing();
             }
         }
 
@@ -155,12 +343,29 @@ namespace EcoQuest
         {
             if (ladderLayer >= 0 && other.gameObject.layer == ladderLayer)
             {
+                if (other != nearbyLadder) return;
+                nearbyLadder = null;
                 StopClimbing();
             }
         }
 
+        public void ReturnTo(Vector2 position)
+        {
+            nearbyLadder = null;
+            ReleaseCrate();
+            StopClimbing();
+            RestoreLadderCollision();
+            RestoreClearedEdges(bodyCollider.bounds, true);
+            crateEdgeSupportTime = 0f;
+            rb.velocity = Vector2.zero;
+            rb.position = position;
+            coyoteTimer = 0f;
+            jumpBufferTimer = 0f;
+        }
+
         private void StartClimbing()
         {
+            ReleaseCrate();
             isOnLadder = true;
             rb.gravityScale = ladderGravityScale;
             rb.velocity = new Vector2(rb.velocity.x, 0f);
@@ -169,6 +374,8 @@ namespace EcoQuest
         private void StopClimbing()
         {
             isOnLadder = false;
+            if (ignoredLadderTop != null && (!solidLadderOpening || !bodyCollider.bounds.Intersects(ignoredLadderTop.bounds)))
+                RestoreLadderCollision();
             rb.gravityScale = gravityScale;
         }
 
