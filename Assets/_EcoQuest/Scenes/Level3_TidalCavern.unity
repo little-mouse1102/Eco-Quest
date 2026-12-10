@@ -16976,7 +16976,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 55bc7cb6207c515aa0b2b151c6447975, type: 3}
   hasWater: 0
   waterHeight: 0
-  nextScene: 
+  nextScene: Level4_Stoneworks
   completionTitle: Tidal Cavern
 --- !u!1 &1609
 GameObject:

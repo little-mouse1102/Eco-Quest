@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20000000000000000000000000000003, type: 3}
+  m_Name: Stoneworks
+  m_EditorClassIdentifier:
+  levelName: Level 4 - Stoneworks
+  totalTrashCount: 11
+  placedTrash:
+  - {fileID: 11400000, guid: 26cf817a048a523595f929ad25565696, type: 2}
+  - {fileID: 11400000, guid: 76a51dfa4a085c2095c3dcca30f73c92, type: 2}
+  - {fileID: 11400000, guid: c90a3208a3f6593fb378441683f48736, type: 2}
+  - {fileID: 11400000, guid: 150a866f176f5a1fa02b1b12f90e63a9, type: 2}
+  - {fileID: 11400000, guid: f938c245206f5129aadc0492c74a7893, type: 2}
+  - {fileID: 11400000, guid: b5f35f269f0353e7b800a02c23e35027, type: 2}
+  - {fileID: 11400000, guid: 50fde027640b559d8cd1bf0ec9a2cc95, type: 2}
+  - {fileID: 11400000, guid: 7403da4886ff5280b8998cb229290a64, type: 2}
+  - {fileID: 11400000, guid: 8057a8a3926758499e713137b0cda5e8, type: 2}
+  - {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
+  - {fileID: 11400000, guid: 2656e57e49c45d1eb41f60a4f1498578, type: 2}

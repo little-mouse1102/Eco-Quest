@@ -7,26 +7,27 @@ namespace EcoQuest
     {
         [SerializeField] private float travel;
         private Rigidbody2D body;
-        private float upper;
-        private float lower;
+        [SerializeField] private bool horizontal;
+        private Vector2 start;
+        private Vector2 end;
         private bool lowered;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
-            upper = body.position.y;
-            lower = upper - travel;
+            start = body.position;
+            end = start + (horizontal ? Vector2.right : Vector2.down) * travel;
         }
 
-        public bool AtBottom => Mathf.Abs(body.position.y - lower) < .015f;
+        public bool AtBottom => (body.position - end).sqrMagnitude < .015f * .015f;
 
         public void SetLowered(bool value) => lowered = value;
 
         private void FixedUpdate()
         {
-            float next = Mathf.MoveTowards(body.position.y, lowered ? lower : upper,
-                travel * Time.fixedDeltaTime / 2f);
-            body.MovePosition(new Vector2(body.position.x, next));
+            Vector2 next = Vector2.MoveTowards(body.position, lowered ? end : start,
+                Mathf.Abs(travel) * Time.fixedDeltaTime / 2f);
+            body.MovePosition(next);
         }
     }
 }
