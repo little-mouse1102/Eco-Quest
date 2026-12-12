@@ -27,6 +27,7 @@ namespace EcoQuest
         [SerializeField] private bool solidLadderOpening;
         private readonly RaycastHit2D[] floorHits = new RaycastHit2D[4];
         private readonly Collider2D[] mountOverlaps = new Collider2D[4];
+        private readonly Collider2D[] footHits = new Collider2D[4];
         [SerializeField] private Collider2D secondLadder;
         [SerializeField] private Collider2D secondLadderTop;
         private Collider2D nearbyLadder;
@@ -289,6 +290,23 @@ namespace EcoQuest
                         }
                         isGrounded = true;
                         supportedByCratePlatform |= floor == cratePlatform;
+                    }
+                    // A downward cast reports a side face when the player balances on a
+                    // platform corner, so probe a thin box under the feet instead.
+                    if (!isGrounded && rb.velocity.y <= .1f)
+                    {
+                        Vector2 probeCenter = new Vector2(playerBounds.center.x, playerBounds.min.y - .04f);
+                        Vector2 probeSize = new Vector2(playerBounds.size.x + .1f, .10f);
+                        int probes = Physics2D.OverlapBox(probeCenter, probeSize, 0f, filter, footHits);
+                        for (int i = 0; i < probes; i++)
+                        {
+                            Bounds b = footHits[i].bounds;
+                            if (b.max.y >= playerBounds.min.y - .10f && b.max.y <= playerBounds.min.y + .04f)
+                            {
+                                isGrounded = true;
+                                break;
+                            }
+                        }
                     }
                     crateEdgeSupportTime = supportedByCratePlatform ? CrateEdgeGrace :
                         Mathf.Max(0f, crateEdgeSupportTime - Time.fixedDeltaTime);
