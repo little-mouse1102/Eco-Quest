@@ -6549,8 +6549,8 @@ Transform:
   m_GameObject: {fileID: 1235}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 2.7285714, y: 0, z: 0}
+  m_LocalScale: {x: 0.64285714, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1238}
@@ -12592,6 +12592,10 @@ MonoBehaviour:
   finishSound: {fileID: 8300000, guid: e27a7dba72315178a440c982e3f54f3d, type: 3}
   config: {fileID: 11400000, guid: 24184a5ba58157f59151c718b41916c2, type: 2}
   flatFill: {fileID: 2800000, guid: a386127caaf94bb4aba1a20462fb2993, type: 3}
+  lesson: 2
+  boxArt: {fileID: 21300000, guid: aab0aabc5712592697c26c23b35858c3, type: 3}
+  pushing: {fileID: 21300000, guid: 68444b680aee50edb70f8049e79f15c4, type: 3}
+  walking: {fileID: 21300000, guid: 50000000000000000000000000000002, type: 3}
   binIcons:
   - {fileID: 2800000, guid: 5f5157d24ecf5db08831b6fae8793c94, type: 3}
   - {fileID: 2800000, guid: 1316b2466d7d5c6a82aba63990768bcc, type: 3}
@@ -14019,7 +14023,7 @@ Transform:
   m_GameObject: {fileID: 1509}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.26, y: -2.41673, z: 0}
+  m_LocalPosition: {x: 4.85, y: -2.41673, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -15986,6 +15990,10 @@ MonoBehaviour:
   celebrate: {fileID: 21300000, guid: 24a25619e0915193844484c0acefd473, type: 3}
   leadDistance: 1.07
   height: 0.86
+  sniff: {fileID: 21300000, guid: cce6eb96d1435a3f9ad3bc5e85ab6adb, type: 3}
+  scentBushes:
+  - {fileID: 1543}
+  - {fileID: 1550}
 --- !u!1 &1589
 GameObject:
   m_ObjectHideFlags: 0

@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace EcoQuest
 {
-    public sealed class Level1Game : MonoBehaviour
+    public sealed partial class Level1Game : MonoBehaviour
     {
         public PlayerController Player;
         public Camera levelCamera;
@@ -42,11 +42,8 @@ namespace EcoQuest
         [SerializeField] private bool hasWater;
         [SerializeField] private float waterHeight;
         [SerializeField] private string nextScene;
-        [SerializeField] private string completionTitle = "A Fresh Beginning";
         private readonly HashSet<TrashData> sorted = new HashSet<TrashData>();
         private TrashData selected;
-        private string notice;
-        private float noticeUntil;
         private float displayedProgress;
         private GUIStyle label;
         private GUIStyle centered;
@@ -69,13 +66,11 @@ namespace EcoQuest
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
             playerBody = Player.GetComponent<Collider2D>();
-            inventory.NoticeChanged += ShowNotice;
         }
 
         private void OnDestroy()
         {
-            if (inventory != null) inventory.NoticeChanged -= ShowNotice;
-            if (paused || guideOpen || complete) Time.timeScale = 1f;
+            if (paused || guideOpen || complete || LessonPaused) Time.timeScale = 1f;
         }
 
         private void Update()
@@ -84,6 +79,11 @@ namespace EcoQuest
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
+            if (LessonPaused && !guideOpen && !paused)
+            {
+                UpdateLesson();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (guideOpen) ToggleOverlay(false, false);
@@ -96,7 +96,6 @@ namespace EcoQuest
             {
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
-                ShowNotice(hasWater ? "Watch out for the water!" : "Back at the starting point.");
             }
 
         }
@@ -115,17 +114,20 @@ namespace EcoQuest
             TrashData item = selected;
             if (item == null || item.category != category)
             {
-                ShowNotice(BinPrompt(category));
                 return false;
             }
             if (!config.placedTrash.Contains(item) || sorted.Contains(item)) return false;
             if (!inventory.TryRemove(item)) return false;
             sorted.Add(item);
+            if (item == paper)
+            {
+                lesson = Lesson.None;
+                interactor.LessonTarget = null;
+            }
             selected = null;
             if (ExitUnlocked) gate.sprite = gateOpen;
             StartCoroutine(ThrowSticker(item.Icon, binMouth));
             if (sortSound != null) AudioSource.PlayClipAtPoint(sortSound, levelCamera.transform.position, .32f);
-            ShowNotice(ExitUnlocked ? "All sorted! The gate is open." : $"Sorted: {item.displayName}");
             return true;
         }
 
@@ -133,7 +135,6 @@ namespace EcoQuest
         {
             if (!ExitUnlocked)
             {
-                ShowNotice($"Sort all {config.totalTrashCount} items to open the gate ({SortedCount}/{config.totalTrashCount}).");
                 return false;
             }
             complete = true;
@@ -185,13 +186,6 @@ namespace EcoQuest
         private void Select(int slot)
         {
             selected = slot < inventory.Count && slot >= 0 ? inventory.Items[slot] : null;
-            noticeUntil = 0f;
-        }
-
-        private void ShowNotice(string message)
-        {
-            notice = message;
-            noticeUntil = Time.unscaledTime + 3.1f;
         }
 
         public void SetTideWaiting(bool waiting)
@@ -201,24 +195,24 @@ namespace EcoQuest
             {
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
-                ShowNotice("Flooded! Wait for the tide to recede.");
             }
-            else ShowNotice("The tide is out. You can move again.");
             UpdateControls();
         }
 
         private void UpdateControls()
         {
-            bool active = !paused && !guideOpen && !complete && !waitingForTide;
+            bool active = !LessonPaused && !paused && !guideOpen && !complete && !waitingForTide;
             Player.enabled = active;
             interactor.enabled = active;
         }
 
         private void ToggleOverlay(bool pause, bool guide)
         {
+            if (paused && !pause && lesson == Lesson.Pause) lesson = Lesson.Board;
+            if (guideOpen && !guide && lesson == Lesson.Board) lesson = Lesson.Progress;
             paused = pause;
             guideOpen = guide;
-            bool frozen = paused || guideOpen || complete;
+            bool frozen = LessonPaused || paused || guideOpen || complete;
             UpdateControls();
             Time.timeScale = frozen ? 0f : 1f;
         }
@@ -248,6 +242,7 @@ namespace EcoQuest
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
             DrawHUD();
             if (paused || guideOpen || complete) DrawOverlay();
+            else if (lesson != Lesson.None) DrawLesson();
             GUI.matrix = oldMatrix;
         }
 
@@ -295,29 +290,25 @@ namespace EcoQuest
 
         private void TrySelectInventorySlot(int index, Rect slot, Event input)
         {
-            if (!paused && !guideOpen && !complete && Hit(slot, input)) Select(index);
+            if (paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
+            Select(index);
         }
 
         private void DrawHUD()
         {
             DrawProgressFill();
             Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true);
-            //fix bug in the pause button, it was not switchable when the game was paused
-            Text(new Rect(23,22,91,49),paused ? "▶" : "Ⅱ", 32, true);
-            if (paused)
+            if (paused) PlaySymbol(PauseButton.center);
+            else PauseSymbol(PauseButton.center);
+            if (!guideOpen && !complete)
             {
-                if (Hit(new Rect(23, 19, 91, 54))) ToggleOverlay(false, false);
-            }
-            else if (!guideOpen && !complete)
-            {
-                if (Hit(new Rect(23, 19, 91, 54))) ToggleOverlay(true, false);
-                if (Hit(new Rect(53, 113, 345, 153))) ToggleOverlay(false, true);
+                if ((!LessonPaused || lesson == Lesson.Pause) && Hit(PauseButton)) ToggleOverlay(!paused, false);
+                if (!paused && (!LessonPaused || lesson == Lesson.Board) && Hit(BoardButton)) ToggleOverlay(false, true);
             }
             for (int i = 0; i < inventory.Capacity; i++)
             {
                 Rect slot = GetInventorySlot(i);
                 TrySelectInventorySlot(i, slot, Event.current);
-                Text(new Rect(slot.x + 4, slot.y + 2, 18, 18), $"{i + 1}", 14);
                 if (i >= inventory.Count) continue;
                 TrashData item = inventory.Items[i];
                 if (item == selected)
@@ -329,36 +320,16 @@ namespace EcoQuest
                     GUI.DrawTexture(new Rect(slot.x + 17, slot.y + 15, 48, 51), item.Icon.texture, ScaleMode.ScaleToFit, true);
             }
 
-            if (paused || guideOpen || complete) return;
-            Text(new Rect(65, 98, 313, 37), "SORTING GUIDE  ·  CLICK TO OPEN", 18, true);
-            bool isNotice = Time.unscaledTime < noticeUntil;
-            string message = isNotice ? notice : interactor.CurrentPrompt;
-            if (selected != null)
-            {
-                Rect details = new Rect(418, string.IsNullOrEmpty(message) ? 905 : 859, 692, 40);
-                Fill(details, new Color(.99f, .96f, .83f, .97f));
-                Text(details, $"{selected.displayName}   •   {selected.description}", 19, true);
-            }
-            if (!string.IsNullOrEmpty(message))
-            {
-                Fill(new Rect(418, 905, 692, 40), new Color(.99f, .96f, .83f, .97f));
-                Text(new Rect(429, 905, 670, 40), message, 19, true);
-            }
-            Text(new Rect(26, 994, 568, 27), "A / D  Move    •    Space  Jump    •    W / S  Climb    •    E  Interact", 19);
-            Text(new Rect(26, 1024, 550, 25), $"Click waste in your bag, then press E at its bin ({config.totalTrashCount} total).", 17);
-            Text(new Rect(1112, 996, 400, 27), config.levelName, 19, true);
         }
 
         private void DrawOverlay()
         {
-            Fill(new Rect(0, 0, Width, Height), new Color(.11f, .19f, .11f, .46f));
-            Rect panel = guideOpen ? new Rect(432, 276, 664, 530) : new Rect(475, 342, 578, 396);
-            Fill(panel, new Color32(92, 76, 44, 255));
-            Fill(new Rect(panel.x + 5, panel.y + 5, panel.width - 10, panel.height - 10), Cream);
-            string title = guideOpen ? "Sorting guide" : complete ? completionTitle : "Paused";
-            Text(new Rect(panel.x, panel.y + 23, panel.width, 62), title, 38, true);
+            Fill(new Rect(0, 0, Width, Height), Shade);
+            Rect panel = guideOpen ? new Rect(404, 276, 720, 530) : new Rect(555, 442, 418, 196);
+            Panel(panel, Cream);
             if (guideOpen)
             {
+                Text(new Rect(panel.x, panel.y + 23, panel.width, 62), "Sorting guide", 38, true);
                 string[] rules = {
                     "Paper   •   Newspaper, cardboard", "Plastic   •   Bottles, shopping bags",
                     "Glass, fabric & aluminium   •   Cans, glass bottles",
@@ -370,26 +341,35 @@ namespace EcoQuest
                     Rect rect = new Rect(panel.x + 51, panel.y + 107 + i * 61, panel.width - 102, 49);
                     Fill(new Rect(rect.x, rect.y, 5, rect.height), BinColors[i]);
                     GUI.DrawTexture(new Rect(rect.x + 14, rect.y + 3, 34, 44), binIcons[i], ScaleMode.ScaleToFit);
-                    GUI.DrawTexture(new Rect(rect.x + 55, rect.y + 5, 37, 39), binExamples[i], ScaleMode.ScaleToFit);
-                    Text(new Rect(rect.x + 109, rect.y, rect.width - 109, rect.height), rules[i], 20);
+                    Text(new Rect(rect.x + 66, rect.y, rect.width - 66, rect.height), rules[i], 20);
                 }
                 if (ActionButton(new Rect(panel.center.x - 118, panel.yMax - 84, 236, 50), "Back to level"))
                     ToggleOverlay(false, false);
             }
             else
             {
-                Text(new Rect(panel.x, panel.y + 104, panel.width, 42),
-                    complete ? $"{SortedCount} / {config.totalTrashCount} items sorted • Level complete" : $"Cleanup progress   {SortedCount} / {config.totalTrashCount}", 22, true);
-                if (!complete && ActionButton(new Rect(panel.center.x - 118, panel.y + 174, 236, 56), "Resume"))
-                    ToggleOverlay(false, false);
-                if (complete && !string.IsNullOrEmpty(nextScene) &&
-                    ActionButton(new Rect(panel.center.x - 118, panel.y + 174, 236, 56), "Next level"))
+                bool canContinue = !complete || !string.IsNullOrEmpty(nextScene);
+                Rect play = new Rect(609, 485, 138, 110);
+                Rect replay = new Rect(canContinue ? 781 : 695, 485, 138, 110);
+                if (canContinue)
                 {
-                    Time.timeScale = 1f;
-                    SceneManager.LoadScene(nextScene);
+                    Panel(play, Green);
+                    PlaySymbol(play.center);
+                    if (complete) Fill(new Rect(play.center.x + 24, play.center.y - 20, 6, 40), Ink);
+                    if (lesson == Lesson.Pause) Outline(play);
+                    if (Hit(play))
+                    {
+                        if (!complete) ToggleOverlay(false, false);
+                        else
+                        {
+                            Time.timeScale = 1f;
+                            SceneManager.LoadScene(nextScene);
+                        }
+                    }
                 }
-                if (ActionButton(new Rect(panel.center.x - 118, panel.y + 257, 236, 56),
-                    complete ? "Play again" : "Restart level")) Restart();
+                Panel(replay, new Color32(236, 205, 139, 255));
+                ReplaySymbol(replay.center);
+                if (Hit(replay)) Restart();
             }
         }
 

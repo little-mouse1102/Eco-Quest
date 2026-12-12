@@ -19,6 +19,8 @@ namespace EcoQuest
             end = start + (horizontal ? Vector2.right : Vector2.down) * travel;
         }
 
+        public float TravelSpeed => Mathf.Abs(travel) / 2f;
+
         public bool AtBottom => (body.position - end).sqrMagnitude < .015f * .015f;
 
         public void SetLowered(bool value) => lowered = value;
@@ -26,7 +28,7 @@ namespace EcoQuest
         private void FixedUpdate()
         {
             Vector2 next = Vector2.MoveTowards(body.position, lowered ? end : start,
-                Mathf.Abs(travel) * Time.fixedDeltaTime / 2f);
+                TravelSpeed * Time.fixedDeltaTime);
             body.MovePosition(next);
         }
     }

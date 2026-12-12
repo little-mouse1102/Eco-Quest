@@ -26,6 +26,9 @@ namespace EcoQuest
         [SerializeField] private Sprite barkB;
         private bool barking;
         private bool sniffing;
+        [SerializeField] private SearchBush[] scentBushes;
+        private float stillTime;
+        private Vector2 lastPosition;
         private float lastPlayerX;
         private float followDir = -1f;
 
@@ -61,11 +64,34 @@ namespace EcoQuest
             SetPose(celebrate);
         }
 
+        private void CheckBushes(Bounds bounds)
+        {
+            Vector2 position = bounds.center;
+            bool still = player.IsGrounded && !player.IsOnLadder &&
+                (position - lastPosition).sqrMagnitude <= .000001f;
+            lastPosition = position;
+            bool nearby = false;
+            if (still)
+            {
+                foreach (SearchBush bush in scentBushes)
+                {
+                    if (bush == null || !bush.isActiveAndEnabled || !bush.CanInteract) continue;
+                    Vector3 point = bush.transform.position;
+                    if (Mathf.Abs(point.x - position.x) > 1.25f || Mathf.Abs(point.y - bounds.min.y) > .9f) continue;
+                    nearby = true;
+                    break;
+                }
+            }
+            stillTime = nearby ? stillTime + Time.deltaTime : 0f;
+            sniffing = stillTime >= 3f;
+        }
+
         private void LateUpdate()
         {
             if (Time.timeScale == 0f || celebrating) return;
 
             Bounds playerBounds = playerCollider.bounds;
+            if (scentBushes != null && scentBushes.Length > 0) CheckBushes(playerBounds);
             float playerX = playerBounds.center.x;
             float dx = playerX - lastPlayerX;
             if (Mathf.Abs(dx) > .02f) followDir = Mathf.Sign(dx);
