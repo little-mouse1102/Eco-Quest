@@ -26,6 +26,8 @@ namespace EcoQuest
         [SerializeField] private Sprite barkB;
         private bool barking;
         private bool sniffing;
+        private float lastPlayerX;
+        private float followDir = -1f;
 
         public void SetTideCue(bool warning, bool scent)
         {
@@ -39,6 +41,8 @@ namespace EcoQuest
             playerCollider = player.GetComponent<Collider2D>();
             groundMask = 1 << LayerMask.NameToLayer("Ground");
             startingPosition = transform.position;
+            lastPlayerX = playerCollider.bounds.center.x;
+            followDir = player.IsFacingRight ? 1f : -1f;
             SetPose(idle);
         }
 
@@ -62,9 +66,12 @@ namespace EcoQuest
             if (Time.timeScale == 0f || celebrating) return;
 
             Bounds playerBounds = playerCollider.bounds;
-            float direction = player.IsFacingRight ? 1f : -1f;
+            float playerX = playerBounds.center.x;
+            float dx = playerX - lastPlayerX;
+            if (Mathf.Abs(dx) > .02f) followDir = Mathf.Sign(dx);
+            lastPlayerX = playerX;
             float feet = playerBounds.min.y;
-            float x = FindLeadX(playerBounds.center.x, feet, direction);
+            float x = FindLeadX(playerX, feet, -followDir);   
             float y = feet + .025f;
 
             if (player.IsOnLadder)
@@ -76,8 +83,7 @@ namespace EcoQuest
             Vector3 goal = new Vector3(x, y, startingPosition.z);
             transform.position = Vector3.SmoothDamp(transform.position, goal, ref smoothingVelocity,
                 .09f, 24f);
-            sticker.flipX = !player.IsFacingRight;
-
+            sticker.flipX = followDir < 0f;
             Sprite pose = idle;
             if (player.IsOnLadder) pose = climb;
             else if (!player.IsGrounded) pose = player.VerticalSpeed > 0f ? jump : fall;
