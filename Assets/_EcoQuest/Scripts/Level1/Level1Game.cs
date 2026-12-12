@@ -302,8 +302,13 @@ namespace EcoQuest
         {
             DrawProgressFill();
             Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true);
-            Text(new Rect(23, 22, 91, 49), "Ⅱ", 32, true);
-            if (!paused && !guideOpen && !complete)
+            //fix bug in the pause button, it was not switchable when the game was paused
+            Text(new Rect(23,22,91,49),paused ? "▶" : "Ⅱ", 32, true);
+            if (paused)
+            {
+                if (Hit(new Rect(23, 19, 91, 54))) ToggleOverlay(false, false);
+            }
+            else if (!guideOpen && !complete)
             {
                 if (Hit(new Rect(23, 19, 91, 54))) ToggleOverlay(true, false);
                 if (Hit(new Rect(53, 113, 345, 153))) ToggleOverlay(false, true);
