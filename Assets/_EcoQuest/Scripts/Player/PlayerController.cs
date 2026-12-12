@@ -279,8 +279,8 @@ namespace EcoQuest
                                 continue;
                             }
 
-                            // The outer shoulder of the box can overlap the ledge after both feet are off.
-                            if (playerBounds.min.y >= deck.max.y - .045f)
+                            // fix by tester: Only the crate top needs this shoulder-clearance hack.Other floors must keep collision, otherwise the player clips through.
+                            if (floor == cratePlatform && playerBounds.min.y >= deck.max.y - .045f)
                             {
                                 Physics2D.IgnoreCollision(bodyCollider, floor, true);
                                 edgesBeingCleared.Add(floor);
