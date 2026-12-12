@@ -322,6 +322,7 @@ namespace EcoQuest
                     targetHorizontalSpeed = 0f;
                 }
             }
+            if (isOnLadder) targetHorizontalSpeed = 0f;   // fix by tester:prevent horizontal movement while climbing ladder
             if (crate != null && isGrounded)
             {
                 targetHorizontalSpeed = horizontalInput * 3.5f;
