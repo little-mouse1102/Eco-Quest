@@ -10,10 +10,13 @@ namespace EcoQuest
         [SerializeField] private float interactionRadius = 1.5f; // 来源：Step 3 交互范围默认值，可在 Inspector 调整
         [SerializeField] private bool drawInteractionGizmo = true;
         [SerializeField] private bool requireClearReach;
+        private Collider2D playerShape;
         private int groundMask;
         private int interactableLayer = -1;
         private Component currentComponent;
         private IInteractable currentInteractable;
+        internal Func<IInteractable> LessonTarget;
+        internal IInteractable CurrentTarget => currentInteractable;
         public event Action<string> PromptChanged;
         public string CurrentPrompt => currentComponent != null && currentInteractable != null && currentInteractable.CanInteract
             ? currentInteractable.GetPrompt()
@@ -22,6 +25,7 @@ namespace EcoQuest
         private void Awake()
         {
             if (interactionOrigin == null) interactionOrigin = transform;
+            playerShape = GetComponent<Collider2D>();
             groundMask = LayerMask.GetMask("Ground");
             interactableLayer = LayerMask.NameToLayer("Interactable");
             if (interactableLayer < 0) Debug.LogError("EcoQuest requires a layer named 'Interactable'.", this);
@@ -54,7 +58,8 @@ namespace EcoQuest
             Component nearestComponent = null;
             IInteractable nearest = null;
             float nearestDistance = float.MaxValue;
-            bool prioritized = false;
+            int priority = -1;
+            IInteractable target = LessonTarget?.Invoke();
             if (interactableLayer >= 0)
             {
                 Collider2D[] hits = Physics2D.OverlapCircleAll(interactionOrigin.position, interactionRadius, 1 << interactableLayer);
@@ -69,11 +74,13 @@ namespace EcoQuest
                     foreach (MonoBehaviour behaviour in behaviours)
                     {
                         if (!(behaviour is IInteractable candidate) || !candidate.CanInteract) continue;
+                        if (target != null && target != candidate) continue;
                         float distance = (behaviour.transform.position - interactionOrigin.position).sqrMagnitude;
-                        bool priorityPickup = candidate is TrashItem item && item.PrioritizePickup;
-                        if (prioritized && !priorityPickup) continue;
-                        if (priorityPickup == prioritized && distance >= nearestDistance) continue;
-                        prioritized = priorityPickup;
+                        // The west bush overlaps the left pushing position in Stoneworks.
+                        int rank = candidate is TrashItem item && item.PrioritizePickup ? 2 :
+                            candidate is FloatingCrate crate && crate.CanPushFrom(playerShape) ? 1 : 0;
+                        if (rank < priority || (rank == priority && distance >= nearestDistance)) continue;
+                        priority = rank;
                         nearest = candidate;
                         nearestComponent = behaviour;
                         nearestDistance = distance;

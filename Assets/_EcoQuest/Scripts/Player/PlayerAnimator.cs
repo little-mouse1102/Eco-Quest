@@ -25,8 +25,12 @@ namespace EcoQuest
         private SpriteRenderer playerSprite;
         private Sprite standingPose;
         private bool showingPushPose;
+        private Sprite celebratePose;
+        private bool celebrating;
+
         private void LateUpdate()
         {
+            if (celebrating) return;
             if (pushingPose == null || playerSprite == null) return;
             if (playerController.IsPushing)
             {
@@ -55,12 +59,24 @@ namespace EcoQuest
             {
                 return;
             }
+            if (celebrating) return;
 
             float horizontalSpeed = Mathf.Abs(rb.velocity.x);
             animator.SetFloat(SpeedHash, horizontalSpeed > speedThreshold ? horizontalSpeed : 0f);
             animator.SetBool(IsGroundedHash, playerController.IsGrounded);
             animator.SetFloat(VerticalSpeedHash, playerController.VerticalSpeed);
             animator.SetBool(OnLadderHash, playerController.IsOnLadder);
+        }
+
+        public void Celebrate()
+        {
+            if (celebratePose == null)
+                celebratePose = Resources.Load<Sprite>("Tayin_Celebrate");
+            if (celebratePose == null) return;
+
+            celebrating = true;
+            if (animator != null) animator.enabled = false;
+            if (playerSprite != null) playerSprite.sprite = celebratePose;
         }
 
         public void PlayCollectAnimation()

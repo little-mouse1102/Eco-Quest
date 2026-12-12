@@ -9,11 +9,13 @@ namespace EcoQuest
         [SerializeField] private float waterHeight = -4.14f;
         private Rigidbody2D body;
         private Vector2 start;
+        private bool falling;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
             start = body.position;
+            LockHorizontal(true);
         }
 
         public override string GetPrompt() => "E   Grab or release crate";
@@ -37,7 +39,19 @@ namespace EcoQuest
 
         public void Push(float speed)
         {
+            // Keep the launch speed if the player releases the box mid-fall.
+            if (speed == 0f && body.velocity.y < -.1f && !IsInWater) return;
+            LockHorizontal(speed == 0f);
             body.velocity = new Vector2(speed, body.velocity.y);
+        }
+
+        private void LockHorizontal(bool locked)
+        {
+            // Leave gravity, buoyancy and the level 4 runway joint in control of Y.
+            if (locked) falling = false;
+            if (((body.constraints & RigidbodyConstraints2D.FreezePositionX) != 0) == locked) return;
+            if (locked) body.constraints |= RigidbodyConstraints2D.FreezePositionX;
+            else body.constraints &= ~RigidbodyConstraints2D.FreezePositionX;
         }
 
         private bool IsInWater => solid.bounds.min.y < waterHeight;
@@ -46,20 +60,25 @@ namespace EcoQuest
         {
             if (body.position.y < waterHeight - 2f)
             {
+                LockHorizontal(true);
                 body.position = start;
                 body.velocity = Vector2.zero;
                 return;
             }
 
-            if (!IsInWater) return;
+            if (!IsInWater)
+            {
+                if (body.velocity.y < -.1f) falling = true;
+                else if (falling) Push(0f);
+                return;
+            }
+            LockHorizontal(true);
 
             // Use the submerged depth and vertical speed to settle the dynamic box at the waterline.
             float floatingCenter = waterHeight + solid.bounds.extents.y * .36f;
             float acceleration = 9.81f * body.gravityScale +
                 (floatingCenter - body.position.y) * 125f - body.velocity.y * 18f;
             body.AddForce(Vector2.up * acceleration * body.mass);
-            body.velocity = new Vector2(Mathf.MoveTowards(body.velocity.x, 0f, 6f * Time.fixedDeltaTime),
-                body.velocity.y);
         }
     }
 }

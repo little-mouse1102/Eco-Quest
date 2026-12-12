@@ -11771,6 +11771,12 @@ MonoBehaviour:
   finishSound: {fileID: 8300000, guid: e27a7dba72315178a440c982e3f54f3d, type: 3}
   config: {fileID: 11400000, guid: 19bf782961bf55a38caf64f6e95f04ee, type: 2}
   flatFill: {fileID: 2800000, guid: a386127caaf94bb4aba1a20462fb2993, type: 3}
+  lesson: 1
+  newspaper: {fileID: 1368}
+  paperBin: {fileID: 1352}
+  climbing: {fileID: 21300000, guid: 50000000000000000000000000000004, type: 3}
+  jumping: {fileID: 21300000, guid: 50000000000000000000000000000003, type: 3}
+  rung: {fileID: 21300000, guid: 3f0b7a7cea4155d18f8b5332a5ae4e91, type: 3}
   binIcons:
   - {fileID: 2800000, guid: 5f5157d24ecf5db08831b6fae8793c94, type: 3}
   - {fileID: 2800000, guid: 1316b2466d7d5c6a82aba63990768bcc, type: 3}

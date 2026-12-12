@@ -27,11 +27,15 @@ namespace EcoQuest
         [SerializeField] private bool solidLadderOpening;
         private readonly RaycastHit2D[] floorHits = new RaycastHit2D[4];
         private readonly Collider2D[] mountOverlaps = new Collider2D[4];
+        private readonly Collider2D[] footHits = new Collider2D[4];
         [SerializeField] private Collider2D secondLadder;
         [SerializeField] private Collider2D secondLadderTop;
         private Collider2D nearbyLadder;
         private Collider2D ignoredLadderTop;
         [SerializeField] private Collider2D cratePlatform;
+        [SerializeField] private Collider2D cloudLift;
+        private float liftSpeed;
+        private const float CrateSpeed = 1.45f;
         private float crateEdgeSupportTime;
         private const float CrateEdgeGrace = .08f;
         private readonly List<Collider2D> edgesBeingCleared = new List<Collider2D>(2);
@@ -42,13 +46,17 @@ namespace EcoQuest
 
         public void ToggleCrate(FloatingCrate value)
         {
-            if (crate == value) { crate = null; return; }
+            if (crate == value) { ReleaseCrate(); return; }
             if (!isGrounded || isOnLadder || !value.CanPushFrom(bodyCollider)) return;
             crate = value;
             SetFacingDirection(value.SideFrom(rb.position.x) > 0f);
         }
 
-        public void ReleaseCrate() => crate = null;
+        public void ReleaseCrate()
+        {
+            if (crate != null) crate.Push(0f);
+            crate = null;
+        }
 
         private void IgnoreLadderTop(Collider2D top)
         {
@@ -83,6 +91,7 @@ namespace EcoQuest
         {
             rb = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<Collider2D>();
+            if (cloudLift != null) liftSpeed = cloudLift.GetComponent<RailMotion>().TravelSpeed;
             initialScale = transform.localScale;
 
             rb.gravityScale = gravityScale;
@@ -266,9 +275,16 @@ namespace EcoQuest
                     bool supportedByCratePlatform = false;
                     for (int i = 0; i < contacts; i++)
                     {
-                        if (isOnLadder || rb.velocity.y > .1f || floorHits[i].normal.y < .55f ||
-                            Physics2D.GetIgnoreCollision(bodyCollider, floorHits[i].collider)) continue;
                         Collider2D floor = floorHits[i].collider;
+                        if (isOnLadder || floorHits[i].normal.y < .55f ||
+                            Physics2D.GetIgnoreCollision(bodyCollider, floor)) continue;
+                        // On the lift the character rises with the deck, even while standing still.
+                        if (floor == cloudLift && rb.velocity.y <= liftSpeed + .1f)
+                        {
+                            isGrounded = true;
+                            continue;
+                        }
+                        if (rb.velocity.y > .1f) continue;
                         Bounds deck = floor.bounds;
                         if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
                         {
@@ -289,6 +305,23 @@ namespace EcoQuest
                         }
                         isGrounded = true;
                         supportedByCratePlatform |= floor == cratePlatform;
+                    }
+                    // A downward cast reports a side face when the player balances on a
+                    // platform corner, so probe a thin box under the feet instead.
+                    if (!isGrounded && rb.velocity.y <= .1f)
+                    {
+                        Vector2 probeCenter = new Vector2(playerBounds.center.x, playerBounds.min.y - .04f);
+                        Vector2 probeSize = new Vector2(playerBounds.size.x + .1f, .10f);
+                        int probes = Physics2D.OverlapBox(probeCenter, probeSize, 0f, filter, footHits);
+                        for (int i = 0; i < probes; i++)
+                        {
+                            Bounds b = footHits[i].bounds;
+                            if (b.max.y >= playerBounds.min.y - .10f && b.max.y <= playerBounds.min.y + .04f)
+                            {
+                                isGrounded = true;
+                                break;
+                            }
+                        }
                     }
                     crateEdgeSupportTime = supportedByCratePlatform ? CrateEdgeGrace :
                         Mathf.Max(0f, crateEdgeSupportTime - Time.fixedDeltaTime);
@@ -323,9 +356,10 @@ namespace EcoQuest
                 }
             }
             if (isOnLadder) targetHorizontalSpeed = 0f;   // fix by tester:prevent horizontal movement while climbing ladder
-            if (crate != null && isGrounded)
+            if (crate != null && (!isGrounded || !crate.CanPushFrom(bodyCollider))) ReleaseCrate();
+            if (crate != null)
             {
-                targetHorizontalSpeed = horizontalInput * 3.5f;
+                targetHorizontalSpeed = horizontalInput * CrateSpeed;
                 crate.Push(targetHorizontalSpeed);
             }
             rb.velocity = new Vector2(targetHorizontalSpeed, targetVerticalSpeed);
