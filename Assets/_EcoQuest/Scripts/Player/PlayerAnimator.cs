@@ -70,8 +70,9 @@ namespace EcoQuest
 
         public void Celebrate()
         {
+            // Kept under Resources so all four levels share one pose without per-scene wiring.
             if (celebratePose == null)
-                celebratePose = Resources.Load<Sprite>("Tayin_Celebrate");
+                celebratePose = Resources.Load<Sprite>("Characters/Tayin_Celebrate");
             if (celebratePose == null) return;
 
             celebrating = true;

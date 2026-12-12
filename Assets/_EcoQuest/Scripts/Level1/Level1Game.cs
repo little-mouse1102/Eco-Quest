@@ -139,6 +139,7 @@ namespace EcoQuest
             }
             complete = true;
             ashi.Celebrate();
+            Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
             ToggleOverlay(false, false);
             return true;
