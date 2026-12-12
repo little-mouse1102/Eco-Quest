@@ -11,11 +11,11 @@ public class IntroCutscene : MonoBehaviour
     public EcoQuest.TitleReveal titleReveal;   // the title that falls in after she disappears
 
     [Header("Pictures")]
-    public Sprite[] walkFrames;      // 8-frame walk cycle (legs swing forward and back)
+    public Sprite[] walkFrames;      // 12-frame walk cycle (legs and arm swing forward and back)
     public Sprite standSprite;       // legs straight
     public Sprite backSprite;        // seen from behind, looking at the portal
     public Sprite surprisedSprite;   // seen from behind, with "!"
-    public float frameTime = 0.08f;  // how long each walking frame shows (0.08 = about 12 frames per second)
+    public float frameTime = 0.06f;  // how long each walking frame shows (0.06 = about 16 frames per second)
 
     private SpriteRenderer sr;
 

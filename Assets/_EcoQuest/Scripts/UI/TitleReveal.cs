@@ -85,6 +85,8 @@ namespace EcoQuest
             }
         }
 
+        public bool Finished { get; private set; }   // true once the whole title animation is done
+
         public void Play()
         {
             StartCoroutine(Run());
@@ -114,6 +116,8 @@ namespace EcoQuest
                 StartCoroutine(Bloom(i, middle));
                 yield return new WaitForSeconds(bloomGap);
             }
+            yield return new WaitForSeconds(bloomTime);
+            Finished = true;
         }
 
         IEnumerator Drop(Transform word, Vector3 place, Vector3 size)

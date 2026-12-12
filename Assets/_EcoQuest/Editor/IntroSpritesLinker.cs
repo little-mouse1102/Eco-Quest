@@ -17,14 +17,14 @@ namespace EcoQuest
         {
             SetPixelsPerUnit(Folder + "Tayin_Back.png", 430f);            // same body height as Tayin_Idle
             SetPixelsPerUnit(Folder + "Tayin_Back_Surprised.png", 420f);
-            for (int i = 1; i <= 8; i++)
+            for (int i = 1; i <= 12; i++)
                 SetPixelsPerUnit(Folder + $"Walk/Tayin_Walk_{i:00}.png", 100f);   // same as Tayin_Idle
 
             var intro = Object.FindObjectOfType<global::IntroCutscene>();
             if (intro == null) { Debug.LogWarning("IntroCutscene not found in this scene."); return; }
             Undo.RecordObject(intro, "Link Intro Sprites");
             var frames = new System.Collections.Generic.List<Sprite>();
-            for (int i = 1; i <= 8; i++)
+            for (int i = 1; i <= 12; i++)
             {
                 Sprite f = Load($"Walk/Tayin_Walk_{i:00}.png");
                 if (f != null) frames.Add(f);
@@ -34,6 +34,7 @@ namespace EcoQuest
             intro.backSprite = Load("Tayin_Back.png");
             intro.surprisedSprite = Load("Tayin_Back_Surprised.png");
             intro.suckTime = 0.6f;     // faster pull into the portal
+            intro.frameTime = 0.06f;   // 12 walk frames, about 16 per second
             EditorUtility.SetDirty(intro);
             EditorSceneManager.MarkSceneDirty(intro.gameObject.scene);
             Debug.Log("Intro sprites linked: walk frames " + intro.walkFrames.Length + ", stand " + (intro.standSprite != null)
