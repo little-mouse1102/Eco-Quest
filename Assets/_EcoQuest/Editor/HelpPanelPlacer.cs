@@ -8,7 +8,7 @@ namespace EcoQuest
 {
     // Editor helper: menu EcoQuest > Place Help Panel.
     // Adds the round "?" button (top-right) and the help panel (About + Contact Us) to "LoginUI".
-    // Run it once. If "HelpUI" is already there it only re-links, and moves nothing.
+    // Safe to run again: if "HelpUI" is already there it only re-links and resizes the "?" button.
     public static class HelpPanelPlacer
     {
         private const string BtnArt = "Assets/_EcoQuest/Art/UI/Buttons/";
@@ -35,10 +35,6 @@ namespace EcoQuest
                 Sprite helpSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BtnArt + "Button_Help.png");
                 Button help = RegisterPanelPlacer.MakeButton("HelpButton", helpSprite, ui.transform, Vector2.zero, 110f);
                 Undo.RegisterCreatedObjectUndo(help.gameObject, "Place Help Panel");
-                var hrt = (RectTransform)help.transform;
-                hrt.anchorMin = hrt.anchorMax = new Vector2(1f, 1f);
-                hrt.pivot = new Vector2(1f, 1f);
-                hrt.anchoredPosition = new Vector2(-40f, -40f);
 
                 var root = new GameObject("HelpUI", typeof(RectTransform));
                 Undo.RegisterCreatedObjectUndo(root, "Place Help Panel");
@@ -72,6 +68,17 @@ namespace EcoQuest
                 hp.closeButton = RegisterPanelPlacer.MakeButton("CloseButton", RegisterPanelPlacer.S("Button_Close"), p, new Vector2(322f, 312f), 78f);
             }
             else hp = existing.GetComponent<HelpPanel>();
+
+            // small "?" tucked into the top-right corner
+            if (hp.helpButton != null)
+            {
+                var hrt = (RectTransform)hp.helpButton.transform;
+                Undo.RecordObject(hrt, "Place Help Panel");
+                hrt.anchorMin = hrt.anchorMax = new Vector2(1f, 1f);
+                hrt.pivot = new Vector2(1f, 1f);
+                hrt.sizeDelta = new Vector2(78f, 78f * hrt.sizeDelta.y / hrt.sizeDelta.x);
+                hrt.anchoredPosition = new Vector2(-22f, -22f);
+            }
 
             Undo.RecordObject(hp, "Place Help Panel");
             hp.clickSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/KenneyPlatformer/Sounds/sfx_select.ogg");
