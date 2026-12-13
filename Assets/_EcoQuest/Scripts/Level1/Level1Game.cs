@@ -62,6 +62,7 @@ namespace EcoQuest
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             inventory = Player.GetComponent<Inventory>();
+	    HookUnlockCards(); 
             interactor = Player.GetComponent<PlayerInteractor>();
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
@@ -76,6 +77,7 @@ namespace EcoQuest
         private void Update()
         {
             FitCamera();
+	    UpdateUnlockCard();
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
@@ -242,6 +244,7 @@ namespace EcoQuest
             label = label ?? new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
             DrawHUD();
+	    DrawUnlockCard();
             if (paused || guideOpen || complete) DrawOverlay();
             else if (lesson != Lesson.None) DrawLesson();
             GUI.matrix = oldMatrix;
