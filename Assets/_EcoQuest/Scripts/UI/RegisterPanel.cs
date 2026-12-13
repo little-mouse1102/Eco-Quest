@@ -127,7 +127,7 @@ namespace EcoQuest
                 if (AccountManager.Exists(name)) { ShowError("This name is already used"); return; }
                 if (!AccountManager.Register(name, pw)) { ShowError("This name is already used"); return; }
             }
-            AccountManager.SetRemember(rememberToggle == null || rememberToggle.isOn);
+            AccountManager.SetRemember(rememberToggle != null && rememberToggle.isOn);   // no box = not remembered
 
             Play(clickSound);
             StopAllCoroutines();

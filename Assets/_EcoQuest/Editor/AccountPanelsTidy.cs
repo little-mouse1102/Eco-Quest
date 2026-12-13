@@ -30,8 +30,22 @@ namespace EcoQuest
                 imp.SaveAndReimport();
             }
 
-            Layout(ui.transform.Find("RegisterUI/Panel"), "CreateButton", 268f, 58f, -245f);
-            Layout(ui.transform.Find("LoginPanelUI/Panel"), "LoginButton", 258f, 78f, -240f);
+            // Remember me only on the Log in panel (the usual way)
+            Transform regTog = ui.transform.Find("RegisterUI/Panel/RememberToggle");
+            if (regTog != null)
+            {
+                var reg = ui.transform.Find("RegisterUI").GetComponent<RegisterPanel>();
+                Undo.RecordObject(reg, "Tidy Account Panels");
+                reg.rememberToggle = null;
+                EditorUtility.SetDirty(reg);
+                Undo.DestroyObjectImmediate(regTog.gameObject);
+            }
+
+            // everything sits below the shiny highlight at the top of the board
+            Layout(ui.transform.Find("RegisterUI/Panel"), "CreateButton", 185f, 58f, 0f, -140f, -235f, 280f);
+            // Log in panel: title a little higher, more space between the rows
+            Layout(ui.transform.Find("LoginPanelUI/Panel"), "LoginButton", 210f, 70f, -150f, -192f, -275f, 250f,
+                   140f, LoginNameBoxY, -10f, -80f);
             AddSavedList(ui.transform.Find("LoginPanelUI"));
 
             EditorSceneManager.MarkSceneDirty(ui.scene);
@@ -39,18 +53,28 @@ namespace EcoQuest
             Debug.Log("Account panels tidied.");
         }
 
-        static void Layout(Transform p, string mainButton, float titleY, float titleH, float buttonY)
+        const float NameBoxY = 60f;
+        const float LoginNameBoxY = 70f;
+
+        static void Layout(Transform p, string mainButton, float titleY, float titleH, float rememberY, float errorY, float buttonY, float buttonW,
+                           float nameLabelY = 118f, float nameBoxY = NameBoxY, float pwLabelY = -14f, float pwBoxY = -72f)
         {
             if (p == null) return;
             Size(p, "Title", 0f, titleY, titleH, false);
-            Size(p, "Label_Name", Left, 196f, 44f, true);
-            Place(p, "NameField", 0f, 130f);
-            Size(p, "Label_Password", Left, 56f, 44f, true);
-            Place(p, "PasswordField", 0f, -12f);
+            Size(p, "Label_Name", Left, nameLabelY, 40f, true);
+            Place(p, "NameField", 0f, nameBoxY);
+            Size(p, "Label_Password", Left, pwLabelY, 40f, true);
+            Place(p, "PasswordField", 0f, pwBoxY);
             var tog = p.Find("RememberToggle") as RectTransform;
-            if (tog != null) Place(p, "RememberToggle", Left + tog.sizeDelta.x / 2f, -92f);
-            Place(p, "ErrorText", 0f, -145f);
-            Place(p, mainButton, 0f, buttonY);
+            if (tog != null) Place(p, "RememberToggle", Left + tog.sizeDelta.x / 2f, rememberY);
+            Place(p, "ErrorText", 0f, errorY);
+            var btn = p.Find(mainButton) as RectTransform;
+            if (btn != null)
+            {
+                Undo.RecordObject(btn, "Tidy Account Panels");
+                btn.sizeDelta = new Vector2(buttonW, buttonW * btn.sizeDelta.y / btn.sizeDelta.x);
+                btn.anchoredPosition = new Vector2(0f, buttonY);
+            }
         }
 
         // height h, keep the picture's shape; leftAlign puts its left edge at x
@@ -98,7 +122,7 @@ namespace EcoQuest
             Undo.RecordObject(list, "Tidy Account Panels");
             list.pivot = new Vector2(0.5f, 1f);
             list.sizeDelta = new Vector2(560f, 80f);
-            list.anchoredPosition = new Vector2(0f, 130f - 41f - 4f);   // just under the name box
+            list.anchoredPosition = new Vector2(0f, LoginNameBoxY - 41f - 4f);   // just under the name box
             list.SetAsLastSibling();                                      // drawn on top of everything below it
 
             Undo.RecordObject(rp, "Tidy Account Panels");
