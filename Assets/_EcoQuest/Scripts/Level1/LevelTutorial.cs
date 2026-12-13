@@ -17,6 +17,10 @@ namespace EcoQuest
         private TrashData paper;
         private float started;
         private int directions;
+        private static string restartingScene;
+        private bool IsPreview => lesson == Lesson.Crate || lesson == Lesson.Tide;
+        private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." +
+            (string.IsNullOrEmpty(AccountManager.CurrentUser) ? "guest" : "player." + AccountManager.CurrentUser);
         private bool LessonPaused => lesson != Lesson.None && lesson != Lesson.Collect;
         private float Clock => Time.unscaledTime - started;
 
@@ -28,6 +32,12 @@ namespace EcoQuest
 
         private void Start()
         {
+            // Only a restart skips previews. A fresh visit to the level still shows them.
+            bool restarting = restartingScene == gameObject.scene.name;
+            restartingScene = null;
+            if ((lesson == Lesson.Pause && PlayerPrefs.GetInt(TutorialKey, 0) == 1) ||
+                (IsPreview && restarting))
+                lesson = Lesson.None;
             if (lesson == Lesson.None) return;
             started = Time.unscaledTime;
             standing = Player.GetComponent<SpriteRenderer>().sprite;
@@ -128,7 +138,7 @@ namespace EcoQuest
             float x = Mathf.Clamp(player.center.x, 155, Width - 155);
             float y = player.y > 213 ? player.y - 80 : player.yMax + 80;
             // The blue bin is above a solid roof. Jump through the gap between the two terraces.
-            bool belowGap = carrying && playerBody.bounds.min.y < -.15f && body.position.x > -.5f;
+            bool belowGap = carrying && playerBody.bounds.min.y < target.bounds.min.y - .04f && body.position.x > -.5f;
             bool aligned = belowGap && body.position.x > 1.02f && body.position.x < 1.85f;
             bool left = belowGap ? body.position.x > 1.85f : player.center.x > destination.center.x;
             if (!aligned) ArrowKey(x + (left ? -99 : 99), y, left ? 180 : 0, true);
@@ -152,13 +162,11 @@ namespace EcoQuest
             float t = Mathf.Repeat(Clock, length);
             if (crate) CratePreview(t);
             else TidePreview(t);
-            Fill(new Rect(390, 677, 748 * Mathf.Clamp01(Clock / length), 6), Green);
             Rect ok = new Rect(676, 699, 176, 78);
-            bool ready = Clock >= length;
-            Panel(ok, ready ? Green : new Color32(218, 213, 191, 255));
+            Panel(ok, Green);
             Stroke(738, 736, 757, 753, 9);
             Stroke(757, 753, 793, 718, 9);
-            if (ready && Hit(ok))
+            if (Hit(ok))
             {
                 lesson = Lesson.None;
                 ToggleOverlay(false, false);
