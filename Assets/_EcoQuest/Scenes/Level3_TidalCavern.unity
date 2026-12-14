@@ -16952,6 +16952,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 218f838d63c25f81b991deeae8debf07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  fadeAlpha: 0.25
+  fadeSpeed: 5
+  fadeMargin: 0.6
   Player: {fileID: 1882}
   levelCamera: {fileID: 1003}
   ashi: {fileID: 1889}
@@ -16977,6 +16980,7 @@ MonoBehaviour:
   hasWater: 0
   waterHeight: 0
   nextScene: Level4_Stoneworks
+  splashSfx: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   lesson: 3
   newspaper: {fileID: 0}
   paperBin: {fileID: 0}
@@ -24395,6 +24399,8 @@ MonoBehaviour:
   sniff: {fileID: 21300000, guid: cce6eb96d1435a3f9ad3bc5e85ab6adb, type: 3}
   barkA: {fileID: 21300000, guid: ed9dba0a1ee650859f79b5c8dfaf2589, type: 3}
   barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
+  barkSfx: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
+  barkInterval: 2.5
   scentBushes: []
 --- !u!1 &1890
 GameObject:
@@ -25176,6 +25182,8 @@ MonoBehaviour:
   - {fileID: 1714}
   dryHeight: -3.58
   floodHeight: -1.55
+  tideLoop: {fileID: 8300000, guid: 3c25d6ee2531f4d42b89ab0ba6dec1a4, type: 3}
+  tideLoopVolume: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

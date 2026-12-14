@@ -9020,6 +9020,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 218f838d63c25f81b991deeae8debf07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  fadeAlpha: 0.25
+  fadeSpeed: 5
+  fadeMargin: 0.6
   Player: {fileID: 1402}
   levelCamera: {fileID: 1003}
   ashi: {fileID: 1409}
@@ -9045,6 +9048,7 @@ MonoBehaviour:
   hasWater: 0
   waterHeight: 0
   nextScene: Level2_WaterwayCleanup
+  splashSfx: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   lesson: 1
   newspaper: {fileID: 1368}
   paperBin: {fileID: 1352}
@@ -11090,6 +11094,8 @@ MonoBehaviour:
   sniff: {fileID: 0}
   barkA: {fileID: 0}
   barkB: {fileID: 0}
+  barkSfx: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
+  barkInterval: 2.5
   scentBushes: []
 --- !u!1 &1410
 GameObject:
