@@ -77,7 +77,8 @@ namespace EcoQuest
         private void Update()
         {
             FitCamera();
-	    UpdateUnlockCard();
+	        UpdateUnlockCard();
+            UpdateHudFade();
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
@@ -248,13 +249,13 @@ namespace EcoQuest
             label = label ?? new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
             DrawHUD();
-	    DrawUnlockCard();
+	        DrawUnlockCard();
             if (paused || guideOpen || complete) DrawOverlay();
             else if (lesson != Lesson.None) DrawLesson();
             GUI.matrix = oldMatrix;
         }
 
-        private void DrawProgressFill()
+        private void DrawProgressFill(float alpha = 1f)
         {
             if (progressFrame == null || progressFill == null || displayedProgress <= 0f) return;
 
@@ -272,7 +273,7 @@ namespace EcoQuest
             var fill = new Rect(topLeft.x * Width + frameWidth * left,
                 (1f - topLeft.y) * Height + frameHeight * top,
                 frameWidth * (right - left) * Mathf.Clamp01(displayedProgress), frameHeight * (bottom - top));
-            GUI.DrawTexture(fill, progressFill, ScaleMode.StretchToFill, true, 0f, Color.white, 0f,
+            GUI.DrawTexture(fill, progressFill, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, alpha), 0f,
                 Mathf.Min(fill.width, fill.height) * .5f);
         }
 
@@ -304,13 +305,14 @@ namespace EcoQuest
 
         private void DrawHUD()
         {
-            DrawProgressFill();
-            Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true);
-            if (paused) PlaySymbol(PauseButton.center);
-            else PauseSymbol(PauseButton.center);
+            DrawProgressFill(progressAlpha);
+            Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha);
+            if (paused) PlaySymbol(PauseButton.center, pauseAlpha);
+            else PauseSymbol(PauseButton.center, pauseAlpha);
             if (!guideOpen && !complete)
             {
-                if (!IsPreview && Hit(PauseButton)) ToggleOverlay(!paused, false);
+                if
+                (!IsPreview && Hit(PauseButton)) ToggleOverlay(!paused, false);
                 if (!paused && (!LessonPaused || lesson == Lesson.Board) && Hit(BoardButton)) ToggleOverlay(false, true);
             }
             for (int i = 0; i < inventory.Capacity; i++)
@@ -405,11 +407,11 @@ namespace EcoQuest
             GUI.color = previous;
         }
 
-        private void Text(Rect rectangle, string value, int size, bool center = false)
+        private void Text(Rect rectangle, string value, int size, bool center = false, float alpha = 1f)
         {
             GUIStyle style = center ? centered : label;
             style.fontSize = size;
-            style.normal.textColor = Ink;
+            style.normal.textColor = new Color(Ink.r, Ink.g, Ink.b, alpha);
             GUI.Label(rectangle, value, style);
         }
     }
