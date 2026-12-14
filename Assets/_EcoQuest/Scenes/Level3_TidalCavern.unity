@@ -16962,13 +16962,6 @@ MonoBehaviour:
   finishSound: {fileID: 8300000, guid: e27a7dba72315178a440c982e3f54f3d, type: 3}
   config: {fileID: 11400000, guid: df84467af89f5f76a06c536883b55f47, type: 2}
   flatFill: {fileID: 2800000, guid: a386127caaf94bb4aba1a20462fb2993, type: 3}
-  lesson: 3
-  leverOn: {fileID: 21300000, guid: 7892d85360025bfa994fa015bfc29e22, type: 3}
-  leverOff: {fileID: 21300000, guid: 1b0e0925d48a59c28bb58a957e8823c3, type: 3}
-  wallArt: {fileID: 21300000, guid: 4522993d975256e4816fba8e859eb78e, type: 3}
-  barkA: {fileID: 21300000, guid: ed9dba0a1ee650859f79b5c8dfaf2589, type: 3}
-  barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
-  wave: {fileID: 21300000, guid: 2c4ee10b6cfc5a9c805081cfba9dc2aa, type: 3}
   binIcons:
   - {fileID: 2800000, guid: 5f5157d24ecf5db08831b6fae8793c94, type: 3}
   - {fileID: 2800000, guid: 1316b2466d7d5c6a82aba63990768bcc, type: 3}
@@ -16984,7 +16977,24 @@ MonoBehaviour:
   hasWater: 0
   waterHeight: 0
   nextScene: Level4_Stoneworks
-  completionTitle: Tidal Cavern
+  lesson: 3
+  newspaper: {fileID: 0}
+  paperBin: {fileID: 0}
+  climbing: {fileID: 0}
+  jumping: {fileID: 0}
+  rung: {fileID: 0}
+  walking: {fileID: 0}
+  pushing: {fileID: 0}
+  boxArt: {fileID: 0}
+  leverOn: {fileID: 21300000, guid: 7892d85360025bfa994fa015bfc29e22, type: 3}
+  leverOff: {fileID: 21300000, guid: 1b0e0925d48a59c28bb58a957e8823c3, type: 3}
+  wallArt: {fileID: 21300000, guid: 4522993d975256e4816fba8e859eb78e, type: 3}
+  barkA: {fileID: 21300000, guid: ed9dba0a1ee650859f79b5c8dfaf2589, type: 3}
+  barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
+  wave: {fileID: 21300000, guid: 2c4ee10b6cfc5a9c805081cfba9dc2aa, type: 3}
+  showUnlockCards: 1
+  unlockCardFrame: {fileID: 21300000, guid: 1300617d07ce7f449b586e76777b0844, type: 3}
+  unlockNewBadge: {fileID: 21300000, guid: 1c452f03edf7b544a809fd6a91091832, type: 3}
 --- !u!1 &1609
 GameObject:
   m_ObjectHideFlags: 0
@@ -22356,6 +22366,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   travel: 2.22
+  horizontal: 0
 --- !u!1 &1813
 GameObject:
   m_ObjectHideFlags: 0
@@ -22730,8 +22741,8 @@ Transform:
   m_GameObject: {fileID: 1826}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 3.57980769, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 3.5798078, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -22814,8 +22825,8 @@ Transform:
   m_GameObject: {fileID: 1829}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 3.30557692, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 3.3055768, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -22898,8 +22909,8 @@ Transform:
   m_GameObject: {fileID: 1832}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 3.03134615, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 3.031346, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -22982,8 +22993,8 @@ Transform:
   m_GameObject: {fileID: 1835}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 2.75711538, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 2.7571154, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -23066,8 +23077,8 @@ Transform:
   m_GameObject: {fileID: 1838}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 2.48288462, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 2.4828846, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -23150,8 +23161,8 @@ Transform:
   m_GameObject: {fileID: 1841}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 2.20865385, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 2.208654, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -23234,8 +23245,8 @@ Transform:
   m_GameObject: {fileID: 1844}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 1.93442308, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.21470838, z: 1}
+  m_LocalPosition: {x: 0.12, y: 1.9344231, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.21470837, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -23318,8 +23329,8 @@ Transform:
   m_GameObject: {fileID: 1847}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.12, y: 1.60260385, z: 0}
-  m_LocalScale: {x: 0.179688, y: 0.30475709, z: 1}
+  m_LocalPosition: {x: 0.12, y: 1.6026038, z: 0}
+  m_LocalScale: {x: 0.179688, y: 0.3047571, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1735}
@@ -23750,6 +23761,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   travel: 2.42
+  horizontal: 0
 --- !u!1 &1864
 GameObject:
   m_ObjectHideFlags: 0
@@ -24221,6 +24233,8 @@ MonoBehaviour:
   solidLadderOpening: 1
   secondLadder: {fileID: 0}
   secondLadderTop: {fileID: 0}
+  rightBank: {fileID: 0}
+  rightBankLanding: {fileID: 0}
   cratePlatform: {fileID: 0}
   cloudLift: {fileID: 1852}
 --- !u!114 &1883
@@ -24380,6 +24394,7 @@ MonoBehaviour:
   sniff: {fileID: 21300000, guid: cce6eb96d1435a3f9ad3bc5e85ab6adb, type: 3}
   barkA: {fileID: 21300000, guid: ed9dba0a1ee650859f79b5c8dfaf2589, type: 3}
   barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
+  scentBushes: []
 --- !u!1 &1890
 GameObject:
   m_ObjectHideFlags: 0
