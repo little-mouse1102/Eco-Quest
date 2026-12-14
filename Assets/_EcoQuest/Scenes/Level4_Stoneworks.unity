@@ -32257,6 +32257,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2170}
   - component: {fileID: 1928}
+  - component: {fileID: 2173}
   m_Layer: 0
   m_Name: Level 4 Game
   m_TagString: Untagged
@@ -32314,6 +32315,20 @@ MonoBehaviour:
   floodHeight: -1.55
   tideLoop: {fileID: 8300000, guid: 3c25d6ee2531f4d42b89ab0ba6dec1a4, type: 3}
   tideLoopVolume: 0.35
+--- !u!114 &2173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ed730fc2cb8ca4b9ce9306fed4e373, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  clip: {fileID: 8300000, guid: 78d0474222ac49843b94a2018271affc, type: 3}
+  volume: 0.32
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
