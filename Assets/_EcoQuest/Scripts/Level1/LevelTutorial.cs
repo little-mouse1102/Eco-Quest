@@ -309,18 +309,19 @@ namespace EcoQuest
             GUI.matrix = original;
         }
 
-        private void PauseSymbol(Vector2 center)
+        private void PauseSymbol(Vector2 center, float alpha = 1f)
         {
-            Fill(new Rect(center.x - 12, center.y - 13, 8, 26), Ink);
-            Fill(new Rect(center.x + 4, center.y - 13, 8, 26), Ink);
+            Color c = new Color(Ink.r, Ink.g, Ink.b, alpha);
+            Fill(new Rect(center.x - 12, center.y - 13, 8, 26), c);
+            Fill(new Rect(center.x + 4, center.y - 13, 8, 26), c);
         }
 
-        private void PlaySymbol(Vector2 center)
+        private void PlaySymbol(Vector2 center, float alpha = 1f)
         {
+            Color c = new Color(Ink.r, Ink.g, Ink.b, alpha);
             for (int i = 0; i < 12; i++)
-                Fill(new Rect(center.x - 13 + i * 2.5f, center.y - 16 + i * 1.3f, 3, 32 - i * 2.6f), Ink);
+                Fill(new Rect(center.x - 13 + i * 2.5f, center.y - 16 + i * 1.3f, 3, 32 - i * 2.6f), c);
         }
-
         private void ReplaySymbol(Vector2 center)
         {
             Vector2 Point(float a) => center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 22;
