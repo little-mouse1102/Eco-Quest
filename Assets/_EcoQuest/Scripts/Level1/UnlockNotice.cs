@@ -9,9 +9,10 @@ namespace EcoQuest
         [SerializeField] private bool showUnlockCards = true;
         [SerializeField] private Sprite unlockCardFrame;
         [SerializeField] private Sprite unlockNewBadge;
+        [SerializeField] private AudioClip unlockSfx;
 
         private static readonly Rect UnlockCardRect = new Rect(444f, 70f, 640f, 132f);
-        private const float UnlockCardTime = 3.2f;
+        private const float UnlockCardTime = 3.5f;
         private const float UnlockCardFadeIn = 0.15f;
         private const float UnlockCardFadeOut = 0.30f;
 
@@ -33,6 +34,7 @@ namespace EcoQuest
         private float unlockShownAt;
         private bool triedLoadFrame;
         private bool triedLoadBadge;
+        private AudioSource unlockAudio;
         private GUIStyle unlockTitleStyle;
         private GUIStyle unlockBodyStyle;
 
@@ -57,10 +59,24 @@ namespace EcoQuest
                 if (unlockQueue.Count == 0) return;
                 unlockItem = unlockQueue.Dequeue();
                 unlockShownAt = Time.unscaledTime;
+                PlayUnlockSound();
                 return;
             }
 
             if (Time.unscaledTime - unlockShownAt >= UnlockCardTime) unlockItem = null;
+        }
+
+        private void PlayUnlockSound()
+        {
+            if (unlockSfx == null) return;
+            if (unlockAudio == null)
+            {
+                unlockAudio = gameObject.AddComponent<AudioSource>();
+                unlockAudio.playOnAwake = false;
+                unlockAudio.spatialBlend = 0f;
+                unlockAudio.volume = 0.7f;
+            }
+            unlockAudio.PlayOneShot(unlockSfx);
         }
 
         private void EnsureUnlockStyles()

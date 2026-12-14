@@ -9063,6 +9063,7 @@ MonoBehaviour:
   showUnlockCards: 1
   unlockCardFrame: {fileID: 21300000, guid: 1300617d07ce7f449b586e76777b0844, type: 3}
   unlockNewBadge: {fileID: 21300000, guid: 1c452f03edf7b544a809fd6a91091832, type: 3}
+  unlockSfx: {fileID: 8300000, guid: bd298fd6eb3749d4c8860b504f7144f3, type: 3}
 --- !u!1 &1328
 GameObject:
   m_ObjectHideFlags: 0
