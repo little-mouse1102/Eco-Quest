@@ -271,7 +271,8 @@ namespace EcoQuest
                     bool backAboveDeck = playerBounds.min.y >= deck.max.y &&
                         playerBounds.center.x >= deck.min.x && playerBounds.center.x <= deck.max.x;
                     bool clear = playerBounds.min.x > deck.max.x || playerBounds.max.x < deck.min.x ||
-                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f;
+                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f ||
+                        playerBounds.min.y < deck.max.y - .12f;
                     if (!force && !backAboveDeck && !clear) continue;
                     Physics2D.IgnoreCollision(bodyCollider, edge, false);
                 }
@@ -320,11 +321,20 @@ namespace EcoQuest
                                 continue;
                             }
 
-                            // fix by tester: Only the crate top needs this shoulder-clearance hack.Other floors must keep collision, otherwise the player clips through.
+                            //fix
                             if (floor == cratePlatform && playerBounds.min.y >= deck.max.y - .045f)
                             {
-                                Physics2D.IgnoreCollision(bodyCollider, floor, true);
-                                edgesBeingCleared.Add(floor);
+                                bool leaving = (playerBounds.center.x > deck.max.x && rb.velocity.x > 0f) || (playerBounds.center.x < deck.min.x && rb.velocity.x < 0f);
+                                if (leaving)
+                                {
+                                    Physics2D.IgnoreCollision(bodyCollider, floor, true);
+                                    if (!edgesBeingCleared.Contains(floor)) edgesBeingCleared.Add(floor);
+                                }
+                                else
+                                {
+                                    Physics2D.IgnoreCollision(bodyCollider, floor, false);
+                                    edgesBeingCleared.Remove(floor);
+                                }
                             }
                             continue;
                         }
