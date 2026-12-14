@@ -1,18 +1,14 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace EcoQuest.EditorTools
 {
-    /// <summary>
-    /// One-click setup for the first-pick card art: assigns the frame and the NEW badge
-    /// to every Level1Game in the four level scenes, then saves them.
-    /// Menu: EcoQuest / Assign Unlock Card Sprites
-    /// </summary>
     public static class UnlockCardSetup
     {
         const string FramePath = "Assets/_EcoQuest/Art/UI/Cards/UnlockCardFrame.png";
         const string BadgePath = "Assets/_EcoQuest/Art/UI/Cards/UnlockNewBadge.png";
+        const string SfxPath = "Assets/_EcoQuest/Audio/KenneyInterface/confirmation_002.ogg";
 
         static readonly string[] Scenes =
         {
@@ -22,11 +18,24 @@ namespace EcoQuest.EditorTools
             "Assets/_EcoQuest/Scenes/Level4_Stoneworks.unity",
         };
 
+
         [MenuItem("EcoQuest/Assign Unlock Card Sprites")]
         public static void Assign()
         {
+            if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Stop Play mode first",
+                    "The scenes cannot be opened while the game is running.\nStop Play mode, then run this again.",
+                    "OK");
+                return;
+            }
+
             Sprite frame = AssetDatabase.LoadAssetAtPath<Sprite>(FramePath);
             Sprite badge = AssetDatabase.LoadAssetAtPath<Sprite>(BadgePath);
+            AudioClip sfx = AssetDatabase.LoadAssetAtPath<AudioClip>(SfxPath);
+            if (sfx == null)
+                Debug.LogWarning("[UnlockCardSetup] Missing audio clip: " + SfxPath +
+                                 ". The card will be silent until it is assigned.");
 
             if (frame == null || badge == null)
             {
@@ -59,6 +68,7 @@ namespace EcoQuest.EditorTools
                         var so = new SerializedObject(game);
                         so.FindProperty("unlockCardFrame").objectReferenceValue = frame;
                         so.FindProperty("unlockNewBadge").objectReferenceValue = badge;
+                        if (sfx != null) so.FindProperty("unlockSfx").objectReferenceValue = sfx;
                         so.ApplyModifiedPropertiesWithoutUndo();
                         changed = true;
                     }
