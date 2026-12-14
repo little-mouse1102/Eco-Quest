@@ -30,9 +30,7 @@ namespace EcoQuest
         private readonly Collider2D[] footHits = new Collider2D[4];
         [SerializeField] private Collider2D secondLadder;
         [SerializeField] private Collider2D secondLadderTop;
-        // Waterway Cleanup has solid decks directly above the banks and both ladder openings.
-        [SerializeField] private Collider2D rightBank;
-        [SerializeField] private Collider2D rightBankLanding;
+        
         private Collider2D nearbyLadder;
         private Collider2D ignoredLadderTop;
         [SerializeField] private Collider2D cratePlatform;
@@ -235,30 +233,14 @@ namespace EcoQuest
             }
             else if (!isOnLadder && jumpBufferTimer > 0f && (isGrounded || coyoteTimer > 0f))
             {
-                if (isGrounded && rightBank != null) OpenWaterwayJump();
+                
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
             }
         }
 
-        private void OpenWaterwayJump()
-        {
-            // The right bank is completely roofed. Elsewhere only the ladder openings
-            // allow jumping through a deck. Keep the river crossing and crate solid.
-            Bounds player = bodyCollider.bounds;
-            Bounds bank = rightBank.bounds;
-            Collider2D landing;
-            if (player.center.x >= bank.min.x && player.center.x <= bank.max.x &&
-                Mathf.Abs(player.min.y - bank.max.y) < .08f)
-                landing = rightBankLanding;
-            else if (nearbyLadder != null && Mathf.Abs(player.center.x - nearbyLadder.bounds.center.x) < .55f)
-                landing = LadderTop;
-            else return;
-
-            if (player.max.y >= landing.bounds.min.y) return;
-            IgnoreLadderTop(landing);
-        }
+        
 
         private void RestoreClearedEdges(Bounds playerBounds, bool force = false)
         {
