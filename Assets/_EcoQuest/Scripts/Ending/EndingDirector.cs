@@ -40,6 +40,11 @@ namespace EcoQuest
 
         [Header("Effects")]
         public FireworkShow fireworks;
+        public CreditsRoll credits;          // part C: the team walks in after Thank You
+        public float creditsAfter = 2.2f;     // seconds after Thank You appears
+        public Vector3 thanksTopPlace = new Vector3(0f, 3.85f, 0f);
+        public float thanksTopScale = 0.68f;
+        public float sideX = 6.55f;           // where Tayin and Ashi move to, to make room
         public FallingStuff falling;
         public ConfettiPopper[] poppers;     // party poppers on the ground
         public float glowAmount = 0.12f;     // how much brighter the scene gets at the end (0 = none)
@@ -109,9 +114,9 @@ namespace EcoQuest
             yield return new WaitForSeconds(0.35f);
             StartCoroutine(Cheer(tayin, tayinFirstScale, tayinFirstLand, tayinCheer, tayinScale, tayinLand));
             yield return StartCoroutine(Cheer(ashi, ashiFirstScale, ashiFirstLand, ashiCheer, ashiScale, ashiLand));
-            StartCoroutine(HappyHops(tayin.transform, tayinScale, tayinLand));
+            tayinHops = StartCoroutine(HappyHops(tayin.transform, tayinScale, tayinLand));
             yield return new WaitForSeconds(0.15f);
-            StartCoroutine(HappyHops(ashi.transform, ashiScale, ashiLand));
+            ashiHops = StartCoroutine(HappyHops(ashi.transform, ashiScale, ashiLand));
             yield return new WaitForSeconds(0.3f);
 
             if (fireworks != null) fireworks.Play();
@@ -121,6 +126,60 @@ namespace EcoQuest
 
             yield return new WaitForSeconds(showWorldSaved);
             yield return StartCoroutine(SwapTitles());
+
+            if (credits != null)
+            {
+                yield return new WaitForSeconds(creditsAfter);
+                if (fireworks != null) fireworks.interval *= 1.7f;              // calmer while names show
+                StartCoroutine(MoveTitle(thankYou, thanksTopPlace, thanksScale * thanksTopScale, 0.8f));
+                StartCoroutine(MoveAside(tayin, tayinScale, ref tayinLand, -sideX, true));
+                yield return StartCoroutine(MoveAside(ashi, ashiScale, ref ashiLand, sideX, false));
+                yield return StartCoroutine(credits.Play());
+            }
+        }
+
+        Coroutine tayinHops, ashiHops;
+
+        IEnumerator MoveTitle(Transform t, Vector3 to, Vector3 toScale, float time)
+        {
+            Vector3 from = t.position, fromScale = t.localScale;
+            for (float e = 0f; e < time; e += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, e / time);
+                t.position = Vector3.Lerp(from, to, k);
+                t.localScale = Vector3.Lerp(fromScale, toScale, k);
+                yield return null;
+            }
+            t.position = to; t.localScale = toScale;
+        }
+
+        // stop cheering, hop over to the side, then cheer again there
+        IEnumerator MoveAside(SpriteRenderer who, Vector3 size, ref Vector3 land, float x, bool isTayin)
+        {
+            Vector3 from = land, to = new Vector3(x, land.y, land.z);
+            land = to;
+            return MoveAsideRun(who, size, from, to, isTayin);
+        }
+
+        IEnumerator MoveAsideRun(SpriteRenderer who, Vector3 size, Vector3 from, Vector3 to, bool isTayin)
+        {
+            var hops = isTayin ? tayinHops : ashiHops;
+            if (hops != null) StopCoroutine(hops);
+            Transform t = who.transform;
+            t.localScale = size; t.rotation = Quaternion.identity; t.position = from;
+            float half = Half(who, size);
+            yield return StartCoroutine(Bend(t, size, from, half, 0.1f, 0.12f));
+            const float time = 0.6f, h = 1.1f;
+            for (float e = 0f; e < time; e += Time.deltaTime)
+            {
+                float k = e / time;
+                t.position = Vector3.Lerp(from, to, k) + new Vector3(0f, 4f * h * k * (1f - k), 0f);
+                yield return null;
+            }
+            t.position = to;
+            yield return StartCoroutine(Bend(t, size, to, half, 0.14f, 0.15f));
+            var again = StartCoroutine(HappyHops(t, size, to));
+            if (isTayin) tayinHops = again; else ashiHops = again;
         }
 
         // ---------- the portal charges up ----------

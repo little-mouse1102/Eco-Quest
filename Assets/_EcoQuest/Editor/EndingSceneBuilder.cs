@@ -78,6 +78,39 @@ namespace EcoQuest
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
 
+            // part C: the team credits
+            var cgo = Child(root.transform, "Credits");
+            var cr = Get<CreditsRoll>(cgo);
+            string[] names = { "Xiao Jiayi", "Hu Chang", "Li Xinyi", "Wu Xinxu", "Liu Yihan" };
+            float[] scales = { 1f, 1f, 1f, 1.04f, 1.06f };   // bear ears / longer look need a little more
+            cr.members = new CreditsRoll.Member[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                cr.members[i] = new CreditsRoll.Member
+                {
+                    name = names[i],
+                    walk = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Credits/Member" + (i + 1) + "_Step1.png"),
+                    walk2 = null,
+                    front = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Credits/Member" + (i + 1) + "_Front.png"),
+                    scale = scales[i],
+                    steps = Steps(i + 1),
+                };
+            }
+            cr.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf");
+            cr.headingY = 1.25f;               // "Made by" a little lower
+            cr.headingSize = 0.14f;            // and bigger
+            cr.frameTime = 0.07f;              // 6 pictures per step, like the Login girl
+            cr.stepOrder = new[] { 0, 1, 2, 3, 2, 1 };
+            cr.stepRate = 1f / (6 * 0.07f);    // the little bounce: highest when the legs pass
+            cr.walkSpeed = 2.3f;               // feet move about as fast as the ground passes
+            cr.walkHeight = 0.93f;
+            cr.enterFrom = 8.4f;
+            cr.feetY = -4.0f;                  // same grass line as Tayin and Ashi
+            cr.nameY = -4.55f;
+            cr.nameMaxWidth = 2.1f;
+            cr.popSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "sfx_magic.ogg");
+            EditorUtility.SetDirty(cr);
+
             // the director that runs it all
             var dir = Get<EndingDirector>(root);
             var pc = GameObject.Find("PortalCenter");
@@ -94,6 +127,7 @@ namespace EcoQuest
             dir.tayinLand = tayin.transform.position; dir.ashiLand = ashi.transform.position;
             dir.worldSaved = saved.transform; dir.thankYou = thanks.transform;
             dir.fireworks = fw; dir.falling = fall;
+            dir.credits = cr;
             dir.poppers = new ConfettiPopper[0];
             dir.jumpSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "sfx_jump-high.ogg");
             dir.landSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "sfx_bump.ogg");
@@ -178,6 +212,14 @@ namespace EcoQuest
                 imp.alphaIsTransparency = true;
                 imp.SaveAndReimport();
             }
+        }
+
+        static Sprite[] Steps(int member)
+        {
+            var list = new Sprite[4];
+            for (int k = 0; k < 4; k++)
+                list[k] = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Credits/Member" + member + "_Step" + (k + 1) + ".png");
+            return list;
         }
     }
 }

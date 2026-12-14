@@ -333,6 +333,11 @@ MonoBehaviour:
   titleDrop: 8
   showWorldSaved: 5
   fireworks: {fileID: 715888159}
+  credits: {fileID: 683508884}
+  creditsAfter: 2.2
+  thanksTopPlace: {x: 0, y: 3.85, z: 0}
+  thanksTopScale: 0.68
+  sideX: 6.55
   falling: {fileID: 1999807112}
   poppers: []
   glowAmount: 0.16
@@ -360,6 +365,7 @@ Transform:
   - {fileID: 664015326}
   - {fileID: 715888160}
   - {fileID: 1999807113}
+  - {fileID: 683508885}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &156775415
@@ -1173,6 +1179,125 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &683508883
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 683508885}
+  - component: {fileID: 683508884}
+  m_Layer: 0
+  m_Name: Credits
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &683508884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 683508883}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0333285da7806845b8fda57cd99f373, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  members:
+  - name: Xiao Jiayi
+    walk: {fileID: 21300000, guid: d199cf115e7a5c440be20521632f16aa, type: 3}
+    walk2: {fileID: 0}
+    steps:
+    - {fileID: 21300000, guid: d199cf115e7a5c440be20521632f16aa, type: 3}
+    - {fileID: 21300000, guid: 5e0213d82cb16194d9e9dda408dabc2a, type: 3}
+    - {fileID: 21300000, guid: ab282b99b88ac574db230b95d6ea9755, type: 3}
+    - {fileID: 21300000, guid: 26ac4d60597743d4bb925088f652af07, type: 3}
+    front: {fileID: 21300000, guid: 6ddf6a1b8947283498922acc558bb48f, type: 3}
+    scale: 1
+  - name: Hu Chang
+    walk: {fileID: 21300000, guid: 2a2f4ead93c5d384ba375c88c7fae336, type: 3}
+    walk2: {fileID: 0}
+    steps:
+    - {fileID: 21300000, guid: 2a2f4ead93c5d384ba375c88c7fae336, type: 3}
+    - {fileID: 21300000, guid: 31ae8f70e7b230d44b22cd638f6e4a12, type: 3}
+    - {fileID: 21300000, guid: dd80be13c298cbd46a580f24391d5241, type: 3}
+    - {fileID: 21300000, guid: 77b5b2994cd71d84991104b9648f67a1, type: 3}
+    front: {fileID: 21300000, guid: 5a6f985dd6d868a459ef8863040c61d5, type: 3}
+    scale: 1
+  - name: Li Xinyi
+    walk: {fileID: 21300000, guid: ab12184581f86004e9e439ed0f1987a2, type: 3}
+    walk2: {fileID: 0}
+    steps:
+    - {fileID: 21300000, guid: ab12184581f86004e9e439ed0f1987a2, type: 3}
+    - {fileID: 21300000, guid: 92937d07f81fe0547a9a7fe1589d4aac, type: 3}
+    - {fileID: 21300000, guid: 225adb77c071f554cbf2c668292135d2, type: 3}
+    - {fileID: 21300000, guid: 889ee9229b05397468e7e68204a2630a, type: 3}
+    front: {fileID: 21300000, guid: 6892c4d3e64dd3245a95553a82a9c9b7, type: 3}
+    scale: 1
+  - name: Wu Xinxu
+    walk: {fileID: 21300000, guid: 839ebad892a13f34db72d62892ba2680, type: 3}
+    walk2: {fileID: 0}
+    steps:
+    - {fileID: 21300000, guid: 839ebad892a13f34db72d62892ba2680, type: 3}
+    - {fileID: 21300000, guid: 9da25962ef0a4a246b5598b42126874a, type: 3}
+    - {fileID: 21300000, guid: a8e87217ca857e349985e4d7a97e46a7, type: 3}
+    - {fileID: 21300000, guid: 8dcc80c50fe4ca14889c7c5bcc7d0186, type: 3}
+    front: {fileID: 21300000, guid: bffe8b1e00c471a4bbe5cfd4c2de4adf, type: 3}
+    scale: 1.04
+  - name: Liu Yihan
+    walk: {fileID: 21300000, guid: 12ff858435009bc47974b31e41b5fa44, type: 3}
+    walk2: {fileID: 0}
+    steps:
+    - {fileID: 21300000, guid: 12ff858435009bc47974b31e41b5fa44, type: 3}
+    - {fileID: 21300000, guid: 7a106eb49ca3e1f4593ec1a6a59d9216, type: 3}
+    - {fileID: 21300000, guid: 1f13dc1b25e8462408961548954b859a, type: 3}
+    - {fileID: 21300000, guid: bcd52647a5759924089f3b95219b35d4, type: 3}
+    front: {fileID: 21300000, guid: 586ce575fc617ae448ae50cd4b812df1, type: 3}
+    scale: 1.06
+  spots:
+  - -4.6
+  - -2.3
+  - 0
+  - 2.3
+  - 4.6
+  height: 2.4
+  feetY: -4
+  enterFrom: 8.4
+  walkSpeed: 2.3
+  stepRate: 2.3809524
+  nextAfter: 0.35
+  frameTime: 0.07
+  stepOrder: 000000000100000002000000030000000200000001000000
+  walkHeight: 0.93
+  font: {fileID: 12800000, guid: 42171a34437107a4d8da7bb6ff1101d8, type: 3}
+  heading: Made by
+  headingY: 1.25
+  headingSize: 0.14
+  nameY: -4.55
+  nameMaxWidth: 2.1
+  textColor: {r: 1, g: 1, b: 1, a: 1}
+  outlineColor: {r: 0.15, g: 0.22, b: 0.36, a: 1}
+  popSound: {fileID: 8300000, guid: 1b530f97759d60f42b1a84f4a8722ab9, type: 3}
+--- !u!4 &683508885
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 683508883}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -10, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 96071757}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &687524747
 GameObject:
   m_ObjectHideFlags: 0
