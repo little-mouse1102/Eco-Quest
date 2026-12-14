@@ -100,6 +100,7 @@ namespace EcoQuest
             {
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
+                PlaySplash();
             }
 
         }
@@ -202,6 +203,7 @@ namespace EcoQuest
             {
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
+                PlaySplash();
             }
             UpdateControls();
         }

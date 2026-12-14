@@ -9,6 +9,9 @@ namespace EcoQuest
         [SerializeField] private Transform[] hiddenRocks;
         [SerializeField] private float dryHeight;
         [SerializeField] private float floodHeight;
+        [SerializeField] private AudioClip tideLoop;
+        [SerializeField] private float tideLoopVolume = .35f;
+
         private Rigidbody2D playerBody;
         private Collider2D playerShape;
         private Vector3 waterStart;
@@ -16,6 +19,7 @@ namespace EcoQuest
         private float elapsed;
         private float stillTime;
         private bool waiting;
+        private AudioSource tideAudio;
 
         private void Start()
         {
@@ -23,6 +27,16 @@ namespace EcoQuest
             playerShape = level.Player.GetComponent<Collider2D>();
             lastPosition = playerBody.position;
             waterStart = water.localPosition;
+
+            if (tideLoop != null)
+            {
+                tideAudio = gameObject.AddComponent<AudioSource>();
+                tideAudio.clip = tideLoop;
+                tideAudio.loop = true;
+                tideAudio.volume = 0f;
+                tideAudio.playOnAwake = false;
+                tideAudio.Play();
+            }
         }
 
         private void Update() => Advance(Time.deltaTime);
@@ -36,6 +50,10 @@ namespace EcoQuest
             float tide = active ? Mathf.Clamp01(Mathf.Min(phase, 12f - phase) / 4f) : 0f;
             float surface = Mathf.Lerp(dryHeight, floodHeight, tide);
             water.localPosition = waterStart + Vector3.up * (surface - dryHeight);
+
+            if (tideAudio != null)
+                tideAudio.volume = Mathf.MoveTowards(tideAudio.volume, active ? tideLoopVolume : 0f,
+                    delta * .5f);
 
             if (waiting && !active)
             {

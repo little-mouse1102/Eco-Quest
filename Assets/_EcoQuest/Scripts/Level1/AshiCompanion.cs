@@ -14,6 +14,12 @@ namespace EcoQuest
         [SerializeField] private Sprite celebrate;
         [SerializeField] private float leadDistance = 1.07f;
         [SerializeField] private float height = .86f;
+        [SerializeField] private Sprite sniff;
+        [SerializeField] private Sprite barkA;
+        [SerializeField] private Sprite barkB;
+        [SerializeField] private AudioClip barkSfx;
+        [SerializeField] private float barkInterval = 2.5f;
+        [SerializeField] private SearchBush[] scentBushes;
 
         private SpriteRenderer sticker;
         private Collider2D playerCollider;
@@ -21,21 +27,24 @@ namespace EcoQuest
         private Vector3 startingPosition;
         private Vector3 smoothingVelocity;
         private bool celebrating;
-        [SerializeField] private Sprite sniff;
-        [SerializeField] private Sprite barkA;
-        [SerializeField] private Sprite barkB;
         private bool barking;
         private bool sniffing;
-        [SerializeField] private SearchBush[] scentBushes;
         private float stillTime;
         private Vector2 lastPosition;
         private float lastPlayerX;
         private float followDir = -1f;
+        private AudioSource barkAudio;
+        private float nextBark;
 
         public void SetTideCue(bool warning, bool scent)
         {
             barking = warning;
             sniffing = scent;
+            if (warning && barkSfx != null && barkAudio != null && Time.time >= nextBark)
+            {
+                nextBark = Time.time + barkInterval;
+                barkAudio.PlayOneShot(barkSfx, .55f);
+            }
         }
 
         private void Awake()
@@ -46,6 +55,9 @@ namespace EcoQuest
             startingPosition = transform.position;
             lastPlayerX = playerCollider.bounds.center.x;
             followDir = player.IsFacingRight ? 1f : -1f;
+            barkAudio = gameObject.AddComponent<AudioSource>();
+            barkAudio.playOnAwake = false;
+            barkAudio.spatialBlend = 0f;
             SetPose(idle);
         }
 
@@ -97,7 +109,7 @@ namespace EcoQuest
             if (Mathf.Abs(dx) > .02f) followDir = Mathf.Sign(dx);
             lastPlayerX = playerX;
             float feet = playerBounds.min.y;
-            float x = FindLeadX(playerX, feet, -followDir);   
+            float x = FindLeadX(playerX, feet, -followDir);
             float y = feet + .025f;
 
             if (player.IsOnLadder)
@@ -121,7 +133,6 @@ namespace EcoQuest
             else if (sniffing && sniff != null) pose = sniff;
 
             SetPose(pose);
-            // Clamp after smoothing, using the current pose (including wide sniff and fall poses).
             float limit = 7.64f - sticker.bounds.extents.x - .02f;
             next.x = Mathf.Clamp(next.x, -limit, limit);
             transform.position = next;
