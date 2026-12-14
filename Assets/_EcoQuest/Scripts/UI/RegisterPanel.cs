@@ -62,6 +62,7 @@ namespace EcoQuest
             ApplyEye();
             if (rememberToggle != null) rememberToggle.isOn = true;
             usingSaved = false;
+            SetEyeVisible(true);
             listFor = null;
             if (savedList != null) savedList.gameObject.SetActive(false);
             ClearError();
@@ -142,13 +143,18 @@ namespace EcoQuest
             {
                 usingSaved = false;
                 passwordField.text = "";      // the saved password belongs to the old name
+                SetEyeVisible(true);
             }
         }
 
         void OnPasswordChanged(string text)
         {
             ClearError();
-            if (usingSaved && text != Filler) usingSaved = false;   // the player typed their own password
+            if (usingSaved && text != Filler)
+            {
+                usingSaved = false;           // the player typed their own password
+                SetEyeVisible(true);
+            }
         }
 
         // Drop-down list of remembered players: shown while the name box is clicked
@@ -209,9 +215,17 @@ namespace EcoQuest
             nameField.text = n;
             passwordField.text = Filler;
             usingSaved = true;              // set after the texts, so the change listeners keep it
+            showPassword = false;
+            ApplyEye();
+            SetEyeVisible(false);           // a saved password is never shown (only a hash is kept)
             if (rememberToggle != null) rememberToggle.isOn = true;
             savedList.gameObject.SetActive(false);
             passwordField.Select();
+        }
+
+        void SetEyeVisible(bool on)
+        {
+            if (eyeButton != null) eyeButton.gameObject.SetActive(on);
         }
 
         void ShowError(string message)
