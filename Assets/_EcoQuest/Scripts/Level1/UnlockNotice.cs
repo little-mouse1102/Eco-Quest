@@ -11,18 +11,18 @@ namespace EcoQuest
         [SerializeField] private Sprite unlockNewBadge;
         [SerializeField] private AudioClip unlockSfx;
 
-        private static readonly Rect UnlockCardRect = new Rect(444f, 70f, 640f, 132f);
+        private static readonly Rect UnlockCardRect = new Rect(464f, 118f, 600f, 124f);
         private const float UnlockCardTime = 3.5f;
         private const float UnlockCardFadeIn = 0.15f;
         private const float UnlockCardFadeOut = 0.30f;
 
-        private const float BadgeLeft = 19f;
-        private const float BadgeSize = 88f;
-        private const float BadgeInset = 8f;
-        private const float TextLeft = 126f;
-        private const float TitleHeight = 36f;
-        private const int TitleSize = 30;
-        private const int BodySize = 18;
+        private const float BadgeLeft = 18f;
+        private const float BadgeSize = 82f;
+        private const float BadgeInset = 7f;
+        private const float TextLeft = 118f;
+        private const float TitleHeight = 34f;
+        private const int TitleSize = 28;
+        private const int BodySize = 20;
 
         private const float NewTagRight = 18f;
         private const float NewTagTop = 18f;
