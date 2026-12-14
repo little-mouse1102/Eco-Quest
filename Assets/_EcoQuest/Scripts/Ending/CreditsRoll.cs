@@ -98,25 +98,35 @@ namespace EcoQuest
             float half = m.walk.bounds.extents.y * s;
             Vector3 ground = new Vector3(spotX, feetY + half, 0f);
 
-            // walk with a small bounce on every step
-            float x = startX, t = 0f;
-            float dir = Mathf.Sign(spotX - startX);
-            while ((spotX - x) * dir > 0f)
+            bool hasSteps = m.steps != null && m.steps.Length >= 4;
+            Sprite side = hasSteps ? m.steps[3] : m.walk;
+            var rig = CreditWalkRig.Create(sr, side);
+            float distance = Mathf.Abs(spotX - startX);
+            float duration = distance / Mathf.Max(.01f, walkSpeed);
+            const float stepFraction = .29f;
+            float stepLength = tall * walkHeight * stepFraction;
+            for (float t = 0; t < duration; t += Time.deltaTime)
             {
-                t += Time.deltaTime;
-                x += dir * walkSpeed * Time.deltaTime;
-                if ((spotX - x) * dir < 0f) x = spotX;
-                if (m.steps != null && m.steps.Length >= 4)
+                // Ease out over the last step, keeping the original arrival time.
+                float u = t / duration;
+                float tail = Mathf.Min(.5f, stepLength / distance);
+                float end = Mathf.Max(0, u - (1 - tail));
+                float progress = (u - .5f * end * end / tail) / (1 - .5f * tail);
+                go.transform.position = new Vector3(Mathf.Lerp(startX, spotX, progress), ground.y, 0);
+                if (rig != null)
+                {
+                    float steps = distance * progress / stepLength;
+                    float weight = Mathf.SmoothStep(0, 1, distance * (1 - progress) / stepLength);
+                    rig.Pose(steps, side.rect.height * stepFraction, weight);
+                }
+                else if (hasSteps)
                     sr.sprite = m.steps[stepOrder[(int)(t / frameTime) % stepOrder.Length]];
                 else if (m.walk2 != null) sr.sprite = ((int)(t * stepRate)) % 2 == 0 ? m.walk : m.walk2;
-                float step = Mathf.Abs(Mathf.Sin(t * stepRate * Mathf.PI));
-                go.transform.position = new Vector3(x, ground.y + step * 0.05f, 0f);
-                go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * stepRate * Mathf.PI) * 1.5f * -dir);
                 yield return null;
             }
             go.transform.position = ground;
-            go.transform.rotation = Quaternion.identity;
-            sr.sprite = m.steps != null && m.steps.Length >= 4 ? m.steps[3] : m.walk;   // stop with the legs together
+            if (rig != null) rig.Pose(0, 0, 0);
+            else sr.sprite = side;
 
             // crouch a little
             for (float e = 0f; e < 0.12f; e += Time.deltaTime)
@@ -140,6 +150,12 @@ namespace EcoQuest
                 if (!turned && k >= 0.5f)
                 {
                     turned = true;
+                    if (rig != null)
+                    {
+                        rig.gameObject.SetActive(false);
+                        Destroy(rig.gameObject);
+                        sr.enabled = true;
+                    }
                     sr.sprite = front;
                     sr.flipX = false;
                     Play(popSound);
