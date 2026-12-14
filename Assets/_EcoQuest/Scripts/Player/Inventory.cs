@@ -11,6 +11,7 @@ namespace EcoQuest
         [SerializeField] private List<TrashData> items = new List<TrashData>();
         public event Action InventoryChanged;
         public event Action<string> NoticeChanged;
+        public event Action<TrashData> FirstCollected;
         public int Capacity => capacity;
         public int Count => items.Count;
         public IReadOnlyList<TrashData> Items => items;
@@ -29,6 +30,7 @@ namespace EcoQuest
                 return false;
             }
             items.Add(item);
+            if (TrashCodex.Unlock(item)) FirstCollected?.Invoke(item);
             InventoryChanged?.Invoke();
             Notify(english ? $"Picked up: {item.displayName}" : $"已拾取：{item.displayName}");
             return true;

@@ -8,7 +8,7 @@ namespace EcoQuest
 {
     // Editor helper: menu EcoQuest > Place Help Panel.
     // Adds the round "?" button (top-right) and the help panel (About + Contact Us) to "LoginUI".
-    // Run it once. If "HelpUI" is already there it only re-links, and moves nothing.
+    // Safe to run again: if "HelpUI" is already there it only re-links and resizes the "?" button.
     public static class HelpPanelPlacer
     {
         private const string BtnArt = "Assets/_EcoQuest/Art/UI/Buttons/";
@@ -35,10 +35,6 @@ namespace EcoQuest
                 Sprite helpSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BtnArt + "Button_Help.png");
                 Button help = RegisterPanelPlacer.MakeButton("HelpButton", helpSprite, ui.transform, Vector2.zero, 110f);
                 Undo.RegisterCreatedObjectUndo(help.gameObject, "Place Help Panel");
-                var hrt = (RectTransform)help.transform;
-                hrt.anchorMin = hrt.anchorMax = new Vector2(1f, 1f);
-                hrt.pivot = new Vector2(1f, 1f);
-                hrt.anchoredPosition = new Vector2(-40f, -40f);
 
                 var root = new GameObject("HelpUI", typeof(RectTransform));
                 Undo.RegisterCreatedObjectUndo(root, "Place Help Panel");
@@ -59,7 +55,7 @@ namespace EcoQuest
                 Transform p = panel.transform;
 
                 Heading("AboutTitle", "About", p, 272f, font);
-                Body("AboutText", "Eco Quest\nA 2D adventure to clean up nature, one level at a time.", p, 185f, 620f, 100f, 28, Ink, font);
+                Body("AboutText", "Eco Quest\nA 2D adventure to clean up nature,\none level at a time.", p, 185f, 620f, 100f, 28, Ink, font);
                 Body("MadeByTitle", "Made by", p, 112f, 620f, 44f, 32, Green, font);
                 Body("TeamNames", "Xiao Jiayi, Li Xinyi, Hu Chang,\nWu Xinxu, Liu Yihan", p, 55f, 620f, 80f, 28, Ink, font);
 
@@ -73,6 +69,29 @@ namespace EcoQuest
             }
             else hp = existing.GetComponent<HelpPanel>();
 
+            // small "?" tucked into the top-right corner
+            if (hp.helpButton != null)
+            {
+                var hrt = (RectTransform)hp.helpButton.transform;
+                Undo.RecordObject(hrt, "Place Help Panel");
+                hrt.anchorMin = hrt.anchorMax = new Vector2(1f, 1f);
+                hrt.pivot = new Vector2(1f, 1f);
+                hrt.sizeDelta = new Vector2(78f, 78f * hrt.sizeDelta.y / hrt.sizeDelta.x);
+                hrt.anchoredPosition = new Vector2(-22f, -22f);
+            }
+
+            // About line: break it by hand and never cut the last line off
+            var about = hp.panel != null ? hp.panel.Find("AboutText") : null;
+            if (about != null)
+            {
+                var t = about.GetComponent<Text>();
+                Undo.RecordObject(t, "Place Help Panel");
+                t.text = "Eco Quest\nA 2D adventure to clean up nature,\none level at a time.";
+                t.fontSize = 27;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                EditorUtility.SetDirty(t);
+            }
+
             Undo.RecordObject(hp, "Place Help Panel");
             hp.clickSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/KenneyPlatformer/Sounds/sfx_select.ogg");
             EditorUtility.SetDirty(hp);
@@ -81,6 +100,52 @@ namespace EcoQuest
             EditorSceneManager.SaveScene(ui.scene);
             Selection.activeGameObject = hp.gameObject;
             Debug.Log("Help panel placed.");
+        }
+
+        // One even spacing for the whole panel: same gap under each title, same line gap, one bigger gap between the parts.
+        [MenuItem("EcoQuest/Tidy Help Panel")]
+        public static void Tidy()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogWarning("Stop Play mode first."); return; }
+            GameObject ui = GameObject.Find("LoginUI");
+            Transform p = ui != null ? ui.transform.Find("HelpUI/Panel") : null;
+            if (p == null) { Debug.LogWarning("Help panel not found."); return; }
+            //            name            centre y  height  font
+            Row(p, "AboutTitle",   215f,  60f, 52);
+            Row(p, "AboutText",    123f, 100f, 27);
+            Row(p, "MadeByTitle",   43f,  36f, 30);
+            Row(p, "TeamNames",    -14f,  66f, 27);
+            Row(p, "ContactTitle",-107f,  60f, 52);
+            Row(p, "ContactText", -167f,  36f, 27);
+            Row(p, "EmailText",   -210f,  38f, 30);
+            var btn = p.Find("EmailButton") as RectTransform;
+            if (btn != null)
+            {
+                Undo.RecordObject(btn, "Tidy Help Panel");
+                btn.sizeDelta = new Vector2(200f, 200f * btn.sizeDelta.y / btn.sizeDelta.x);
+                btn.anchoredPosition = new Vector2(0f, -290f);
+            }
+            EditorSceneManager.MarkSceneDirty(ui.scene);
+            EditorSceneManager.SaveScene(ui.scene);
+            Debug.Log("Help panel spacing tidied.");
+        }
+
+        static void Row(Transform p, string name, float y, float h, int size)
+        {
+            var rt = p.Find(name) as RectTransform;
+            if (rt == null) return;
+            Undo.RecordObject(rt, "Tidy Help Panel");
+            rt.sizeDelta = new Vector2(640f, h);
+            rt.anchoredPosition = new Vector2(0f, y);
+            var t = rt.GetComponent<Text>();
+            if (t != null)
+            {
+                Undo.RecordObject(t, "Tidy Help Panel");
+                t.fontSize = size;
+                t.lineSpacing = 1f;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                EditorUtility.SetDirty(t);
+            }
         }
 
         // big white words with a green edge, like the other panel titles

@@ -66,6 +66,8 @@ namespace EcoQuest
             animator.SetBool(IsGroundedHash, playerController.IsGrounded);
             animator.SetFloat(VerticalSpeedHash, playerController.VerticalSpeed);
             animator.SetBool(OnLadderHash, playerController.IsOnLadder);
+            // Climbing: the legs only change while moving up or down (key pressed), like walking
+            animator.speed = playerController.IsOnLadder && Mathf.Abs(playerController.VerticalSpeed) < speedThreshold ? 0f : 1f;
         }
 
         public void Celebrate()

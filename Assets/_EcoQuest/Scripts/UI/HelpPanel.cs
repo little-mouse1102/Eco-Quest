@@ -20,6 +20,8 @@ namespace EcoQuest
         public AudioClip clickSound;
 
         AudioSource audioSource;
+        float timeBefore = 1f;
+        bool paused;
 
         void Awake()
         {
@@ -40,6 +42,7 @@ namespace EcoQuest
         public void Open()
         {
             Play();
+            Pause(true);                     // everything behind the panel stops
             StopAllCoroutines();
             StartCoroutine(Pop(true));
         }
@@ -47,8 +50,20 @@ namespace EcoQuest
         public void Close()
         {
             Play();
+            Pause(false);                    // and carries on from where it stopped
             StopAllCoroutines();
             StartCoroutine(Pop(false));
+        }
+
+        void Pause(bool on)
+        {
+            if (on && !paused) { timeBefore = Time.timeScale; Time.timeScale = 0f; paused = true; }
+            else if (!on && paused) { Time.timeScale = timeBefore; paused = false; }
+        }
+
+        void OnDisable()
+        {
+            Pause(false);                    // never leave the game frozen
         }
 
         void SendEmail()

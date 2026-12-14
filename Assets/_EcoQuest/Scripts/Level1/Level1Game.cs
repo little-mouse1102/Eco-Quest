@@ -62,6 +62,7 @@ namespace EcoQuest
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             inventory = Player.GetComponent<Inventory>();
+	    HookUnlockCards(); 
             interactor = Player.GetComponent<PlayerInteractor>();
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
@@ -76,14 +77,11 @@ namespace EcoQuest
         private void Update()
         {
             FitCamera();
+	    UpdateUnlockCard();
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
-            if (LessonPaused && !guideOpen && !paused)
-            {
-                UpdateLesson();
-                return;
-            }
+            if (IsPreview) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (guideOpen) ToggleOverlay(false, false);
@@ -91,6 +89,11 @@ namespace EcoQuest
             }
 
             if (paused || guideOpen || complete || waitingForTide) return;
+            if (LessonPaused)
+            {
+                UpdateLesson();
+                return;
+            }
             if (body.position.y < -5.75f || (hasWater &&
                 (playerBody.bounds.min.y < waterHeight || ashi.transform.position.y < waterHeight)))
             {
@@ -119,8 +122,10 @@ namespace EcoQuest
             if (!config.placedTrash.Contains(item) || sorted.Contains(item)) return false;
             if (!inventory.TryRemove(item)) return false;
             sorted.Add(item);
-            if (item == paper)
+            if (lesson == Lesson.Collect && item == paper)
             {
+                PlayerPrefs.SetInt(TutorialKey, 1);
+                PlayerPrefs.Save();
                 lesson = Lesson.None;
                 interactor.LessonTarget = null;
             }
@@ -220,6 +225,7 @@ namespace EcoQuest
 
         private void Restart()
         {
+            restartingScene = gameObject.scene.name;
             Time.timeScale = 1f;
             SceneManager.LoadScene(gameObject.scene.name);
         }
@@ -242,6 +248,7 @@ namespace EcoQuest
             label = label ?? new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
             DrawHUD();
+	    DrawUnlockCard();
             if (paused || guideOpen || complete) DrawOverlay();
             else if (lesson != Lesson.None) DrawLesson();
             GUI.matrix = oldMatrix;
@@ -303,7 +310,7 @@ namespace EcoQuest
             else PauseSymbol(PauseButton.center);
             if (!guideOpen && !complete)
             {
-                if ((!LessonPaused || lesson == Lesson.Pause) && Hit(PauseButton)) ToggleOverlay(!paused, false);
+                if (!IsPreview && Hit(PauseButton)) ToggleOverlay(!paused, false);
                 if (!paused && (!LessonPaused || lesson == Lesson.Board) && Hit(BoardButton)) ToggleOverlay(false, true);
             }
             for (int i = 0; i < inventory.Capacity; i++)
