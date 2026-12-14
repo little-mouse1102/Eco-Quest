@@ -107,7 +107,7 @@ namespace EcoQuest
             }
 
             Vector3 goal = new Vector3(x, y, startingPosition.z);
-            transform.position = Vector3.SmoothDamp(transform.position, goal, ref smoothingVelocity,
+            Vector3 next = Vector3.SmoothDamp(transform.position, goal, ref smoothingVelocity,
                 .09f, 24f);
             sticker.flipX = followDir < 0f;
             Sprite pose = idle;
@@ -121,6 +121,10 @@ namespace EcoQuest
             else if (sniffing && sniff != null) pose = sniff;
 
             SetPose(pose);
+            // Clamp after smoothing, using the current pose (including wide sniff and fall poses).
+            float limit = 7.64f - sticker.bounds.extents.x - .02f;
+            next.x = Mathf.Clamp(next.x, -limit, limit);
+            transform.position = next;
         }
 
         private float FindLeadX(float playerX, float feet, float direction)
