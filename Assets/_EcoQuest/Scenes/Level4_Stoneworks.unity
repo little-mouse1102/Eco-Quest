@@ -31436,7 +31436,7 @@ GameObject:
   - component: {fileID: 2141}
   - component: {fileID: 2142}
   m_Layer: 0
-  m_Name: Ashi (Ahead of Tayin)
+  m_Name: Ashi (Behind Tayin)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31451,7 +31451,7 @@ Transform:
   m_GameObject: {fileID: 2139}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.41, y: -2.89, z: 0}
+  m_LocalPosition: {x: -7.12, y: -2.87085, z: 0}
   m_LocalScale: {x: 0.248, y: 0.248, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

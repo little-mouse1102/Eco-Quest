@@ -11,6 +11,7 @@ namespace EcoQuest
         [SerializeField] private TrashItem newspaper;
         [SerializeField] private Level1Station paperBin;
         [SerializeField] private Sprite climbing, jumping, rung;
+        [SerializeField] private Sprite falling, dogJumping, dogFalling;
         [SerializeField] private Sprite walking, pushing, boxArt;
         [SerializeField] private Sprite leverOn, leverOff, wallArt, barkA, barkB, wave;
         private Sprite standing, dog;
@@ -217,22 +218,38 @@ namespace EcoQuest
             Text(new Rect(640, 329, 248, 68), $"00:{(int)seconds:00} / 00:30", 29, true);
             Fill(new Rect(387, 598, 754, 60), Green);
             Fill(new Rect(855, 538, 286, 120), Green);
-            float rise = Mathf.Clamp01((t - 7.1f) * 1.25f);
-            float hop = Mathf.Sin(rise * Mathf.PI);
-            float x = 565 + rise * 368;
-            Picture(standing, x, 534 - rise * 60 - hop * 58, 134);
-            Picture(warning ? ((int)(t * 7) % 2 == 0 ? barkA : barkB) : dog,
-                x + 127, 557 - rise * 60 - hop * 58, 83);
+            // Tayin goes first. Leave enough room on the ledge for Ashi to land behind her.
+            DrawTideJump(t - 7.1f, 665, 134, standing, jumping, falling);
+            Sprite bark = (int)(t * 7) % 2 == 0 ? barkA : barkB;
+            Vector2 paws = DrawTideJump(t - 7.2f, 538, 83, warning ? bark : dog, dogJumping, dogFalling);
             if (warning)
             {
-                float alertY = 440 - rise * 60 - hop * 58;
-                Panel(new Rect(x + 153, alertY, 47, 55), Gold);
-                Text(new Rect(x + 153, alertY, 47, 55), "!", 36, true);
+                Rect alert = new Rect(paws.x - 103, paws.y - 106, 47, 55);
+                Panel(alert, Gold);
+                Text(alert, "!", 36, true);
             }
             float surface = 644 - flood * 81;
             Fill(new Rect(387, surface, 754, 658 - surface), new Color32(80, 169, 233, 255));
             for (int i = 0; i < 10; i++)
                 GUI.DrawTexture(new Rect(387 + i * 75.4f, surface - 9, 76, 22), wave.texture);
+        }
+
+        private static Vector2 DrawTideJump(float elapsed, float startX, float height,
+            Sprite grounded, Sprite jump, Sprite fall)
+        {
+            float u = Mathf.Clamp01(elapsed / .8f);
+            const float stepHeight = 60f, arcHeight = 52f;
+            float lift = stepHeight * u + 4f * arcHeight * u * (1f - u);
+            Vector2 feet = new Vector2(startX + 395f * u, 598f - lift);
+            Sprite pose = grounded;
+            if (u > 0f && u < 1f)
+            {
+                // Switch poses at the apex of the arc to the higher platform.
+                bool ascending = stepHeight + 4f * arcHeight * (1f - 2f * u) > 0f;
+                pose = ascending ? jump : fall;
+            }
+            Picture(pose, feet.x, feet.y - height * .5f, height);
+            return feet;
         }
 
         private void Spotlight(Rect rect, bool mouse = true)
