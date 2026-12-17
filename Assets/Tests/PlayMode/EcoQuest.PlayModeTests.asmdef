@@ -1,0 +1,8 @@
+{
+    "name": "EcoQuest.PlayModeTests",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}
