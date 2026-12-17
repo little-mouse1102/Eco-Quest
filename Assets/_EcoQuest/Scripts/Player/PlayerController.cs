@@ -294,8 +294,20 @@ namespace EcoQuest
                             isGrounded = true;
                             continue;
                         }
-                        if (rb.velocity.y > .1f) continue;
                         Bounds deck = floor.bounds;
+                        if (rb.velocity.y > .1f)
+                        {
+                            // A floating crate can carry a supported player upward.
+                            // Only accept its actual solid top while in contact and not jumping away.
+                            Rigidbody2D deckBody = floor.attachedRigidbody;
+                            if (deckBody == null ||
+                                !deckBody.TryGetComponent(out FloatingCrate floatingCrate) ||
+                                !floatingCrate.IsFloatingSurface(floor) ||
+                                !bodyCollider.IsTouching(floor) ||
+                                playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x ||
+                                playerBounds.min.y < deck.max.y - .045f ||
+                                rb.velocity.y - deckBody.velocity.y > .1f) continue;
+                        }
                         if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
                         {
                             if (floor == cratePlatform && playerBounds.center.x > deck.max.x &&

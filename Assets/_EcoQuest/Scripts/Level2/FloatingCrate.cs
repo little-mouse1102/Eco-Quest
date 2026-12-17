@@ -56,6 +56,8 @@ namespace EcoQuest
 
         private bool IsInWater => solid.bounds.min.y < waterHeight;
 
+        internal bool IsFloatingSurface(Collider2D surface) => surface == solid && IsInWater;
+
         private void FixedUpdate()
         {
             if (body.position.y < waterHeight - 2f)
