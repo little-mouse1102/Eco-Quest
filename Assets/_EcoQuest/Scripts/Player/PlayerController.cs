@@ -230,6 +230,7 @@ namespace EcoQuest
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
+                isGrounded = false;
             }
             else if (!isOnLadder && jumpBufferTimer > 0f && (isGrounded || coyoteTimer > 0f))
             {
@@ -237,6 +238,7 @@ namespace EcoQuest
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
+                isGrounded = false;
             }
         }
 
