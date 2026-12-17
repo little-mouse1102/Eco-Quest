@@ -413,6 +413,7 @@ namespace EcoQuest
             crateEdgeSupportTime = 0f;
             rb.velocity = Vector2.zero;
             rb.position = position;
+            SetFacingDirection(true);
             coyoteTimer = 0f;
             jumpBufferTimer = 0f;
         }

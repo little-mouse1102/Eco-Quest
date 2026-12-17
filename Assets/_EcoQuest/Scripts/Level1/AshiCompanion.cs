@@ -66,6 +66,8 @@ namespace EcoQuest
             transform.position = startingPosition;
             smoothingVelocity = Vector3.zero;
             celebrating = false;
+            lastPlayerX = playerCollider.bounds.center.x;
+            followDir = 1f;
             sticker.flipX = false;
             SetPose(idle);
         }
