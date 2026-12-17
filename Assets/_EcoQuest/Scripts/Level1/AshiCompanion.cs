@@ -108,7 +108,10 @@ namespace EcoQuest
             if (scentBushes != null && scentBushes.Length > 0) CheckBushes(playerBounds);
             float playerX = playerBounds.center.x;
             float dx = playerX - lastPlayerX;
-            if (Mathf.Abs(dx) > .02f) followDir = Mathf.Sign(dx);
+            // Ladder alignment can move the player sideways without a change of facing.
+            // Retain the latest climbing direction for the first step after leaving the ladder.
+            if (player.IsOnLadder) followDir = player.IsFacingRight ? 1f : -1f;
+            else if (Mathf.Abs(dx) > .02f) followDir = Mathf.Sign(dx);
             lastPlayerX = playerX;
             float feet = playerBounds.min.y;
             float x = FindLeadX(playerX, feet, -followDir);
