@@ -498,6 +498,26 @@ namespace EcoQuest.Tests
             yield break;
         }
 
+        // Crate module API forwarding; reuse the established controlled player fixture.
+        [UnityTest, Category("FC_T08")]
+        public IEnumerator FC_T08_ValidPlayerForwarding()
+        {
+            var c = MakeCrate();
+            Assert.That(Grounded, Is.True, "A supported player is required.");
+            Assert.That(Climbing, Is.False);
+            Assert.That(CanPush(c), Is.True, "Invalid test geometry.");
+            Assert.That(Pushing, Is.False);
+
+            InvokeOn(c.Component, "Interact", fixturePlayer);
+            Assert.That(Pushing, Is.True, "Interact must forward to PlayerController.ToggleCrate.");
+            Assert.That(Read<MonoBehaviour>("crate"), Is.SameAs(c.Component));
+
+            InvokeOn(c.Component, "Interact", fixturePlayer);
+            Assert.That(Pushing, Is.False, "A second interaction must release the same crate.");
+            Assert.That(Read<MonoBehaviour>("crate"), Is.Null);
+            yield break;
+        }
+
         [UnityTest, Category("PC_T30")]
         public IEnumerator T30_InvalidRangeAndAirborne()
         {
