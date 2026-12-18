@@ -133,9 +133,13 @@ namespace EcoQuest
             else if (Mathf.Abs(smoothingVelocity.x) > .28f && Mathf.FloorToInt(Time.time * 12f) % 2 == 0)
                 pose = walk;
 
-            if (barking && barkA != null && barkB != null)
-                pose = Mathf.FloorToInt(Time.time * 6f) % 2 == 0 ? barkA : barkB;
-            else if (sniffing && sniff != null) pose = sniff;
+            // Keep the climbing pose while cues remain active; warning audio is independent.
+            if (!player.IsOnLadder)
+            {
+                if (barking && barkA != null && barkB != null)
+                    pose = Mathf.FloorToInt(Time.time * 6f) % 2 == 0 ? barkA : barkB;
+                else if (sniffing && sniff != null) pose = sniff;
+            }
 
             SetPose(pose);
             float limit = 7.64f - sticker.bounds.extents.x - .02f;
