@@ -121,7 +121,7 @@ namespace EcoQuest
             PlayClick();
             // Not connected yet: more screens will go between Login and Level 1.
             // Later: if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
-            Debug.Log("Start clicked. The next screen is not connected yet.");
+            if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
         }
 
         void OnSwitch()

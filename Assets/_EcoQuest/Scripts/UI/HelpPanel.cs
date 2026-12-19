@@ -42,6 +42,7 @@ namespace EcoQuest
         public void Open()
         {
             Play();
+            transform.SetAsLastSibling();    // draw above every other UI element (e.g. the Map button)
             Pause(true);                     // everything behind the panel stops
             StopAllCoroutines();
             StartCoroutine(Pop(true));
