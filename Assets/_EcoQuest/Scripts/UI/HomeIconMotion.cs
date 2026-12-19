@@ -1,16 +1,17 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace EcoQuest
 {
     // Small idle motion for the two top-right icons on the Home screen.
     //   - the medal (Achievements) swings as if hanging from the top of its ribbon
-    //   - the book (Garbage Book) gently opens and closes around its spine, like a slow page turn
-    // Each icon's "Label" is a child of the icon. Rotating the icon would carry the text with it,
-    // so the label is pinned upright in its original place every frame.
+    //   - the book (Garbage Book) gently opens and closes around its spine
+    // The words under the icons are children of their icons (bound to them): they move with the
+    // icon, while the small counter-rotation below keeps the letters level (not tilted).
     public class HomeIconMotion : MonoBehaviour
     {
         public RectTransform achievementIcon;   // medal: pivot should sit at the top centre
-        public RectTransform bookIcon;          // book: pivot should sit on the left edge (spine)
+        public RectTransform bookIcon;          // book: pivot should sit at the top centre
 
         public float medalSwayAngle = 5f;       // degrees left / right
         public float medalSwaySpeed = 1.5f;     // radians per second
@@ -20,87 +21,65 @@ namespace EcoQuest
         public float bookTiltAngle = 1.5f;      // degrees around Z: small flutter
         public float bookTiltPhase = 0.8f;      // start offset of the flutter (0 = in step with the medal)
 
-        struct LabelPin
-        {
-            public RectTransform label;
-            public Vector3 posInParent;     // label position in the canvas space (at rest)
-            public Vector2 anchoredPos;     // to restore when this component is disabled
-            public Quaternion localRot;
-        }
-
-        LabelPin medalLabel;
-        LabelPin bookLabel;
         Quaternion medalBaseRot;
         Quaternion bookBaseRot;
-        bool ready;
+        RectTransform medalLabel;
+        RectTransform bookLabel;
+        Quaternion medalLabelBaseRot;
+        Quaternion bookLabelBaseRot;
 
         void Awake()
         {
             medalBaseRot = achievementIcon != null ? achievementIcon.localRotation : Quaternion.identity;
             bookBaseRot = bookIcon != null ? bookIcon.localRotation : Quaternion.identity;
-            medalLabel = CaptureLabel(achievementIcon);
-            bookLabel = CaptureLabel(bookIcon);
-            ready = true;
+            medalLabel = FindLabelChild(achievementIcon);
+            bookLabel = FindLabelChild(bookIcon);
+            medalLabelBaseRot = medalLabel != null ? medalLabel.localRotation : Quaternion.identity;
+            bookLabelBaseRot = bookLabel != null ? bookLabel.localRotation : Quaternion.identity;
         }
 
-        static LabelPin CaptureLabel(RectTransform icon)
+        // the text object is the label child of the icon (AchievementsLabel / GarbageBookLabel)
+        static RectTransform FindLabelChild(RectTransform icon)
         {
-            var pin = new LabelPin();
-            if (icon == null) return pin;
-            pin.label = icon.Find("Label") as RectTransform;
-            if (pin.label != null)
-            {
-                pin.posInParent = icon.parent.InverseTransformPoint(pin.label.position);
-                pin.anchoredPos = pin.label.anchoredPosition;
-                pin.localRot = pin.label.localRotation;
-            }
-            return pin;
+            if (icon == null) return null;
+            foreach (var t in icon.GetComponentsInChildren<Text>(true)) return t.rectTransform;
+            return null;
         }
 
         void LateUpdate()
         {
-            if (!ready) return;
             float t = Time.unscaledTime;
 
             if (achievementIcon != null)
             {
                 float z = Mathf.Sin(t * medalSwaySpeed) * medalSwayAngle;
                 achievementIcon.localRotation = medalBaseRot * Quaternion.Euler(0f, 0f, z);
-                Pin(achievementIcon, medalLabel);
+                KeepUpright(achievementIcon, medalLabel);
             }
 
             if (bookIcon != null)
             {
                 float y = Mathf.Sin(t * bookPageSpeed) * bookPageAngle;              // open / close
-                float z = Mathf.Sin(t * bookPageSpeed + bookTiltPhase) * bookTiltAngle;       // tiny flutter
+                float z = Mathf.Sin(t * bookPageSpeed + bookTiltPhase) * bookTiltAngle;  // tiny flutter
                 bookIcon.localRotation = bookBaseRot * Quaternion.Euler(0f, y, z);
-                Pin(bookIcon, bookLabel);
+                KeepUpright(bookIcon, bookLabel);
             }
         }
 
-        // Keep the label where it would be if its icon had not rotated.
-        static void Pin(RectTransform icon, LabelPin p)
+        // label stays attached to the icon (it is a child and follows the icon's bottom edge),
+        // but its letters stay level with the screen instead of tilting with the icon
+        static void KeepUpright(RectTransform icon, RectTransform label)
         {
-            if (p.label == null) return;
-            Transform parent = icon.parent;
-            p.label.position = parent.TransformPoint(p.posInParent);
-            p.label.rotation = parent.rotation;
+            if (label == null) return;
+            label.rotation = icon.parent.rotation;
         }
 
         void OnDisable()
         {
-            if (!ready) return;
             if (achievementIcon != null) achievementIcon.localRotation = medalBaseRot;
             if (bookIcon != null) bookIcon.localRotation = bookBaseRot;
-            Restore(medalLabel);
-            Restore(bookLabel);
-        }
-
-        static void Restore(LabelPin p)
-        {
-            if (p.label == null) return;
-            p.label.anchoredPosition = p.anchoredPos;
-            p.label.localRotation = p.localRot;
+            if (medalLabel != null) medalLabel.localRotation = medalLabelBaseRot;
+            if (bookLabel != null) bookLabel.localRotation = bookLabelBaseRot;
         }
     }
 }

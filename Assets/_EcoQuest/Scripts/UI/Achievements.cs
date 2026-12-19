@@ -1,0 +1,73 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace EcoQuest
+{
+    // 12 badges, saved per account in the player's profile:
+    //   for each level 1-4:  Clear, Perfect Sort (every piece of trash in the right bin on the first try), No Respawn (never sent back to a checkpoint)
+    // Level scripts only need three one-line calls:
+    //   Achievements.WrongSort();       // when a piece of trash is put in the wrong bin
+    //   Achievements.Respawned();       // when the player is sent back to a checkpoint
+    //   Achievements.LevelCleared(n);   // when level n (1-4) is finished; this also unlocks the avatars (PlayerProfile.MarkLevelCleared)
+    public static class Achievements
+    {
+        public const int Levels = 4;
+        public const int Total = Levels * 3;
+        public enum Kind { Clear, PerfectSort, NoRespawn }
+
+        static bool wrongSort, respawned;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Hook()
+        {
+            SceneManager.sceneLoaded -= OnScene;
+            SceneManager.sceneLoaded += OnScene;
+        }
+
+        // A new attempt starts when the player comes back from Home / Loading / Login.
+        // Retrying a level (reloading its scene) keeps the flags, so a retry cannot hide a mistake.
+        static void OnScene(Scene s, LoadSceneMode m)
+        {
+            if (s.name == "Home" || s.name == "Loading" || s.name == "Login") { wrongSort = false; respawned = false; }
+        }
+
+        public static void WrongSort() { wrongSort = true; }
+        public static void Respawned() { respawned = true; }
+
+        public static void LevelCleared(int level)
+        {
+            if (level < 1 || level > Levels) return;
+            var p = PlayerProfile.Current;
+            int bit = 1 << (level - 1);
+            p.clearMask |= bit;
+            if (!wrongSort) p.perfectMask |= bit;
+            if (!respawned) p.noRespawnMask |= bit;
+            wrongSort = false; respawned = false;
+            p.Save();
+            PlayerProfile.MarkLevelCleared(level);
+        }
+
+        public static bool Has(Kind kind, int level)
+        {
+            var p = PlayerProfile.Current;
+            int bit = 1 << (level - 1);
+            switch (kind)
+            {
+                case Kind.Clear: return (p.clearMask & bit) != 0;
+                case Kind.PerfectSort: return (p.perfectMask & bit) != 0;
+                default: return (p.noRespawnMask & bit) != 0;
+            }
+        }
+
+        public static int Count
+        {
+            get
+            {
+                int n = 0;
+                for (int l = 1; l <= Levels; l++)
+                    for (int k = 0; k < 3; k++) if (Has((Kind)k, l)) n++;
+                return n;
+            }
+        }
+    }
+}

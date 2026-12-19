@@ -98,6 +98,7 @@ namespace EcoQuest
             if (body.position.y < -5.75f || (hasWater &&
                 (playerBody.bounds.min.y < waterHeight || ashi.transform.position.y < waterHeight)))
             {
+                Achievements.Respawned();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
                 PlaySplash();
@@ -119,6 +120,7 @@ namespace EcoQuest
             TrashData item = selected;
             if (item == null || item.category != category)
             {
+                if (item != null) Achievements.WrongSort();   // wrong bin: no Perfect Sort badge for this level
                 return false;
             }
             if (!config.placedTrash.Contains(item) || sorted.Contains(item)) return false;
@@ -145,6 +147,10 @@ namespace EcoQuest
                 return false;
             }
             complete = true;
+            // remember the level as cleared so the matching avatar set unlocks in the profile page
+            string sceneName = gameObject.scene.name;
+            if (sceneName.StartsWith("Level") && sceneName.Length > 5 && char.IsDigit(sceneName[5]))
+                Achievements.LevelCleared(sceneName[5] - '0');   // also unlocks the avatars
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
@@ -201,6 +207,7 @@ namespace EcoQuest
             waitingForTide = waiting;
             if (waiting)
             {
+                Achievements.Respawned();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
                 PlaySplash();

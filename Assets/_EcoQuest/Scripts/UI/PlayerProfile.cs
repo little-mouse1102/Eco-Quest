@@ -1,0 +1,129 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace EcoQuest
+{
+    // Everything that belongs to one account's profile, saved per account in its own small file
+    // (profile_<name>.json next to accounts.json). Other scripts only need:
+    //   PlayerProfile.Current.DisplayName / .avatar
+    //   PlayerProfile.MarkLevelCleared(n)     <- call this when level n is finished (unlocks avatar set n)
+    [Serializable]
+    public class PlayerProfile
+    {
+        public string displayName = "";     // shown on Home; the login name never changes
+        public string avatar = "Tayin_0";   // "<Tayin|Ashi>_<0-4>"
+        public string gender = "";          // "", "Boy", "Girl", "Secret"
+        public int age;                     // 0 = not set
+        public int levelsCleared;           // 0-4: highest level finished
+        public bool profileSaved;           // false for a new player (Home shows "Click to edit")
+        public bool seenHomeTutorial;       // for the new-player tutorial later
+        public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
+
+        public const int MaxLevel = 4;
+
+        static PlayerProfile current;
+        static string currentFor;
+
+        public static string AccountName
+        {
+            get { return string.IsNullOrEmpty(AccountManager.CurrentUser) ? "Guest" : AccountManager.CurrentUser; }
+        }
+
+        public static PlayerProfile Current
+        {
+            get
+            {
+                if (current == null || currentFor != AccountName) Load(AccountName);
+                return current;
+            }
+        }
+
+        public string DisplayName
+        {
+            get { return string.IsNullOrWhiteSpace(displayName) ? AccountName : displayName; }
+        }
+
+        static string PathFor(string account)
+        {
+            string safe = account;
+            foreach (char c in Path.GetInvalidFileNameChars()) safe = safe.Replace(c, '_');
+            return Path.Combine(Application.persistentDataPath, "profile_" + safe + ".json");
+        }
+
+        public static void Load(string account)
+        {
+            PlayerProfile p = null;
+            try
+            {
+                string f = PathFor(account);
+                if (File.Exists(f)) p = JsonUtility.FromJson<PlayerProfile>(File.ReadAllText(f));
+            }
+            catch (Exception e) { Debug.LogWarning("Could not read profile: " + e.Message); }
+            if (p == null) p = new PlayerProfile();
+            if (string.IsNullOrEmpty(p.avatar)) p.avatar = "Tayin_0";
+            p.levelsCleared = Mathf.Clamp(p.levelsCleared, 0, MaxLevel);
+            current = p;
+            currentFor = account;
+        }
+
+        public void Save()
+        {
+            try { File.WriteAllText(PathFor(currentFor ?? AccountName), JsonUtility.ToJson(this, true)); }
+            catch (Exception e) { Debug.LogWarning("Could not save profile: " + e.Message); }
+        }
+
+        // true if another account already shows this name on Home (case ignored)
+        public static bool IsNameTaken(string name)
+        {
+            name = (name ?? "").Trim();
+            foreach (string acc in AccountManager.AllNames())
+            {
+                if (string.Equals(acc, AccountName, StringComparison.OrdinalIgnoreCase)) continue;
+                string shown = acc;
+                try
+                {
+                    string f = PathFor(acc);
+                    if (File.Exists(f))
+                    {
+                        var o = JsonUtility.FromJson<PlayerProfile>(File.ReadAllText(f));
+                        if (o != null && !string.IsNullOrWhiteSpace(o.displayName)) shown = o.displayName;
+                    }
+                }
+                catch (Exception) { }
+                if (string.Equals(shown.Trim(), name, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        // ---- avatars: tier 0 is free, tier n opens when level n is cleared ----
+        public static void ParseAvatar(string id, out string species, out int tier)
+        {
+            species = "Tayin"; tier = 0;
+            if (string.IsNullOrEmpty(id)) return;
+            int u = id.IndexOf('_');
+            if (u <= 0) return;
+            species = id.Substring(0, u);
+            int.TryParse(id.Substring(u + 1), out tier);
+            tier = Mathf.Clamp(tier, 0, MaxLevel);
+        }
+
+        public bool IsUnlocked(int tier) { return tier <= 0 || levelsCleared >= tier; }
+
+        public bool IsUnlocked(string avatarId)
+        {
+            string sp; int tier; ParseAvatar(avatarId, out sp, out tier);
+            return IsUnlocked(tier);
+        }
+
+        // Call when the player finishes a level (1-4).
+        public static void MarkLevelCleared(int level)
+        {
+            var p = Current;
+            level = Mathf.Clamp(level, 0, MaxLevel);
+            if (level <= p.levelsCleared) return;
+            p.levelsCleared = level;
+            p.Save();
+        }
+    }
+}

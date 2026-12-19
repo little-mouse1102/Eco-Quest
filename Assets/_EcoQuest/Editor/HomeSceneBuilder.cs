@@ -18,7 +18,7 @@ namespace EcoQuest
         const string HomePath = "Assets/_EcoQuest/Scenes/Home.unity";
         const string LoginPath = "Assets/_EcoQuest/Scenes/Login.unity";
         const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
-        static readonly string[] Pictures = { "Home_Background", "Icon_Achievement", "Icon_Codex", "Btn_Enter", "Avatar_Frame", "Avatar_Default", "Btn_Map", "Home_Picnic_1", "Home_Picnic_2", "Home_Picnic_3", "Home_Picnic_4", "Home_Picnic_Tail", "Icon_Codex_Flip", "Icon_Codex_Curl_1", "Icon_Codex_Curl_2", "Icon_Codex_Curl_3", "Icon_Codex_Curl_4", "Icon_Codex_Curl_5", "Icon_Codex_Curl_6" };
+        static readonly string[] Pictures = { "Home_Background", "Icon_Achievement", "Icon_Codex", "Btn_Enter", "Avatar_Frame", "Avatar_Default", "Btn_Map", "Codex_Book", "Codex_Ribbon", "Btn_Arrow", "Card_Found", "Card_Unknown", "Codex_Disc", "Ach_Ribbon", "Level_Frame", "Ach_Book", "Ach_Clear", "Ach_PerfectSort", "Ach_NoFail", "Mask_Circle", "Btn_Gold", "Input_Name", "Btn_Plus", "Btn_Minus", "Profile_Panel", "Btn_Save", "Btn_CloseText", "Btn_Gender_Off", "Btn_Gender_On", "Icon_Lock", "Avatar_Cell_On", "Avatar_Cell_Off", "Avatar_Tayin_0_Default", "Avatar_Tayin_1_Wink", "Avatar_Tayin_2_Curious", "Avatar_Tayin_3_Laugh", "Avatar_Tayin_4_Sparkle", "Avatar_Ashi_0_Default", "Avatar_Ashi_1_Wink", "Avatar_Ashi_2_Surprised", "Avatar_Ashi_3_Laugh", "Avatar_Ashi_4_Sparkle", "Home_Picnic_1", "Home_Picnic_2", "Home_Picnic_3", "Home_Picnic_4", "Home_Picnic_Tail", "Icon_Codex_Flip", "Icon_Codex_Curl_1", "Icon_Codex_Curl_2", "Icon_Codex_Curl_3", "Icon_Codex_Curl_4", "Icon_Codex_Curl_5", "Icon_Codex_Curl_6" };
 
         static Sprite S(string n) { return AssetDatabase.LoadAssetAtPath<Sprite>(Art + n + ".png"); }
 
@@ -96,10 +96,10 @@ namespace EcoQuest
             pbImg.color = new Color(1f, 1f, 1f, 0f);
             Place(pbImg.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(40f, -36f), new Vector2(540f, 170f));
             var profileBtn = pbImg.gameObject.AddComponent<Button>();
-            var faceImg = Pic(pbImg.transform, "FaceMask", circle);
+            var faceImg = Pic(pbImg.transform, "FaceMask", S("Mask_Circle"));
             faceImg.raycastTarget = false;
             // the frame picture is 170 wide and its ring centre is its centre; the face fills the whole hole (136 = 0.8 x 170, plus a bit under the ring)
-            Place(faceImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(85f - 68f, 0f), new Vector2(136f, 136f));
+            Place(faceImg.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(85f - 70f, 0f), new Vector2(140f, 140f));
             faceImg.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             var faceArt = Pic(faceImg.transform, "Face", S("Avatar_Default"));
             faceArt.raycastTarget = false;
@@ -119,11 +119,12 @@ namespace EcoQuest
 
             // top-right icon buttons
             // medal: ribbon is stuck to the top edge of the screen; the book is bottom-aligned with it (both labels on one line)
+            // the whole pair sits a bit further left, so there is a comfortable gap to the red "?" button in the corner
             float medalH = 260f, bookH = 190f;
             var book = S("Icon_Codex");
             float bookW = bookH * book.rect.width / book.rect.height;
-            var codexBtn = IconButton(ct, "CodexButton", book, "Garbage Book", -125f, -(medalH - bookH), bookH, font, navy);
-            var achBtn = IconButton(ct, "AchievementButton", S("Icon_Achievement"), "Achievements", -(125f + bookW + 50f), 0f, medalH, font, navy);
+            var codexBtn = IconButton(ct, "CodexButton", book, "Garbage Book", -185f, -(medalH - bookH), bookH, font, navy);
+            var achBtn = IconButton(ct, "AchievementButton", S("Icon_Achievement"), "Achievements", -(185f + bookW + 50f), 0f, medalH, font, navy);
 
             // the "?" help button (top-right corner), same panel as on the Login screen
             var help = HelpPanelPlacer.BuildInto(ct);
@@ -151,6 +152,37 @@ namespace EcoQuest
             Stretch(cbGo.GetComponent<RectTransform>());
             var codexBook = cbGo.AddComponent<CodexBook>();
             codexBook.font = font; codexBook.round = round; codexBook.circle = circle; codexBook.items = list.ToArray();
+            codexBook.bookSprite = S("Codex_Book"); codexBook.ribbonSprite = S("Codex_Ribbon"); codexBook.arrowSprite = S("Btn_Arrow");
+            codexBook.cardFound = S("Card_Found"); codexBook.cardUnknown = S("Card_Unknown"); codexBook.discSprite = S("Codex_Disc");
+
+            // profile page (drawn by ProfilePanel at run time)
+            var ppGo = new GameObject("ProfilePanel", typeof(RectTransform));
+            ppGo.transform.SetParent(ct, false);
+            Stretch(ppGo.GetComponent<RectTransform>());
+            var profilePanel = ppGo.AddComponent<ProfilePanel>();
+            profilePanel.font = font; profilePanel.round = round; profilePanel.circle = S("Mask_Circle");
+            profilePanel.frame = S("Avatar_Frame");
+            profilePanel.panelSprite = S("Profile_Panel"); profilePanel.saveSprite = S("Btn_Save"); profilePanel.closeBtnSprite = S("Btn_CloseText");
+            profilePanel.genderOff = S("Btn_Gender_Off"); profilePanel.genderOn = S("Btn_Gender_On"); profilePanel.lockIcon = S("Icon_Lock");
+            profilePanel.inputSprite = S("Input_Name"); profilePanel.goldSprite = S("Btn_Gold"); profilePanel.plusSprite = S("Btn_Plus"); profilePanel.minusSprite = S("Btn_Minus");
+            profilePanel.cellOn = S("Avatar_Cell_On"); profilePanel.cellOff = S("Avatar_Cell_Off");
+            profilePanel.closeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/UI/Register/Button_Close.png");
+            string[] tayinNames = { "Default", "Wink", "Curious", "Laugh", "Sparkle" };
+            string[] ashiNames = { "Default", "Wink", "Surprised", "Laugh", "Sparkle" };
+            for (int i = 0; i < 5; i++)
+            {
+                profilePanel.tayin[i] = S("Avatar_Tayin_" + i + "_" + tayinNames[i]);
+                profilePanel.ashi[i] = S("Avatar_Ashi_" + i + "_" + ashiNames[i]);
+            }
+
+            // achievements page (drawn by AchievementsPanel at run time)
+            var apGo = new GameObject("AchievementsPanel", typeof(RectTransform));
+            apGo.transform.SetParent(ct, false);
+            Stretch(apGo.GetComponent<RectTransform>());
+            var achPanel = apGo.AddComponent<AchievementsPanel>();
+            achPanel.font = font; achPanel.round = round;
+            achPanel.bookSprite = S("Ach_Book"); achPanel.ribbonSprite = S("Ach_Ribbon"); achPanel.frame = S("Level_Frame");
+            achPanel.badgeClear = S("Ach_Clear"); achPanel.badgePerfect = S("Ach_PerfectSort"); achPanel.badgeNoFail = S("Ach_NoFail");
 
             // the About panel must draw above the Map button (and the Garbage Book)
             help.transform.SetAsLastSibling();
@@ -159,10 +191,13 @@ namespace EcoQuest
             var ctrl = new GameObject("HomeMenu").AddComponent<HomeMenu>();
             ctrl.nameText = nameT; ctrl.initialText = initial;
             ctrl.profileButton = profileBtn; ctrl.codexButton = codexBtn; ctrl.achievementButton = achBtn; ctrl.mapButton = mapBtn; ctrl.codexBook = codexBook;
+            ctrl.achievementsPanel = achPanel; ctrl.profilePanel = profilePanel; ctrl.faceImage = faceArt; ctrl.hintObject = hint.gameObject;
 
             // idle motion: the medal hangs from the top of its ribbon, the book opens around its spine
             SetPivotKeepRect((RectTransform)achBtn.transform, new Vector2(0.5f, 1f));
             SetPivotKeepRect((RectTransform)codexBtn.transform, new Vector2(0.5f, 1f));
+            // the words under the icons are children of their icons (bound to them),
+            // anchored bottom-centre with a 2 px gap; HomeIconMotion keeps them upright while the icons swing
             var motion = ctrl.gameObject.AddComponent<HomeIconMotion>();
             motion.achievementIcon = (RectTransform)achBtn.transform;
             motion.bookIcon = (RectTransform)codexBtn.transform;
@@ -192,6 +227,19 @@ namespace EcoQuest
             }
             Debug.Log("Garbage Book: unlocked " + n + " new items (test).");
         }
+
+        // test helpers for the avatar unlocks (they change the profile of the last logged-in account, or "Guest")
+        static void SetLevelsTest(int n)
+        {
+            string who = string.IsNullOrEmpty(AccountManager.LastUser) ? "Guest" : AccountManager.LastUser;
+            PlayerProfile.Load(who);
+            PlayerProfile.Current.levelsCleared = n;
+            PlayerProfile.Current.Save();
+            Debug.Log("Profile of " + who + ": levels cleared = " + n + " (test).");
+        }
+        [MenuItem("EcoQuest/Profile/Levels cleared = 0 (test)")] static void L0() { SetLevelsTest(0); }
+        [MenuItem("EcoQuest/Profile/Levels cleared = 2 (test)")] static void L2() { SetLevelsTest(2); }
+        [MenuItem("EcoQuest/Profile/Levels cleared = 4 (test)")] static void L4() { SetLevelsTest(4); }
 
         [MenuItem("EcoQuest/Codex/Reset Garbage Book")]
         static void ResetCodexTest() { TrashCodex.Reset(); Debug.Log("Garbage Book reset."); }
@@ -252,6 +300,7 @@ namespace EcoQuest
                 ti.spriteImportMode = SpriteImportMode.Single;
                 ti.alphaIsTransparency = true;
                 ti.mipmapEnabled = false;
+                if (n == "Level_Frame") ti.spriteBorder = new Vector4(40, 40, 40, 40);
                 ti.maxTextureSize = 2048;
                 ti.SaveAndReimport();
             }
@@ -263,7 +312,8 @@ namespace EcoQuest
             img.preserveAspect = true;
             Place(img.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(x, y), new Vector2(h * icon.rect.width / icon.rect.height, h));
             var btn = img.gameObject.AddComponent<Button>();
-            var t = Txt(img.transform, "Label", label, 30, Color.white, TextAnchor.MiddleCenter, font, navy, 2f);
+            // distinct name per icon ("AchievementsLabel", "GarbageBookLabel"), so the two never get mixed up
+            var t = Txt(img.transform, label.Replace(" ", "") + "Label", label, 30, Color.white, TextAnchor.MiddleCenter, font, navy, 2f);
             Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -2f), new Vector2(260f, 40f));
             return btn;
         }

@@ -55,6 +55,15 @@ namespace EcoQuest
             return Find(name) != null;
         }
 
+        // every login name (used to stop two players showing the same name)
+        public static List<string> AllNames()
+        {
+            Load();
+            var list = new List<string>();
+            foreach (var a in data.accounts) list.Add(a.name);
+            return list;
+        }
+
         static Account Find(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;

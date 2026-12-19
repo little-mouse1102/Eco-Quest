@@ -20,13 +20,17 @@ namespace EcoQuest
         public RectTransform tail;          // the dog's tail (cut out of the happy picture); wags while that picture shows
         public float wagAngle = 8f;         // degrees each way
         public float wagSpeed = 2.5f;       // wags per second
-        public int[]   order = { 0,    3,    0,    1,    2,    1,    0,    3,    0 };
-        public float[] hold  = { 3.0f, 0.12f, 2.0f, 1.6f, 2.6f, 1.3f, 2.2f, 3.0f, 0.6f };   // seconds shown
-        public float[] fade  = { 0.4f, 0.06f, 0.06f, 0.35f, 0.25f, 0.35f, 0.5f, 0.8f, 0.2f }; // seconds to change into it
+        public int[]   order = { 0,    1,    2,    1,    0,    3,    0 };
+        public float[] hold  = { 5.0f, 1.6f, 4.5f, 1.3f, 2.2f, 3.0f, 0.6f };   // seconds shown
+        public float[] fade  = { 0.4f, 0.35f, 0.25f, 0.35f, 0.5f, 0.8f, 0.2f }; // seconds to change into it
 
         // --- extra life (tuning) ---
-        public float twitchMin = 4f;        // seconds between random sleeping-dog twitches
-        public float twitchMax = 9f;
+        public float twitchMin = 1.6f;      // seconds between random sleeping-dog twitches
+        public float twitchMax = 3.6f;
+        public float girlBlinkMin = 1.0f;   // seconds between the girl's blinks while she reads
+        public float girlBlinkMax = 2.6f;
+        public float dogBlinkMin = 0.5f;    // seconds between the awake dog's blinks
+        public float dogBlinkMax = 1.3f;
         public bool  tapReactions = true;   // tapping the girl / the dog makes them react
 
         const int HappyFrame = 2;
@@ -34,16 +38,21 @@ namespace EcoQuest
         int shownFrame;
         bool jumpHappy;
         float twitchTimer;
+        float girlBlinkTimer;
+        float dogBlinkTimer;
 
         Material breathMat;
         float happyAmt;
         RectTransform rt;
+        Image[] girlBlink;   // same picture, only the girl's eyes closed (loaded from Resources/PicnicBlink)
+        Image[] dogBlink;    // same picture, only the dog's eyes closed
 
         void Awake()
         {
             rt = transform as RectTransform;
             ResetTwitch();
             SetupMaterial();
+            BuildBlinkImages();
             if (tapReactions) AddHotspots();
         }
 
@@ -66,6 +75,7 @@ namespace EcoQuest
             int cur = order[0];
             ShowOnly(cur);
             shownFrame = cur;
+            ResetBlinkTimers();
 
             while (true)
             {
@@ -92,19 +102,45 @@ namespace EcoQuest
                             idx = h;
                             t = 0f;
                             holdTime = Mathf.Max(0f, hold[Mathf.Min(idx, hold.Length - 1)]);
+                            ResetBlinkTimers();
                             continue;
                         }
                     }
 
-                    // while the dog sleeps it twitches its eyes open for a moment every few seconds
-                    if (cur == 0 && holdTime - t > 0.6f && frames.Length > 1)
+                    // small eye movements while a picture is held. The blink pictures are the same frame
+                    // with only the eyes changed, so blinking never moves the rest of the picture.
+                    if (frames.Length > 1 && holdTime - t > 0.35f)
                     {
-                        twitchTimer -= dt;
-                        if (twitchTimer <= 0f)
+                        if (cur == 0)
                         {
-                            yield return Twitch(cur);
-                            ResetTwitch();
-                            continue;
+                            twitchTimer -= dt;
+                            if (twitchTimer <= 0f)
+                            {
+                                yield return QuickFlash(cur, 1, 0.12f);   // sleeping dog: eyes open for a moment
+                                ResetTwitch();
+                                continue;
+                            }
+                        }
+                        else if (cur == 1 || cur == 2)
+                        {
+                            dogBlinkTimer -= dt;
+                            if (dogBlinkTimer <= 0f && dogBlink != null && cur < dogBlink.Length && dogBlink[cur] != null)
+                            {
+                                yield return DogBlink(cur);
+                                dogBlinkTimer = Random.Range(Mathf.Min(dogBlinkMin, dogBlinkMax), Mathf.Max(dogBlinkMin, dogBlinkMax));
+                                continue;
+                            }
+                        }
+
+                        if (cur != 3 && girlBlink != null && cur < girlBlink.Length && girlBlink[cur] != null)
+                        {
+                            girlBlinkTimer -= dt;
+                            if (girlBlinkTimer <= 0f)
+                            {
+                                yield return GirlBlink(cur);
+                                girlBlinkTimer = Random.Range(Mathf.Min(girlBlinkMin, girlBlinkMax), Mathf.Max(girlBlinkMin, girlBlinkMax));
+                                continue;
+                            }
                         }
                     }
                     yield return null;
@@ -117,16 +153,89 @@ namespace EcoQuest
                     yield return FadeTo(cur, nxt, Mathf.Max(0.01f, fade[Mathf.Min(idx, fade.Length - 1)]));
                     cur = nxt;
                     shownFrame = cur;
+                    ResetBlinkTimers();
                 }
             }
         }
 
-        IEnumerator Twitch(int cur)
+        // briefly shows another picture, then goes straight back (used for blinks / twitches)
+        IEnumerator QuickFlash(int cur, int other, float keep)
         {
-            yield return FadeTo(cur, 1, 0.06f);
-            yield return WaitReal(0.12f);
-            yield return FadeTo(1, cur, 0.06f);
+            if (cur == other || frames[other] == null) yield break;
+            yield return FadeTo(cur, other, 0.06f);
+            yield return WaitReal(keep);
+            yield return FadeTo(other, cur, 0.06f);
             shownFrame = cur;
+        }
+
+        // ---- blink pictures (same frame, only the eyes closed) ----
+        void BuildBlinkImages()
+        {
+            if (rt == null || frames == null || frames.Length == 0) return;
+            girlBlink = new Image[frames.Length];
+            dogBlink = new Image[frames.Length];
+            string[] g = { "Home_Picnic_1_GirlBlink", "Home_Picnic_2_GirlBlink", "Home_Picnic_3_GirlBlink", null };
+            string[] d = { null, "Home_Picnic_2_DogBlink", "Home_Picnic_3_DogBlink", null };
+            for (int i = 0; i < g.Length && i < frames.Length; i++)
+            {
+                if (g[i] != null) girlBlink[i] = MakeBlinkImage("PicnicBlink/" + g[i], "BlinkGirl" + i);
+                if (d[i] != null) dogBlink[i] = MakeBlinkImage("PicnicBlink/" + d[i], "BlinkDog" + i);
+            }
+        }
+
+        Image MakeBlinkImage(string resource, string name)
+        {
+            var sp = Resources.Load<Sprite>(resource);
+            if (sp == null) return null;
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            var r = (RectTransform)go.transform;
+            r.SetParent(transform, false);
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
+            r.offsetMin = Vector2.zero; r.offsetMax = Vector2.zero;
+            var im = go.GetComponent<Image>();
+            im.sprite = sp; im.raycastTarget = false; im.type = Image.Type.Simple;
+            if (breathMat != null) im.material = breathMat;
+            im.color = new Color(1f, 1f, 1f, 0f);
+            return im;
+        }
+
+        // fades a blink picture in on top of the current frame and back out again
+        IEnumerator FadeLids(Image v, float inT, float keep, float outT)
+        {
+            if (v == null) yield break;
+            v.transform.SetAsLastSibling();
+            SetA(v, 0f);
+            float t = 0f;
+            while (t < inT) { t += Time.unscaledDeltaTime; SetA(v, Mathf.Clamp01(t / inT)); yield return null; }
+            yield return WaitReal(keep);
+            t = 0f;
+            while (t < outT) { t += Time.unscaledDeltaTime; SetA(v, 1f - Mathf.Clamp01(t / outT)); yield return null; }
+            SetA(v, 0f);
+        }
+
+        // the girl's blink; sometimes a quick double blink (blink again right after opening the eyes)
+        IEnumerator GirlBlink(int cur)
+        {
+            if (girlBlink == null || cur < 0 || cur >= girlBlink.Length || girlBlink[cur] == null) yield break;
+            yield return FadeLids(girlBlink[cur], 0.06f, 0.10f, 0.08f);
+            if (Random.value < 0.35f)
+            {
+                yield return WaitReal(0.07f);
+                yield return FadeLids(girlBlink[cur], 0.05f, 0.09f, 0.08f);
+            }
+        }
+
+        IEnumerator DogBlink(int cur)
+        {
+            if (dogBlink == null || cur < 0 || cur >= dogBlink.Length || dogBlink[cur] == null) yield break;
+            yield return FadeLids(dogBlink[cur], 0.06f, 0.10f, 0.08f);
+        }
+
+        void ResetBlinkTimers()
+        {
+            girlBlinkTimer = Random.Range(Mathf.Min(girlBlinkMin, girlBlinkMax), Mathf.Max(girlBlinkMin, girlBlinkMax));
+            dogBlinkTimer = Random.Range(Mathf.Min(dogBlinkMin, dogBlinkMax), Mathf.Max(dogBlinkMin, dogBlinkMax));
+            ResetTwitch();
         }
 
         IEnumerator WaitReal(float seconds)

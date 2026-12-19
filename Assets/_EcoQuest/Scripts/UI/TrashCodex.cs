@@ -14,6 +14,16 @@ namespace EcoQuest
         public static int Count { get { EnsureLoaded(); return seen.Count; } }
         public static IEnumerable<string> All { get { EnsureLoaded(); return seen; } }
 
+        // Older test data used Chinese display names. Map those saved keys to the current (English) item keys
+        // so garbage collected in the old test level still counts as found in the Garbage Book.
+        static readonly Dictionary<string, string> aliases = new Dictionary<string, string>
+        {
+            { "\u9c7c\u9aa8", "fish skeleton" },      // fish skeleton
+            { "\u62a5\u7eb8", "newspaper" },          // newspaper
+            { "\u94dd\u7f50", "aluminium can" },      // soda can
+            { "\u5851\u6599\u74f6", "plastic bottle" } // water bottle
+        };
+
         static string Key(TrashData data)
         {
             if (data == null || string.IsNullOrEmpty(data.displayName)) return string.Empty;
@@ -28,7 +38,12 @@ namespace EcoQuest
             string saved = PlayerPrefs.GetString(PrefsKey, string.Empty);
             if (string.IsNullOrEmpty(saved)) return;
             foreach (string key in saved.Split('|'))
-                if (!string.IsNullOrEmpty(key)) seen.Add(key);
+            {
+                if (string.IsNullOrEmpty(key)) continue;
+                seen.Add(key);
+                string current;
+                if (aliases.TryGetValue(key, out current)) seen.Add(current);
+            }
         }
 
         static void Save()

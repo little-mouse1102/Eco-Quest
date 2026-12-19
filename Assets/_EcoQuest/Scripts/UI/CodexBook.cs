@@ -5,21 +5,26 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // Garbage Book: an open book drawn in code. Two pages show 4 garbage items each, and the pages turn with a flip.
-    // Found items are shown in colour with their note; items not found yet are a grey "?" card.
+    // Garbage Book: an open book picture. Two pages show 4 garbage items each, and the pages turn with a flip.
+    // Found items are shown on a cream card with their note; items not found yet are a grey "?" card.
     public class CodexBook : MonoBehaviour
     {
         public Font font;
-        public Sprite round;      // rounded square (sliced)
+        public Sprite round;      // rounded square (sliced), used for the turning page
         public Sprite circle;
+        public Sprite bookSprite, ribbonSprite, arrowSprite, cardFound, cardUnknown, discSprite;
         public TrashData[] items = new TrashData[0];
 
         const int PerPage = 4;
-        const float PageW = 690f, PageH = 780f, PageY = -20f;
+        // page areas measured on Codex_Book.png (shown 1440 x 957, centre y = -30)
+        const float BookW = 1440f, BookH = 957f, BookY = -30f;
+        const float PageW = 635f, PageH = 800f, PageY = -12f;
+        const float CardW = 230f, CardH = 305f;
         static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
-        static readonly Color Paper = new Color(0.99f, 0.96f, 0.87f);
+        static readonly Color Paper = new Color(0.99f, 0.965f, 0.905f);
         static readonly Color PaperShade = new Color(0.86f, 0.80f, 0.66f);
         static readonly Color Ink = new Color(0.30f, 0.22f, 0.14f);
+        static readonly Color Grey = new Color(0.45f, 0.41f, 0.38f);
 
         GameObject root;
         RectTransform leftPage, rightPage, flip;
@@ -73,40 +78,98 @@ namespace EcoQuest
             Stretch(dim.rectTransform);
             dim.gameObject.AddComponent<Button>().onClick.AddListener(Close);
 
-            var cover = Img(root.transform, "Cover", round, new Color(0.33f, 0.52f, 0.36f));
-            cover.type = Image.Type.Sliced;
-            Place(cover.rectTransform, new Vector2(0f, PageY), new Vector2(PageW * 2f + 70f, PageH + 70f));
+            if (bookSprite != null)
+            {
+                var book = Img(root.transform, "Book", bookSprite, Color.white);
+                Place(book.rectTransform, new Vector2(0f, BookY), new Vector2(BookW, BookH));
+            }
+            else
+            {
+                var cover = Img(root.transform, "Cover", round, new Color(0.33f, 0.52f, 0.36f));
+                cover.type = Image.Type.Sliced;
+                Place(cover.rectTransform, new Vector2(0f, PageY), new Vector2(PageW * 2f + 70f, PageH + 70f));
+            }
 
-            leftPage = Page("LeftPage", new Vector2(1f, 0.5f), new Vector2(-3f, PageY));
-            rightPage = Page("RightPage", new Vector2(0f, 0.5f), new Vector2(3f, PageY));
+            Color pageCol = bookSprite != null ? Color.clear : Paper;
+            leftPage = Page("LeftPage", new Vector2(1f, 0.5f), new Vector2(-4f, PageY), pageCol);
+            rightPage = Page("RightPage", new Vector2(0f, 0.5f), new Vector2(4f, PageY), pageCol);
 
-            var spine = Img(root.transform, "Spine", null, PaperShade);
-            spine.raycastTarget = false;
-            Place(spine.rectTransform, new Vector2(0f, PageY), new Vector2(8f, PageH));
-
-            flip = Page("Flip", new Vector2(0f, 0.5f), new Vector2(3f, PageY));
+            flip = Page("Flip", new Vector2(0f, 0.5f), new Vector2(4f, PageY), Paper);
             flipBg = flip.GetComponent<Image>();
             flip.gameObject.SetActive(false);
 
-            var title = Txt(root.transform, "Title", "Garbage Book", 60, Color.white, TextAnchor.MiddleCenter, new Vector2(-120f, 455f), new Vector2(600f, 80f), true);
-            countText = Txt(root.transform, "Count", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(230f, 455f), new Vector2(240f, 70f), true);
+            if (ribbonSprite != null)
+            {
+                var rib = Img(root.transform, "Ribbon", ribbonSprite, Color.white);
+                rib.raycastTarget = false;
+                Place(rib.rectTransform, new Vector2(0f, 450f), new Vector2(760f, 172f));
+                // letters follow the arch of the ribbon (measured on Codex_Ribbon.png)
+                CurvedTitle("Garbage Book", 54, new Vector2(0f, 477f), 1765f, 3f);
+            }
+            else Txt(root.transform, "Title", "Garbage Book", 52, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 470f), new Vector2(560f, 70f), true);
+            countText = Txt(root.transform, "Count", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(520f, 462f), new Vector2(200f, 70f), true);
 
-            var close = Btn("Close", "X", new Vector2(700f, 440f), new Vector2(84f, 84f), new Color(0.9f, 0.38f, 0.32f), Close);
-            prevBtn = Btn("Prev", "<", new Vector2(-110f, -492f), new Vector2(130f, 76f), new Color(0.5f, 0.76f, 0.97f), Prev);
-            nextBtn = Btn("Next", ">", new Vector2(110f, -492f), new Vector2(130f, 76f), new Color(0.5f, 0.76f, 0.97f), Next);
+            // no close (X) button on the book: tap outside the book or press Esc to close it
+
+            // under the pages, on the bottom edge of the book (stays on screen in narrow Game windows)
+            prevBtn = Arrow("Prev", new Vector2(-130f, -498f), false, Prev);
+            nextBtn = Arrow("Next", new Vector2(130f, -498f), true, Next);
 
             root.SetActive(false);
         }
 
-        RectTransform Page(string name, Vector2 pivot, Vector2 pos)
+        // one Text per letter, placed and turned along a circle so the title bends with the ribbon
+        void CurvedTitle(string s, int size, Vector2 top, float radius, float spacing)
         {
-            var im = Img(root.transform, name, round, Paper);
+            font.RequestCharactersInTexture(s, size, FontStyle.Normal);
+            var adv = new float[s.Length];
+            float total = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                CharacterInfo ci;
+                adv[i] = (font.GetCharacterInfo(s[i], out ci, size, FontStyle.Normal) ? ci.advance : size * 0.5f) + spacing;
+                total += adv[i];
+            }
+            float x = -total / 2f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float mid = x + adv[i] / 2f;
+                x += adv[i];
+                if (s[i] == ' ') continue;
+                float th = mid / radius;
+                var pos = top + new Vector2(radius * Mathf.Sin(th), radius * Mathf.Cos(th) - radius);
+                var t = Txt(root.transform, "Title_" + i, s[i].ToString(), size, Color.white, TextAnchor.MiddleCenter, pos, new Vector2(size * 1.4f, size * 1.4f), true);
+                t.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -th * Mathf.Rad2Deg);
+            }
+        }
+
+        RectTransform Page(string name, Vector2 pivot, Vector2 pos, Color col)
+        {
+            var im = Img(root.transform, name, round, col);
             im.type = Image.Type.Sliced;
             im.raycastTarget = false;
             var rt = im.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = pivot; rt.anchoredPosition = pos; rt.sizeDelta = new Vector2(PageW, PageH);
             return rt;
+        }
+
+        // blue arrow picture; the right one is the same picture mirrored
+        Button Arrow(string name, Vector2 pos, bool mirror, UnityAction click)
+        {
+            if (arrowSprite == null)
+                return Btn(name, mirror ? ">" : "<", pos, new Vector2(130f, 76f), new Color(0.5f, 0.76f, 0.97f), click);
+            var im = Img(root.transform, name, arrowSprite, Color.white);
+            im.preserveAspect = true;
+            Place(im.rectTransform, pos, new Vector2(180f, 72f));
+            if (mirror) im.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            var b = im.gameObject.AddComponent<Button>();
+            b.targetGraphic = im;
+            var cb = b.colors;
+            cb.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+            b.colors = cb;
+            b.onClick.AddListener(click);
+            return b;
         }
 
         Button Btn(string name, string label, Vector2 pos, Vector2 size, Color col, UnityAction click)
@@ -129,6 +192,7 @@ namespace EcoQuest
             Fill(rightPage, spread * 2 + 1);
             int got = 0;
             foreach (var d in items) if (TrashCodex.IsUnlocked(d)) got++;
+            Debug.Log("[GarbageBook] " + got + " / " + items.Length + " found (" + TrashCodex.Count + " saved unlock keys)");
             countText.text = got + " / " + items.Length;
             UpdateButtons();
         }
@@ -152,17 +216,24 @@ namespace EcoQuest
             {
                 int idx = pageIdx * PerPage + k;
                 if (idx >= items.Length) break;
-                Card(page, items[idx], new Vector2(k % 2 == 0 ? -165f : 165f, k / 2 == 0 ? 175f : -190f));
+                Card(page, items[idx], new Vector2(k % 2 == 0 ? -140f : 140f, k / 2 == 0 ? 200f : -150f));
             }
-            Txt(page, "PageNo", (pageIdx + 1).ToString(), 30, new Color(Ink.r, Ink.g, Ink.b, 0.6f), TextAnchor.MiddleCenter, new Vector2(0f, -PageH / 2f + 30f), new Vector2(120f, 40f), false);
+            Txt(page, "PageNo", (pageIdx + 1).ToString(), 28, new Color(Ink.r, Ink.g, Ink.b, 0.55f), TextAnchor.MiddleCenter, new Vector2(0f, -PageH / 2f + 30f), new Vector2(120f, 40f), false);
         }
 
         void Card(RectTransform page, TrashData d, Vector2 pos)
         {
             bool found = TrashCodex.IsUnlocked(d);
-            var bg = Img(page, "Card", round, found ? new Color(1f, 1f, 1f, 0.75f) : new Color(0.82f, 0.78f, 0.68f, 0.55f));
-            bg.type = Image.Type.Sliced; bg.raycastTarget = false;
-            Place(bg.rectTransform, pos, new Vector2(310f, 340f));
+            Sprite pic = found ? cardFound : cardUnknown;
+            Image bg;
+            if (pic != null) bg = Img(page, "Card", pic, Color.white);
+            else
+            {
+                bg = Img(page, "Card", round, found ? new Color(1f, 1f, 1f, 0.75f) : new Color(0.82f, 0.78f, 0.68f, 0.55f));
+                bg.type = Image.Type.Sliced;
+            }
+            bg.raycastTarget = false;
+            Place(bg.rectTransform, pos, new Vector2(CardW, CardH));
             var t = bg.transform;
             if (found)
             {
@@ -170,29 +241,41 @@ namespace EcoQuest
                 {
                     var ic = Img(t, "Icon", d.Icon, Color.white);
                     ic.preserveAspect = true; ic.raycastTarget = false;
-                    Place(ic.rectTransform, new Vector2(0f, 95f), new Vector2(140f, 130f));
+                    Place(ic.rectTransform, new Vector2(0f, 82f), new Vector2(125f, 105f));
                 }
-                Txt(t, "Name", d.displayName, 30, Navy, TextAnchor.MiddleCenter, new Vector2(0f, -5f), new Vector2(300f, 44f), false);
-                var note = Txt(t, "Note", TrashCodex.Note(d), 19, Ink, TextAnchor.UpperCenter, new Vector2(0f, -95f), new Vector2(280f, 130f), false);
+                // every item name uses the same font size; a name that is too wide simply wraps onto
+                // a second line (e.g. "Green glass" / "bottle") instead of being shrunk
+                var name = Txt(t, "Name", d.displayName, 30, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, -22f), new Vector2(214f, 76f), true);
+                name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                name.verticalOverflow = VerticalWrapMode.Truncate;
+                name.resizeTextForBestFit = false;
+                var note = Txt(t, "Note", TrashCodex.Note(d), 19, Navy, TextAnchor.UpperCenter, new Vector2(0f, -104f), new Vector2(206f, 80f), false);
                 note.horizontalOverflow = HorizontalWrapMode.Wrap;
                 note.verticalOverflow = VerticalWrapMode.Truncate;
+                FitText(note, 13, 19);
             }
             else
             {
-                var c = Img(t, "Unknown", circle, new Color(0.72f, 0.69f, 0.62f));
+                var c = Img(t, "Unknown", discSprite != null ? discSprite : circle, discSprite != null ? Color.white : new Color(0.72f, 0.69f, 0.62f));
                 c.raycastTarget = false;
-                Place(c.rectTransform, new Vector2(0f, 80f), new Vector2(130f, 130f));
-                Txt(c.transform, "Q", "?", 84, Color.white, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(130f, 130f), true);
-                Txt(t, "Name", "???", 30, new Color(0.5f, 0.47f, 0.4f), TextAnchor.MiddleCenter, new Vector2(0f, -5f), new Vector2(300f, 44f), false);
-                Txt(t, "Note", "Not found yet.", 19, new Color(0.5f, 0.47f, 0.4f), TextAnchor.UpperCenter, new Vector2(0f, -95f), new Vector2(280f, 60f), false);
+                Place(c.rectTransform, new Vector2(0f, 60f), new Vector2(115f, 115f));
+                Txt(c.transform, "Q", "?", 72, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 3f), new Vector2(115f, 115f), true);
+                Txt(t, "Name", "???", 28, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -35f), new Vector2(210f, 40f), false);
+                Txt(t, "Note", "Not found yet.", 17, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -85f), new Vector2(210f, 40f), false);
             }
+        }
+
+        static void FitText(Text t, int min, int max)
+        {
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = min; t.resizeTextMaxSize = max;
         }
 
         // ---------- page turn ----------
         void FlipTo(bool rightSide)
         {
             flip.pivot = rightSide ? new Vector2(0f, 0.5f) : new Vector2(1f, 0.5f);
-            flip.anchoredPosition = new Vector2(rightSide ? 3f : -3f, PageY);
+            flip.anchoredPosition = new Vector2(rightSide ? 4f : -4f, PageY);
         }
 
         IEnumerator Turn(int dir)
@@ -264,7 +347,7 @@ namespace EcoQuest
             if (outline)
             {
                 var o = go.AddComponent<Outline>();
-                o.effectColor = Navy; o.effectDistance = new Vector2(3f, -3f);
+                o.effectColor = Navy; o.effectDistance = size >= 36 ? new Vector2(3f, -3f) : new Vector2(2f, -2f);
             }
             return t;
         }
