@@ -20,6 +20,8 @@ namespace EcoQuest
         private static readonly int VerticalSpeedHash = Animator.StringToHash("VerticalSpeed");
         private static readonly int OnLadderHash = Animator.StringToHash("OnLadder");
         private static readonly int CollectHash = Animator.StringToHash("Collect");
+        private static readonly int CollectWalkReadyHash = Animator.StringToHash("CollectWalkReady");
+        private const float MovingCollectSeconds = .15f;
 
         [SerializeField] private Sprite pushingPose;
         private SpriteRenderer playerSprite;
@@ -66,6 +68,13 @@ namespace EcoQuest
             animator.SetBool(IsGroundedHash, playerController.IsGrounded);
             animator.SetFloat(VerticalSpeedHash, playerController.VerticalSpeed);
             animator.SetBool(OnLadderHash, playerController.IsOnLadder);
+            // Cancel a queued pickup cue when motion takes priority (including same-frame jump).
+            if (!playerController.IsGrounded || playerController.IsOnLadder) animator.ResetTrigger(CollectHash);
+            // Use time in the current Collect state, not time since any queued trigger.
+            // A player who starts moving after the brief cue can leave on the next evaluation.
+            AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+            animator.SetBool(CollectWalkReadyHash, state.shortNameHash == CollectHash &&
+                state.normalizedTime * state.length >= MovingCollectSeconds);
             // Climbing: the legs only change while moving up or down (key pressed), like walking
             animator.speed = playerController.IsOnLadder && Mathf.Abs(playerController.VerticalSpeed) < speedThreshold ? 0f : 1f;
         }
@@ -85,6 +94,8 @@ namespace EcoQuest
         public void PlayCollectAnimation()
         {
             if (animator == null || animator.runtimeAnimatorController == null) return;
+            // Picking up an item still succeeds; only suppress its pose in the air.
+            if (celebrating || playerController == null || !playerController.IsGrounded || playerController.IsOnLadder) return;
             animator.SetTrigger(CollectHash);
         }
     }
