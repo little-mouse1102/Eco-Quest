@@ -113,7 +113,7 @@ namespace EcoQuest
                 if (grey != null) Undo.DestroyObjectImmediate(grey.gameObject);
 
                 string[] from = { "Stone_03", "Stone_06", "Stone_08", "Stone_02" };
-                Vector2[] at = { new Vector2(-2.6f, 4.8f), new Vector2(-0.3f, 5.85f), new Vector2(2.1f, 5.25f), new Vector2(0.9f, 4.6f) };
+                Vector2[] at = { new Vector2(-2.6f, 4.8f), new Vector2(-0.3f, -1.5f), new Vector2(2.1f, 5.25f), new Vector2(0.9f, 4.6f) };
                 float[] size = { 1.05f, 0.62f, 0.85f, 0.42f };
                 float[] tilt = { -14f, 22f, -6f, 35f };
                 bool[] flip = { false, true, true, false };

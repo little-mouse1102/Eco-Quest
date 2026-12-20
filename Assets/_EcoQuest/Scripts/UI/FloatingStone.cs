@@ -22,7 +22,11 @@ namespace EcoQuest
             startPos = transform.position;
             startScale = transform.localScale;
             startAngle = transform.eulerAngles.z;   // keep the piece's own tilt
-            offset = Random.Range(0f, 10f);  // each stone starts at a different moment, so they don't move together
+            // A fixed starting moment per stone (from its name and place) instead of a random one:
+            // every stone still swings at its own pace, but Login and Ending show exactly the same motion.
+            float h = 0f;
+            foreach (char c in name) h = Mathf.Repeat(h * 31f + c, 97f);
+            offset = h * 0.1f + Mathf.Abs(startPos.x) * 0.37f + Mathf.Abs(startPos.y) * 0.61f;
         }
 
         void Update()

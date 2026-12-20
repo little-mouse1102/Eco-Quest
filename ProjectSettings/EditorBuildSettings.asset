@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_EcoQuest/Scenes/Home.unity
     guid: 5ca613d4cf164a44d9bbe5ccb18a72c7
   - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Map.unity
+    guid: 3203c234896423642a469691c2ffc31f
+  - enabled: 1
     path: Assets/_EcoQuest/Scenes/Level1_AFreshBeginning.unity
     guid: 7ed3d86273595856a49525f864b63248
   - enabled: 1
