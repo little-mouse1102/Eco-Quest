@@ -32,4 +32,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/Ending.unity
     guid: b6505c2e34ba1a840905dccaac984041
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Victory.unity
+    guid: 554ba0a811f847d4f84a3eed547c1337
   m_configObjects: {}

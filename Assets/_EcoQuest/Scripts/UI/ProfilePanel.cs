@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,6 +39,9 @@ namespace EcoQuest
         Text[] genderTxt = new Text[3];
         readonly string[] genders = { "Boy", "Girl", "Secret" };
         Image[,] rings = new Image[2, 5];
+        readonly RectTransform[,] cells = new RectTransform[2, 5];
+        readonly List<GameObject> unlockFx = new List<GameObject>();
+        Coroutine unlockRoutine;
 
         string editAvatar, editGender;
         int editAge;
@@ -80,13 +85,123 @@ namespace EcoQuest
             root.transform.SetAsLastSibling();
             root.SetActive(true);
             Refresh();
+            StartUnlockEffectIfNeeded();
         }
 
         public void Close()
         {
             closeAt = -1f; HideToast();
+            StopUnlockEffect();
             if (root != null) root.SetActive(false);
         }
+
+        // ---------------------------------------------------------------- avatar unlock effect
+        // Every cleared level unlocks the Tayin + Ashi avatars of that tier. When the profile is opened,
+        // all tiers unlocked since the last visit play the effect (so skipping the profile after Level 1
+        // and opening it after Level 2 shows the Level 1 and Level 2 avatar unlock effects together).
+        void StartUnlockEffectIfNeeded()
+        {
+            var p = PlayerProfile.Current;
+            int seen = Mathf.Clamp(p.avatarUnlockSeen, 0, 4);
+            int cleared = Mathf.Clamp(p.levelsCleared, 0, 4);
+            if (cleared <= seen) return;
+            var tiers = new List<int>();
+            for (int t = seen + 1; t <= cleared; t++) tiers.Add(t);
+            p.avatarUnlockSeen = cleared;       // show it once: remember even if the panel is closed early
+            p.Save();
+            StopUnlockEffect();
+            unlockRoutine = StartCoroutine(UnlockRoutine(tiers));
+        }
+
+        void StopUnlockEffect()
+        {
+            if (unlockRoutine != null) { StopCoroutine(unlockRoutine); unlockRoutine = null; }
+            for (int r = 0; r < 2; r++)
+                for (int t = 0; t < 5; t++)
+                    if (cells[r, t] != null) cells[r, t].localScale = Vector3.one;
+            for (int i = 0; i < unlockFx.Count; i++) if (unlockFx[i] != null) Destroy(unlockFx[i]);
+            unlockFx.Clear();
+            Refresh();
+        }
+
+        IEnumerator UnlockRoutine(List<int> tiers)
+        {
+            for (int i = 0; i < tiers.Count; i++)
+            {
+                yield return UnlockTier(tiers[i]);
+                yield return new WaitForSecondsRealtime(0.18f);
+            }
+            ResetAvatarTitle();
+            Refresh();
+            unlockRoutine = null;
+        }
+
+        IEnumerator UnlockTier(int tier)
+        {
+            if (avatarTitle == null) yield break;
+            avatarTitle.text = tiersText(tier);
+            avatarTitle.GetComponent<Outline>().effectColor = Gold;
+
+            Image[] glows = new Image[2];
+            Text[] tags = new Text[2];
+            for (int r = 0; r < 2; r++)
+            {
+                if (cells[r, tier] == null) continue;
+                rings[r, tier].sprite = cellOn;
+                rings[r, tier].color = Color.white;
+                var parent = cells[r, tier].parent;
+                Vector2 pos = cells[r, tier].anchoredPosition;
+                var glow = Img(parent, "UnlockGlow", circle, new Color(1f, 0.85f, 0.30f, 0f), pos, new Vector2(150f, 150f));
+                glow.transform.SetSiblingIndex(cells[r, tier].GetSiblingIndex());
+                glows[r] = glow;
+                var tag = Label(parent, "UnlockNew", "NEW!", 26, Gold, TextAnchor.MiddleCenter, pos + new Vector2(0f, 58f), new Vector2(120f, 32f));
+                var ol = tag.gameObject.AddComponent<Outline>();
+                ol.effectColor = Navy; ol.effectDistance = new Vector2(2f, -2f);
+                tags[r] = tag;
+                unlockFx.Add(glow.gameObject);
+                unlockFx.Add(tag.gameObject);
+            }
+
+            const float dur = 0.85f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / dur);
+                float s = k < 0.45f
+                    ? Mathf.Lerp(1f, 1.20f, EaseOutCubic(k / 0.45f))
+                    : Mathf.Lerp(1.20f, 1f, EaseOutCubic((k - 0.45f) / 0.55f));
+                float gs = Mathf.Lerp(1f, 1.35f, EaseOutCubic(k));
+                float ga = Mathf.Sin(k * Mathf.PI) * 0.70f;
+                float ta = k < 0.2f ? k / 0.2f : (k > 0.75f ? (1f - k) / 0.25f : 1f);
+                for (int r = 0; r < 2; r++)
+                {
+                    if (cells[r, tier] != null) cells[r, tier].localScale = new Vector3(s, s, 1f);
+                    if (glows[r] != null)
+                    {
+                        glows[r].rectTransform.localScale = new Vector3(gs, gs, 1f);
+                        glows[r].color = new Color(1f, 0.85f, 0.30f, Mathf.Clamp01(ga));
+                    }
+                    if (tags[r] != null) tags[r].color = new Color(Gold.r, Gold.g, Gold.b, Mathf.Clamp01(ta));
+                }
+                yield return null;
+            }
+
+            for (int r = 0; r < 2; r++)
+            {
+                if (cells[r, tier] != null) cells[r, tier].localScale = Vector3.one;
+                if (glows[r] != null) Destroy(glows[r].gameObject);
+                if (tags[r] != null) Destroy(tags[r].gameObject);
+                unlockFx.Remove(glows[r] != null ? glows[r].gameObject : null);
+                unlockFx.Remove(tags[r] != null ? tags[r].gameObject : null);
+            }
+            Refresh();
+        }
+
+        static string tiersText(int tier)
+        {
+            return "New avatars unlocked! (Level " + tier + ")";
+        }
+
+        static float EaseOutCubic(float x) { return 1f - Mathf.Pow(1f - x, 3f); }
 
         // ---------- actions ----------
         void Save()
@@ -302,6 +417,7 @@ namespace EcoQuest
             tx.gameObject.AddComponent<Outline>().effectColor = Navy;
             var ring = Img(cell.transform, "Ring", cellOff, Color.white, Vector2.zero, new Vector2(138f, 138f));
             rings[row, tier] = ring;
+            cells[row, tier] = cell.rectTransform;
             cell.raycastTarget = true;
             int t = tier; string sp = species;
             cell.gameObject.AddComponent<Button>().onClick.AddListener(() => PickAvatar(sp, t));

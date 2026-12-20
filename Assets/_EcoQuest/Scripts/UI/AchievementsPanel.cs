@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,9 @@ namespace EcoQuest
         GameObject root;
         Text countText;
         readonly List<Slot> slots = new List<Slot>();
+        readonly List<GameObject> unlockFx = new List<GameObject>();
+        Coroutine unlockRoutine;
+        static readonly Color Gold = new Color(1f, 0.84f, 0.18f);
 
         void Awake() { Build(); }
 
@@ -37,9 +41,99 @@ namespace EcoQuest
             if (root == null) Build();
             root.SetActive(true);
             Refresh();
+            StartUnlockEffectIfNeeded();
         }
 
-        public void Close() { if (root != null) root.SetActive(false); }
+        public void Close()
+        {
+            StopUnlockEffect();
+            if (root != null) root.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------- new achievement effect
+        // Achievements earned since the last time this page was opened all play their "new" effect
+        // together the next time the page opens (and the computer remembers this, so it plays only once).
+        static int Bit(int level, Achievements.Kind kind) { return 1 << ((level - 1) * 3 + (int)kind); }
+
+        void StartUnlockEffectIfNeeded()
+        {
+            var p = PlayerProfile.Current;
+            var pending = new List<Slot>();
+            foreach (var s in slots)
+            {
+                if (!Achievements.Has(s.kind, s.level)) continue;
+                if ((p.achievementSeenMask & Bit(s.level, s.kind)) != 0) continue;
+                pending.Add(s);
+            }
+            if (pending.Count == 0) return;
+            foreach (var s in pending) p.achievementSeenMask |= Bit(s.level, s.kind);
+            p.Save();
+            StopUnlockEffect();
+            unlockRoutine = StartCoroutine(UnlockRoutine(pending));
+        }
+
+        void StopUnlockEffect()
+        {
+            if (unlockRoutine != null) { StopCoroutine(unlockRoutine); unlockRoutine = null; }
+            foreach (var s in slots) if (s.badge != null) s.badge.rectTransform.localScale = Vector3.one;
+            for (int i = 0; i < unlockFx.Count; i++) if (unlockFx[i] != null) Destroy(unlockFx[i]);
+            unlockFx.Clear();
+            Refresh();
+        }
+
+        IEnumerator UnlockRoutine(List<Slot> pending)
+        {
+            Sprite glowSprite = round != null ? round : circleLike();
+            var banner = Txt(root.transform, "UnlockBanner", "New achievements unlocked!", 34, Gold, TextAnchor.MiddleCenter, new Vector2(0f, 412f), new Vector2(820f, 48f), true);
+            unlockFx.Add(banner.gameObject);
+            var glows = new Image[pending.Count];
+            var tags = new Text[pending.Count];
+            for (int i = 0; i < pending.Count; i++)
+            {
+                var rt = pending[i].badge.rectTransform;
+                var parent = rt.parent;
+                Vector2 pos = rt.anchoredPosition;
+                var glow = Img(parent, "UnlockGlow", glowSprite, new Color(1f, 0.85f, 0.30f, 0f));
+                Place(glow.rectTransform, pos, new Vector2(185f, 185f));
+                glow.transform.SetSiblingIndex(rt.GetSiblingIndex());
+                glows[i] = glow;
+                var tag = Txt(parent, "UnlockNew", "NEW!", 26, Gold, TextAnchor.MiddleCenter, pos + new Vector2(0f, 72f), new Vector2(140f, 32f), true);
+                tags[i] = tag;
+                unlockFx.Add(glow.gameObject);
+                unlockFx.Add(tag.gameObject);
+            }
+            const float dur = 1.05f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / dur);
+                float s = k < 0.45f
+                    ? Mathf.Lerp(1f, 1.22f, EaseOutCubic(k / 0.45f))
+                    : Mathf.Lerp(1.22f, 1f, EaseOutCubic((k - 0.45f) / 0.55f));
+                float ga = Mathf.Sin(k * Mathf.PI) * 0.65f;
+                float ta = k < 0.18f ? k / 0.18f : (k > 0.78f ? (1f - k) / 0.22f : 1f);
+                for (int i = 0; i < pending.Count; i++)
+                {
+                    pending[i].badge.rectTransform.localScale = new Vector3(s, s, 1f);
+                    if (glows[i] != null) glows[i].color = new Color(1f, 0.85f, 0.30f, Mathf.Clamp01(ga));
+                    if (tags[i] != null) tags[i].color = new Color(Gold.r, Gold.g, Gold.b, Mathf.Clamp01(ta));
+                }
+                yield return null;
+            }
+            for (int i = 0; i < pending.Count; i++)
+            {
+                pending[i].badge.rectTransform.localScale = Vector3.one;
+                if (glows[i] != null) Destroy(glows[i].gameObject);
+                if (tags[i] != null) Destroy(tags[i].gameObject);
+                unlockFx.Remove(glows[i] != null ? glows[i].gameObject : null);
+                unlockFx.Remove(tags[i] != null ? tags[i].gameObject : null);
+            }
+            unlockFx.Remove(banner.gameObject);
+            Destroy(banner.gameObject);
+            unlockRoutine = null;
+        }
+
+        Sprite circleLike() { return frame != null ? frame : round; }
+        static float EaseOutCubic(float x) { return 1f - Mathf.Pow(1f - x, 3f); }
 
         void Build()
         {

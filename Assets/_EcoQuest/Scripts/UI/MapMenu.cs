@@ -1,307 +1,337 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // Level map. The map unrolls from left to right like a paper scroll, then the four stops pop up.
-    // Levels open one after another (PlayerProfile.levelsCleared). Locked stops are grey with a padlock.
-    // Everything is drawn here at run time; the scene only holds this script and the pictures.
+    // The level map page. The scroll unrolls from the middle; the whole map starts grey and the
+    // colour spreads zone by zone as levels open (level 1 is always open). Each level has its own
+    // cut-out objects (houses / park / beach / gate): both coloured and grey ones grow a little
+    // while the mouse is over them (like the "?" and gear buttons); grey ones only give a short
+    // wobble when clicked. Litter lies on every level that is not cleared yet (grey if locked).
+    // Everything is built at run time; MapSceneBuilder fills in the pictures and their positions.
     public class MapMenu : MonoBehaviour
     {
         public Font font;
-        public Sprite mapSprite, rollSprite, circle, lockIcon, goldButton, arrowSprite;
-        public Sprite[] stopSprites = new Sprite[4];     // index 0..3 = level 1..4 (level 3 has none: it uses a pin)
+        public Sprite greySprite;                          // whole map in grey (2048 x 1152)
+        public Sprite rollLeftSprite, rollRightSprite;     // roller ends used while the scroll unrolls
+        public Sprite[] zoneSprites = new Sprite[4];       // colour for each level's zone, soft edges
+        public Rect[] zoneRects = new Rect[4];             // x, y, w, h in pixels on the map picture (from the top-left)
+        public Sprite[] partSprites, partGreySprites;      // cut-out objects, colour and grey
+        public int[] partLevels;                           // 1..4
+        public Rect[] partRects;
+        public Vector2[] partPivots;                       // the point each object grows from (0..1, 0 = bottom/left)
+        public float[] partScales;                         // how much it grows on hover
+        public Sprite[] trashSprites, trashGreySprites;    // order: TrashNames
+        public Sprite goldButton;
+        public Sprite backSprite;                          // the green "Back" pill picture (text is part of the picture)
+        public Sprite titleSprite;                         // the blue "Map" word shown at the top after the scroll opens
+        public Sprite windowSprite;                        // white rounded-rectangle 9-slice used to cut the map's rounded corners
         public string[] levelScenes = { "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks" };
         public string homeScene = "Home";
 
+        public static readonly string[] TrashNames = {
+            "newspaper", "banana_peel", "paper_bag", "soda_can", "plastic_bag", "cardboard_box",
+            "water_bottle", "fish_skeleton", "green_bottle", "battery", "insect_spray", "hazardous_container" };
+
+        struct TrashAt { public int sprite; public float x, y, h; }   // centre and height in map pixels
+        static readonly TrashAt[][] Trash = {
+            new [] { T(0, 430, 705, 58), T(1, 235, 880, 46), T(2, 575, 830, 60) },
+            new [] { T(3, 985, 700, 52), T(4, 1300, 700, 58), T(5, 860, 735, 58) },
+            new [] { T(6, 1450, 1075, 54), T(7, 1655, 1040, 44), T(8, 1840, 985, 54) },   // floating on the sea
+            new [] { T(9, 1490, 565, 50), T(10, 1530, 445, 56), T(11, 1720, 560, 56) },
+        };
+        static TrashAt T(int s, float x, float y, float h) { return new TrashAt { sprite = s, x = x, y = y, h = h }; }
+
         static readonly string[] Names = { "A Fresh Beginning", "The Forgotten Park", "The Plastic Tide", "The Heart of Nature" };
-        // positions on the map picture (centre = 0,0; +y is up)
-        static readonly Vector2[] Pos = { new Vector2(-630f, 120f), new Vector2(-110f, -70f), new Vector2(0f, -320f), new Vector2(600f, 240f) };
-        static readonly float[] StopW = { 380f, 380f, 0f, 430f };
-        // the dotted path (stops are control points 0, 2, 4 and 7)
-        static readonly Vector2[] Ctrl = {
-            new Vector2(-630f, 120f), new Vector2(-400f, -20f), new Vector2(-110f, -70f), new Vector2(-30f, -200f),
-            new Vector2(0f, -320f), new Vector2(240f, -100f), new Vector2(370f, 110f), new Vector2(600f, 240f) };
+        static readonly Vector2[] NamePos = { new Vector2(300f, 410f), new Vector2(1000f, 228f), new Vector2(1500f, 790f), new Vector2(1713f, 98f) };
 
+        static readonly float ImgW = 2048f, ImgH = 1152f, MapW = 1600f, MapH = 900f;
         static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
-        static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
-        static readonly Color Green = new Color(0.55f, 0.85f, 0.45f);
-        static readonly Color Grey = new Color(0.62f, 0.66f, 0.70f);
 
-        RectTransform canvasRt, rootRt, maskRt, content, roll;
-        RectTransform[] stops = new RectTransform[4];
-        bool[] popped = new bool[4];
-        bool[] open = new bool[4];
+        RectTransform mapView, viewport, content, labels;
+        CanvasGroup labelsGroup;
+        Image rollLeft, rollRight, titleImage;
         int cleared;
+        float revealT;
+
+        float S { get { return MapW / ImgW; } }   // same scale on both axes (1600/2048 = 900/1152)
+        Vector2 ToMap(float px, float py) { return new Vector2((px - ImgW * 0.5f) * S, (ImgH * 0.5f - py) * S); }
 
         void Awake()
         {
             Time.timeScale = 1f;
-            var cv = GetComponentInParent<Canvas>();
-            canvasRt = cv.transform as RectTransform;
-            rootRt = transform as RectTransform;
             var p = PlayerProfile.Current;
             cleared = p != null ? Mathf.Clamp(p.levelsCleared, 0, 4) : 0;
+            int opened = Mathf.Min(4, cleared + 1);
 
-            var maskGo = new GameObject("Reveal", typeof(RectTransform), typeof(RectMask2D));
-            maskGo.transform.SetParent(transform, false);
-            maskRt = maskGo.transform as RectTransform;
-            maskRt.anchorMin = Vector2.zero; maskRt.anchorMax = Vector2.one;
-            maskRt.offsetMin = Vector2.zero; maskRt.offsetMax = Vector2.zero;
+            mapView = Node(transform, "MapView", MapW, MapH);
+            mapView.anchoredPosition = new Vector2(0f, -80f);   // move the whole map a little down, room for the "Map" title
 
-            var cGo = new GameObject("Content", typeof(RectTransform));
-            cGo.transform.SetParent(maskRt, false);
-            content = cGo.transform as RectTransform;
-            content.anchorMin = new Vector2(0f, 0.5f); content.anchorMax = new Vector2(0f, 0.5f);
-            content.pivot = new Vector2(0.5f, 0.5f); content.sizeDelta = new Vector2(1920f, 1080f);
+            // the unrolling window: its left edge stays at the left roller and the paper opens to the
+            // right, so the scroll never looks like both of its sides have gone missing.
+            viewport = Node(mapView, "Viewport", 0f, MapH);
+            viewport.anchorMin = viewport.anchorMax = new Vector2(0f, 0.5f);
+            viewport.pivot = new Vector2(0f, 0.5f);
+            // anchor (0,0.5) already is the left edge of the map view, so the offset stays zero;
+            // an extra -MapW/2 here pushed the whole scroll half a map to the left.
+            viewport.anchoredPosition = Vector2.zero;
+            // the rounded corners are baked into the map / zone / part / roller pictures themselves, so the
+            // unroll window only needs a plain rectangular clip (no stencil mask, no jagged corner edge)
+            viewport.gameObject.AddComponent<RectMask2D>();
 
-            var bg = Img(content, "Map", mapSprite, Color.white);
-            bg.rectTransform.anchorMin = Vector2.zero; bg.rectTransform.anchorMax = Vector2.one;
-            bg.rectTransform.offsetMin = Vector2.zero; bg.rectTransform.offsetMax = Vector2.zero;
+            // everything on the map lives in this fixed-size block; the window above just reveals it
+            content = Node(viewport, "Content", MapW, MapH);
+            content.anchorMin = content.anchorMax = new Vector2(0f, 0.5f);
+            content.pivot = new Vector2(0f, 0.5f);
+            content.anchoredPosition = Vector2.zero;
 
-            BuildPath();
-            for (int i = 0; i < 4; i++) BuildStop(i);
+            var pic = Img(content, "GreyMap", greySprite);
+            pic.rectTransform.sizeDelta = new Vector2(MapW, MapH);
 
-            if (rollSprite != null)
+            for (int i = 0; i < opened; i++)            // colour spreads over every open level
+                PlaceRect(Img(content, "Colour" + (i + 1), zoneSprites[i]).rectTransform, zoneRects[i], new Vector2(0.5f, 0.5f));
+
+            for (int lv = 1; lv <= 4; lv++) BuildStop(lv, lv <= opened);
+            for (int i = 0; i < 4; i++) BuildTrash(i);
+
+            // rollers sit outside the unroll window (not clipped), on top of the map
+            rollLeft = Roll(mapView, "RollerLeft", rollLeftSprite);
+            rollRight = Roll(mapView, "RollerRight", rollRightSprite);
+
+            labels = Node(mapView, "Labels", MapW, MapH);
+            labelsGroup = labels.gameObject.AddComponent<CanvasGroup>();
+            labelsGroup.alpha = 0f;
+            labelsGroup.blocksRaycasts = false;
+            for (int i = 0; i < 4; i++)
+                Txt(labels, "Name" + (i + 1), Names[i], 34, Color.white, ToMap(NamePos[i].x, NamePos[i].y), new Vector2(620f, 50f));
+
+            // the blue "Map" word at the top of the page (same style as the Loading page's word); hidden until
+            // the scroll has unrolled, then it fades in together with the level names
+            if (titleSprite != null)
             {
-                var r = Img(transform, "Roll", rollSprite, Color.white);
-                roll = r.rectTransform;
-                roll.anchorMin = new Vector2(0f, 0.5f); roll.anchorMax = new Vector2(0f, 0.5f);
-                roll.pivot = new Vector2(0.5f, 0.5f); roll.sizeDelta = new Vector2(170f, 1200f);
+                titleImage = Img(transform, "MapTitle", titleSprite);
+                var tr = titleImage.rectTransform;
+                tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f);
+                tr.pivot = new Vector2(0.5f, 1f);
+                float th = 125f;
+                tr.sizeDelta = new Vector2(th * titleSprite.rect.width / titleSprite.rect.height, th);
+                tr.anchoredPosition = new Vector2(0f, -50f);
+                titleImage.preserveAspect = true;
+                titleImage.color = new Color(1f, 1f, 1f, 0f);
             }
+
             BuildBackButton();
             Layout(0f);
         }
 
         void Start() { StartCoroutine(Play()); }
 
-        void Update()
+        // full size in the middle of the screen; only shrinks if the window is too narrow for the scroll
+        void LateUpdate()
         {
-            Layout(-1f);
-            // Home <-> Map link is disconnected for now (Esc no longer returns to Home).
+            var r = ((RectTransform)transform).rect;
+            if (r.width <= 0f || r.height <= 0f) return;
+            float s = Mathf.Min(1f, (r.width - 20f) / MapW);
+            mapView.localScale = new Vector3(s, s, 1f);
         }
 
-        float revealT;   // 0..1
         void Layout(float t)
         {
-            if (t >= 0f) revealT = t;
-            float cw = canvasRt.rect.width;
-            float s = Mathf.Max(1f, cw / 1920f);
-            content.localScale = new Vector3(s, s, 1f);
-            content.anchoredPosition = new Vector2(cw * 0.5f, 0f);
-            maskRt.offsetMax = new Vector2(-(1f - revealT) * cw, 0f);
-            if (roll != null) roll.anchoredPosition = new Vector2(revealT * cw, 0f);
+            revealT = t;
+            float w = Mathf.Max(MapW * revealT, 128f);   // at least two corner radii, so the rounded ends never collapse
+            // the window ends under the right roller's body, so its straight cut edge never shows
+            // once fully open the window reaches the right edge, so the map is filled all the way under the roller
+            float hide = (rollRight != null && revealT < 1f) ? rollRight.rectTransform.sizeDelta.x * 0.4f : 0f;
+            viewport.sizeDelta = new Vector2(Mathf.Max(w - hide, 1f), MapH);
+            // both rollers live inside the rounded window, measured from its left edge (pivot is the left edge)
+            if (rollLeft != null)
+                rollLeft.rectTransform.anchoredPosition = new Vector2(0f, 0f);
+            if (rollRight != null)
+                rollRight.rectTransform.anchoredPosition = new Vector2(w - rollRight.rectTransform.sizeDelta.x, 0f);
         }
 
         IEnumerator Play()
         {
-            float dur = 1.9f, t = 0f;
             yield return null;
-            while (t < dur)
+            float dur = 1.6f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
             {
-                t += Time.unscaledDeltaTime;
-                float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
-                revealT = e;
-                CheckPops(e);
+                Layout(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur)));
                 yield return null;
             }
-            revealT = 1f;
-            CheckPops(2f);
-            if (roll != null)
+            Layout(1f);
+            // the two rollers stay on top of the map, so the scene pictures can run under them
+            for (float f = 0f; f < 0.3f; f += Time.unscaledDeltaTime)
             {
-                var im = roll.GetComponent<Image>();
-                for (float f = 0f; f < 0.3f; f += Time.unscaledDeltaTime)
+                float a = Mathf.Clamp01(f / 0.3f);
+                labelsGroup.alpha = a;
+                if (titleImage != null) titleImage.color = new Color(1f, 1f, 1f, a);
+                yield return null;
+            }
+            labelsGroup.alpha = 1f;
+            if (titleImage != null) titleImage.color = Color.white;
+        }
+
+        void BuildStop(int level, bool isOpen)
+        {
+            var holder = Node(content, "Level" + level, MapW, MapH);
+            var stop = holder.gameObject.AddComponent<MapStop>();
+            stop.open = isOpen;
+            int idx = level - 1;
+            stop.onClick = () => OnStop(idx);
+            int count = 0;
+            for (int k = 0; k < partLevels.Length; k++) if (partLevels[k] == level) count++;
+            stop.parts = new RectTransform[count];
+            stop.scales = new float[count];
+            int n = 0;
+            for (int k = 0; k < partLevels.Length; k++)
+            {
+                if (partLevels[k] != level) continue;
+                var im = Img(holder, "Part" + (n + 1), isOpen ? partSprites[k] : partGreySprites[k]);
+                im.raycastTarget = true;
+                im.alphaHitTestMinimumThreshold = 0.5f;   // only the drawn object reacts, not its empty corners
+                PlaceRect(im.rectTransform, partRects[k], partPivots[k]);
+                stop.parts[n] = im.rectTransform;
+                stop.scales[n] = partScales[k];
+                n++;
+            }
+        }
+
+        void BuildTrash(int i)
+        {
+            if (i < cleared) return;                    // cleared level: clean, no litter
+            bool grey = i > cleared;                    // locked level: grey litter
+            // level 3's cut-out is only the sea: its three litter icons sit on the sand but should still grow
+            // together with the sea when the beach is hovered, so they hang under the sea part
+            RectTransform parentRt = content;
+            Vector2 pivotMap = Vector2.zero, centerLocal = Vector2.zero;
+            if (i == 2)
+            {
+                var holder = content.Find("Level3") as RectTransform;
+                int k = System.Array.IndexOf(partLevels, 3);
+                if (holder != null && k >= 0 && holder.childCount > 0)
                 {
-                    im.color = new Color(1f, 1f, 1f, 1f - f / 0.3f);
-                    yield return null;
-                }
-                roll.gameObject.SetActive(false);
-            }
-        }
-
-        void CheckPops(float e)
-        {
-            float cw = canvasRt.rect.width;
-            float s = Mathf.Max(1f, cw / 1920f);
-            for (int i = 0; i < 4; i++)
-            {
-                if (popped[i]) continue;
-                float sx = cw * 0.5f + Pos[i].x * s;
-                if (e * cw > sx - 40f) { popped[i] = true; StartCoroutine(Pop(i)); }
-            }
-        }
-
-        IEnumerator Pop(int i)
-        {
-            var rt = stops[i];
-            for (float t = 0f; t < 0.4f; t += Time.unscaledDeltaTime)
-            {
-                float k = t / 0.4f, c1 = 1.70158f, c3 = c1 + 1f;
-                float v = 1f + c3 * Mathf.Pow(k - 1f, 3f) + c1 * Mathf.Pow(k - 1f, 2f);
-                rt.localScale = Vector3.one * Mathf.Max(0f, v);
-                yield return null;
-            }
-            rt.localScale = Vector3.one;
-            if (open[i]) StartCoroutine(Bob(rt));
-        }
-
-        IEnumerator Bob(RectTransform rt)
-        {
-            float t0 = Random.value * 3f;
-            while (true)
-            {
-                float k = 1f + 0.035f * Mathf.Sin((Time.unscaledTime + t0) * 3.2f);
-                rt.localScale = Vector3.one * k;
-                yield return null;
-            }
-        }
-
-        // ---------- building ----------
-
-        void BuildPath()
-        {
-            var holder = new GameObject("Path", typeof(RectTransform)).transform as RectTransform;
-            holder.SetParent(content, false);
-            holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 0.5f); holder.sizeDelta = Vector2.zero;
-            float acc = 0f, next = 0f;
-            Vector2 prev = Ctrl[0];
-            for (int i = 0; i < Ctrl.Length - 1; i++)
-            {
-                Vector2 p0 = Ctrl[Mathf.Max(i - 1, 0)], p1 = Ctrl[i], p2 = Ctrl[i + 1], p3 = Ctrl[Mathf.Min(i + 2, Ctrl.Length - 1)];
-                int stage = i < 2 ? 1 : (i < 4 ? 2 : 3);   // the path from level `stage` to level `stage+1`
-                for (int k = 0; k <= 40; k++)
-                {
-                    float u = k / 40f;
-                    Vector2 q = 0.5f * ((2f * p1) + (-p0 + p2) * u + (2f * p0 - 5f * p1 + 4f * p2 - p3) * u * u + (-p0 + 3f * p1 - 3f * p2 + p3) * u * u * u);
-                    acc += (q - prev).magnitude; prev = q;
-                    if (acc >= next)
+                    var part = holder.GetChild(0) as RectTransform;
+                    if (part != null)
                     {
-                        next += 36f;
-                        bool done = cleared >= stage;
-                        var d = Img(holder, "Dot", circle, done ? Gold : Color.white);
-                        d.rectTransform.anchoredPosition = q; d.rectTransform.sizeDelta = new Vector2(20f, 20f);
-                        var o = d.gameObject.AddComponent<Outline>();
-                        o.effectColor = done ? new Color(0.6f, 0.4f, 0.05f) : new Color(0.28f, 0.42f, 0.14f); o.effectDistance = new Vector2(2f, -2f);
+                        parentRt = part;
+                        var r = partRects[k];
+                        pivotMap = new Vector2(r.x + part.pivot.x * r.width, r.y + (1f - part.pivot.y) * r.height);
+                        centerLocal = new Vector2((0.5f - part.pivot.x) * r.width * S, (0.5f - part.pivot.y) * r.height * S);
                     }
                 }
             }
-        }
-
-        void BuildStop(int i)
-        {
-            int level = i + 1;
-            bool isOpen = level <= cleared + 1;
-            bool isDone = level <= cleared;
-            open[i] = isOpen;
-
-            var go = new GameObject("Stop" + level, typeof(RectTransform));
-            go.transform.SetParent(content, false);
-            var rt = go.transform as RectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = Pos[i];
-            stops[i] = rt;
-            rt.localScale = Vector3.zero;
-
-            float w = StopW[i], h = 100f;
-            Image main;
-            if (stopSprites[i] != null)
+            foreach (var t in Trash[i])
             {
-                h = w * stopSprites[i].rect.height / stopSprites[i].rect.width;
-                main = Img(rt, "Picture", stopSprites[i], isOpen ? Color.white : Grey);
-                main.rectTransform.sizeDelta = new Vector2(w, h);
-            }
-            else
-            {
-                w = 110f; h = 110f;
-                main = Img(rt, "Pin", circle, isOpen ? (isDone ? Green : Gold) : Grey);
-                main.rectTransform.sizeDelta = new Vector2(w, h);
-                var o = main.gameObject.AddComponent<Outline>(); o.effectColor = Navy; o.effectDistance = new Vector2(4f, -4f);
-                Txt(rt, "No", level.ToString(), 56, Color.white, Vector2.zero, new Vector2(100f, 100f), true);
-            }
-            rt.sizeDelta = new Vector2(w, h);
-            main.raycastTarget = true;
-            var btn = go.AddComponent<Button>();
-            btn.targetGraphic = main; btn.transition = Selectable.Transition.None;
-            int idx = i;
-            btn.onClick.AddListener(() => OnStop(idx));
-
-            // number badge on the island (the pin already shows its number)
-            if (stopSprites[i] != null)
-            {
-                var b = Img(rt, "Badge", circle, isOpen ? (isDone ? Green : Gold) : Grey);
-                b.rectTransform.sizeDelta = new Vector2(74f, 74f);
-                b.rectTransform.anchoredPosition = new Vector2(-w * 0.5f + 40f, h * 0.5f - 30f);
-                var o = b.gameObject.AddComponent<Outline>(); o.effectColor = Navy; o.effectDistance = new Vector2(3f, -3f);
-                Txt(b.transform, "No", level.ToString(), 44, Color.white, Vector2.zero, new Vector2(70f, 70f), true);
-            }
-            // name under the stop
-            Txt(rt, "Name", Names[i], 34, Color.white, new Vector2(0f, -h * 0.5f - 26f), new Vector2(560f, 50f), true);
-            // padlock on locked stops
-            if (!isOpen && lockIcon != null)
-            {
-                var l = Img(rt, "Lock", lockIcon, Color.white);
-                l.rectTransform.sizeDelta = new Vector2(96f, 96f);
-                l.preserveAspect = true;
-            }
-            // arrow above the stop to play next
-            if (isOpen && !isDone && arrowSprite != null)
-            {
-                var a = Img(rt, "Next", arrowSprite, Color.white);
-                a.rectTransform.sizeDelta = new Vector2(120f, 48f);
-                a.rectTransform.anchoredPosition = new Vector2(0f, h * 0.5f + 40f);
-                a.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var arr = grey ? trashGreySprites : trashSprites;
+                if (arr == null || t.sprite >= arr.Length || arr[t.sprite] == null) continue;
+                var s = arr[t.sprite];
+                var im = Img(parentRt, "Litter", s);
+                float h = t.h * S, w = h * s.rect.width / s.rect.height;
+                im.rectTransform.sizeDelta = new Vector2(w, h);
+                if (parentRt == content)
+                {
+                    im.rectTransform.anchoredPosition = ToMap(t.x, t.y);
+                }
+                else
+                {
+                    Vector2 local = new Vector2((t.x - pivotMap.x) * S, (pivotMap.y - t.y) * S);
+                    im.rectTransform.anchoredPosition = local - centerLocal;
+                }
+                im.preserveAspect = true;
+                if (i == 2) im.gameObject.AddComponent<FloatOnWater>();   // level 3: litter floats on the sea
             }
         }
 
         void BuildBackButton()
         {
-            var b = Img(transform, "Back", goldButton, Color.white);
-            var rt = b.rectTransform;
+            // Green "Back" pill (picture already has the word in it), built the same way as the "?" and
+            // gear buttons: Button + ButtonJuice on the root, the picture on a child "Art" -> hover grows.
+            var root = new GameObject("BackButton", typeof(RectTransform));
+            root.transform.SetParent(transform, false);
+            var rt = root.transform as RectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(150f, -36f); rt.sizeDelta = new Vector2(230f, 92f);
-            b.raycastTarget = true;
-            Txt(rt, "Label", "Back", 40, Color.white, Vector2.zero, new Vector2(220f, 80f), true);
-            var btn = b.gameObject.AddComponent<Button>(); btn.targetGraphic = b;
-            // Home <-> Map link is disconnected for now: the Back button is only a picture.
+            rt.anchoredPosition = new Vector2(60f, -36f);
+            Sprite sp = backSprite != null ? backSprite : goldButton;
+            float h = sp != null ? 230f * sp.rect.height / sp.rect.width : 92f;
+            rt.sizeDelta = new Vector2(230f, h);
+
+            var art = Img(root.transform, "Art", sp);
+            var artRt = art.rectTransform;
+            artRt.anchorMin = Vector2.zero; artRt.anchorMax = Vector2.one;
+            artRt.offsetMin = Vector2.zero; artRt.offsetMax = Vector2.zero;
+            art.preserveAspect = true;
+            art.raycastTarget = true;
+
+            var btn = root.AddComponent<Button>(); btn.targetGraphic = art;
+            btn.onClick.AddListener(() => SceneManager.LoadScene(homeScene));
+            var colors = btn.colors;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = Color.white;
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
+            var nav = btn.navigation; nav.mode = Navigation.Mode.None; btn.navigation = nav;
+            var juice = root.AddComponent<ButtonJuice>();
+            juice.art = art.rectTransform;
         }
 
         void OnStop(int i)
         {
-            if (!open[i]) { StartCoroutine(Shake(stops[i])); return; }
-            if (i == 0) return;   // Map <-> Level 1 link is disconnected for now
             string scene = levelScenes[i];
             if (Application.CanStreamedLevelBeLoaded("Loading")) LoadingScreen.Load(scene);
             else SceneManager.LoadScene(scene);
         }
 
-        IEnumerator Shake(RectTransform rt)
-        {
-            Vector2 p = Pos[System.Array.IndexOf(stops, rt)];
-            for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
-            {
-                rt.anchoredPosition = p + new Vector2(Mathf.Sin(t * 70f) * 10f * (1f - t / 0.35f), 0f);
-                yield return null;
-            }
-            rt.anchoredPosition = p;
-        }
-
         // ---------- small helpers ----------
 
-        Image Img(Transform parent, string name, Sprite s, Color c)
+        // r = x, y, w, h in map pixels from the top-left; the RectTransform is placed at its pivot point
+        void PlaceRect(RectTransform rt, Rect r, Vector2 pivot)
+        {
+            rt.pivot = pivot;
+            rt.sizeDelta = new Vector2(r.width * S, r.height * S);
+            rt.anchoredPosition = ToMap(r.x + pivot.x * r.width, r.y + (1f - pivot.y) * r.height);
+        }
+
+        RectTransform Node(Transform parent, string name, float w, float h)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.transform as RectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(w, h);
+            return rt;
+        }
+
+        Image Roll(Transform parent, string name, Sprite s)
+        {
+            if (s == null) return null;
+            var im = Img(parent, name, s);
+            im.rectTransform.sizeDelta = new Vector2(MapW * s.rect.width / ImgW, MapH);
+            im.rectTransform.anchorMin = im.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            im.rectTransform.pivot = new Vector2(0f, 0.5f);
+            im.rectTransform.anchoredPosition = Vector2.zero;
+            return im;
+        }
+
+        Image Img(Transform parent, string name, Sprite s)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             var im = go.GetComponent<Image>();
-            im.sprite = s; im.color = c; im.raycastTarget = false;
+            im.sprite = s; im.raycastTarget = false;
             var rt = im.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
             return im;
         }
 
-        Text Txt(Transform parent, string name, string text, int size, Color col, Vector2 pos, Vector2 box, bool outline)
+        Text Txt(Transform parent, string name, string text, int size, Color col, Vector2 pos, Vector2 box)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
@@ -312,12 +342,77 @@ namespace EcoQuest
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos; rt.sizeDelta = box;
-            if (outline)
-            {
-                var o = go.AddComponent<Outline>();
-                o.effectColor = Navy; o.effectDistance = size >= 36 ? new Vector2(3f, -3f) : new Vector2(2f, -2f);
-            }
+            var o = go.AddComponent<Outline>();
+            o.effectColor = Navy; o.effectDistance = size >= 36 ? new Vector2(3f, -3f) : new Vector2(2f, -2f);
             return t;
+        }
+    }
+
+    // One level on the map. Whether the level is open (colour) or locked (grey), its objects smoothly
+    // grow a little while the mouse is over them - the same hover feel as the "?" and gear buttons.
+    // Locked levels only give a short wobble when clicked, they never wobble while the mouse just sits on them.
+    public class MapStop : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    {
+        public RectTransform[] parts;
+        public float[] scales;
+        public bool open;
+        public System.Action onClick;
+
+        bool over;
+        float wobbleT, burst;
+        Vector2[] basePos;
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            float k = 1f - Mathf.Exp(-14f * dt);
+            if (burst > 0f) burst -= dt;
+            bool wobbling = burst > 0f;              // only the short click feedback on a locked level
+            if (wobbling) wobbleT += dt;
+            if (basePos == null || basePos.Length != parts.Length)
+            {
+                basePos = new Vector2[parts.Length];
+                for (int i = 0; i < parts.Length; i++) basePos[i] = parts[i].anchoredPosition;
+            }
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var rt = parts[i];
+                Vector3 target = over ? new Vector3(scales[i], scales[i], 1f) : Vector3.one;   // grey or colour: hover grows
+                if (wobbling)
+                {
+                    // locked feedback: a fast left-right shake that dies away. It only pushes to the LEFT and
+                    // squeezes sideways around the object's own pivot, so the sea cut-out (pivot at its right
+                    // edge) never slides over the scroll roller on its right.
+                    float decay = Mathf.Clamp01(burst / 0.5f);
+                    float s = Mathf.Sin(wobbleT * 62f);
+                    rt.anchoredPosition = basePos[i] + new Vector2(-Mathf.Abs(s) * 8f * decay, 0f);
+                    rt.localScale = new Vector3(1f + s * 0.05f * decay, 1f, 1f);
+                    continue;
+                }
+                if (rt.anchoredPosition != basePos[i]) rt.anchoredPosition = basePos[i];
+                rt.localScale = Vector3.Lerp(rt.localScale, target, k);
+            }
+        }
+
+        public void OnPointerEnter(PointerEventData e) { over = true; }
+        public void OnPointerExit(PointerEventData e) { over = false; }
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (open) { if (onClick != null) onClick(); }
+            // locked level: stay still (no shake) - the grey map must not move at all
+        }
+    }
+
+    // Litter on the sea bobs up and down a little and tilts, like it is floating.
+    public class FloatOnWater : MonoBehaviour
+    {
+        RectTransform rt; Vector2 basePos; float phase;
+        void Start() { rt = (RectTransform)transform; basePos = rt.anchoredPosition; phase = Random.value * 6.28f; }
+        void Update()
+        {
+            float t = Time.unscaledTime * 1.6f + phase;
+            rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Sin(t) * 3f);
+            rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.8f + 1f) * 6f);
         }
     }
 }

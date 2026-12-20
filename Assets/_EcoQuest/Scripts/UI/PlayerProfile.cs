@@ -16,6 +16,8 @@ namespace EcoQuest
         public string gender = "";          // "", "Boy", "Girl", "Secret"
         public int age;                     // 0 = not set
         public int levelsCleared;           // 0-4: highest level finished
+        public int avatarUnlockSeen;        // 0-4: highest avatar tier whose unlock effect has already been shown
+        public int achievementSeenMask;     // 12 bits: achievements whose unlock effect has already been shown
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
@@ -63,6 +65,7 @@ namespace EcoQuest
             if (p == null) p = new PlayerProfile();
             if (string.IsNullOrEmpty(p.avatar)) p.avatar = "Tayin_0";
             p.levelsCleared = Mathf.Clamp(p.levelsCleared, 0, MaxLevel);
+            p.avatarUnlockSeen = Mathf.Clamp(p.avatarUnlockSeen, 0, p.levelsCleared);
             current = p;
             currentFor = account;
         }

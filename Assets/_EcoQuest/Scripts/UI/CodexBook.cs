@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -25,6 +26,10 @@ namespace EcoQuest
         static readonly Color PaperShade = new Color(0.86f, 0.80f, 0.66f);
         static readonly Color Ink = new Color(0.30f, 0.22f, 0.14f);
         static readonly Color Grey = new Color(0.45f, 0.41f, 0.38f);
+        static readonly Color Gold = new Color(1f, 0.84f, 0.18f);
+
+        readonly List<GameObject> unlockFx = new List<GameObject>();
+        readonly List<RectTransform> fxCards = new List<RectTransform>();
 
         GameObject root;
         RectTransform leftPage, rightPage, flip;
@@ -54,14 +59,115 @@ namespace EcoQuest
             flip.gameObject.SetActive(false);
             root.SetActive(true);
             Refresh();
+            ShowNewCardsOnPages(leftPage, rightPage);
         }
 
         public void Close()
         {
+            StopNewCardEffect();
             StopAllCoroutines();
             busy = false;
             if (root != null) root.SetActive(false);
         }
+
+        // ---------------------------------------------------------------- new entry effect
+        // Every garbage type collected since the book was last opened plays its "new entry" effect
+        // the next time that page is shown (all pending entries show together; the computer remembers
+        // what has already been shown, so it never repeats).
+        void ShowNewCardsOnPages(params RectTransform[] pages)
+        {
+            var cards = new List<RectTransform>();
+            foreach (var page in pages)
+            {
+                if (page == null) continue;
+                for (int i = 0; i < page.childCount; i++)
+                {
+                    var info = page.GetChild(i).GetComponent<CodexCardInfo>();
+                    if (info == null || info.data == null || !TrashCodex.IsNew(info.data)) continue;
+                    cards.Add(page.GetChild(i) as RectTransform);
+                }
+            }
+            if (cards.Count == 0) return;
+            foreach (var page in pages)
+            {
+                if (page == null) continue;
+                for (int i = 0; i < page.childCount; i++)
+                {
+                    var info = page.GetChild(i).GetComponent<CodexCardInfo>();
+                    if (info != null && info.data != null && TrashCodex.IsNew(info.data)) TrashCodex.MarkNotified(info.data);
+                }
+            }
+            StartCoroutine(NewCardsRoutine(cards));
+        }
+
+        void StopNewCardEffect()
+        {
+            for (int i = 0; i < fxCards.Count; i++) if (fxCards[i] != null) fxCards[i].localScale = Vector3.one;
+            for (int i = 0; i < unlockFx.Count; i++) if (unlockFx[i] != null) Destroy(unlockFx[i]);
+            unlockFx.Clear();
+            fxCards.Clear();
+        }
+
+        IEnumerator NewCardsRoutine(List<RectTransform> cards)
+        {
+            Sprite glowSprite = circle != null ? circle : round;
+            Text banner = null;
+            for (int i = 0; i < unlockFx.Count; i++)
+                if (unlockFx[i] != null && unlockFx[i].name == "UnlockBanner") banner = unlockFx[i].GetComponent<Text>();
+            if (banner == null)
+            {
+                banner = Txt(root.transform, "UnlockBanner", "New entries in the Garbage Book!", 32, Gold, TextAnchor.MiddleCenter, new Vector2(0f, 405f), new Vector2(860f, 46f), true);
+                unlockFx.Add(banner.gameObject);
+            }
+            var glows = new Image[cards.Count];
+            var tags = new Text[cards.Count];
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var rt = cards[i];
+                if (rt == null) continue;
+                fxCards.Add(rt);
+                var parent = rt.parent;
+                Vector2 pos = rt.anchoredPosition;
+                var glow = Img(parent, "UnlockGlow", glowSprite, new Color(1f, 0.85f, 0.30f, 0f));
+                Place(glow.rectTransform, pos, new Vector2(CardW + 30f, CardH + 30f));
+                glow.transform.SetSiblingIndex(rt.GetSiblingIndex());
+                glows[i] = glow;
+                var tag = Txt(parent, "UnlockNew", "NEW!", 28, Gold, TextAnchor.MiddleCenter, pos + new Vector2(0f, CardH * 0.5f + 22f), new Vector2(150f, 34f), true);
+                tags[i] = tag;
+                unlockFx.Add(glow.gameObject);
+                unlockFx.Add(tag.gameObject);
+            }
+            const float dur = 0.95f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / dur);
+                float s = k < 0.45f
+                    ? Mathf.Lerp(1f, 1.16f, EaseOutCubic(k / 0.45f))
+                    : Mathf.Lerp(1.16f, 1f, EaseOutCubic((k - 0.45f) / 0.55f));
+                float ga = Mathf.Sin(k * Mathf.PI) * 0.60f;
+                float ta = k < 0.18f ? k / 0.18f : (k > 0.78f ? (1f - k) / 0.22f : 1f);
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    if (cards[i] != null) cards[i].localScale = new Vector3(s, s, 1f);
+                    if (glows[i] != null) glows[i].color = new Color(1f, 0.85f, 0.30f, Mathf.Clamp01(ga));
+                    if (tags[i] != null) tags[i].color = new Color(Gold.r, Gold.g, Gold.b, Mathf.Clamp01(ta));
+                }
+                yield return null;
+            }
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] != null) cards[i].localScale = Vector3.one;
+                if (glows[i] != null) Destroy(glows[i].gameObject);
+                if (tags[i] != null) Destroy(tags[i].gameObject);
+                unlockFx.Remove(glows[i] != null ? glows[i].gameObject : null);
+                unlockFx.Remove(tags[i] != null ? tags[i].gameObject : null);
+            }
+            fxCards.Clear();
+            unlockFx.Remove(banner.gameObject);
+            Destroy(banner.gameObject);
+        }
+
+        static float EaseOutCubic(float x) { return 1f - Mathf.Pow(1f - x, 3f); }
 
         void Prev() { if (!busy && spread > 0) StartCoroutine(Turn(-1)); }
         void Next() { if (!busy && spread < SpreadCount - 1) StartCoroutine(Turn(1)); }
@@ -221,7 +327,7 @@ namespace EcoQuest
             Txt(page, "PageNo", (pageIdx + 1).ToString(), 28, new Color(Ink.r, Ink.g, Ink.b, 0.55f), TextAnchor.MiddleCenter, new Vector2(0f, -PageH / 2f + 30f), new Vector2(120f, 40f), false);
         }
 
-        void Card(RectTransform page, TrashData d, Vector2 pos)
+        RectTransform Card(RectTransform page, TrashData d, Vector2 pos)
         {
             bool found = TrashCodex.IsUnlocked(d);
             Sprite pic = found ? cardFound : cardUnknown;
@@ -234,6 +340,7 @@ namespace EcoQuest
             }
             bg.raycastTarget = false;
             Place(bg.rectTransform, pos, new Vector2(CardW, CardH));
+            bg.gameObject.AddComponent<CodexCardInfo>().data = d;
             var t = bg.transform;
             if (found)
             {
@@ -263,6 +370,7 @@ namespace EcoQuest
                 Txt(t, "Name", "???", 28, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -35f), new Vector2(210f, 40f), false);
                 Txt(t, "Note", "Not found yet.", 17, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -85f), new Vector2(210f, 40f), false);
             }
+            return bg.rectTransform;
         }
 
         static void FitText(Text t, int min, int max)
@@ -306,6 +414,7 @@ namespace EcoQuest
             spread = to;
             busy = false;
             UpdateButtons();
+            ShowNewCardsOnPages(leftPage, rightPage);
         }
 
         IEnumerator Scale(float a, float b, float time)
@@ -364,5 +473,11 @@ namespace EcoQuest
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
         }
+    }
+
+    // remembers which garbage type a card on the page belongs to (used by the "new entry" effect)
+    public class CodexCardInfo : MonoBehaviour
+    {
+        public TrashData data;
     }
 }

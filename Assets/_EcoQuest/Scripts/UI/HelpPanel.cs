@@ -28,6 +28,12 @@ namespace EcoQuest
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             if (helpButton != null) helpButton.onClick.AddListener(Open);
+            // the red "?" button only stays on the Login and Ending pages
+            if (helpButton != null)
+            {
+                string scene = gameObject.scene.name;
+                helpButton.gameObject.SetActive(scene == "Login" || scene == "Ending");
+            }
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             if (emailButton != null) emailButton.onClick.AddListener(SendEmail);
             if (emailText != null) emailText.text = supportEmail;

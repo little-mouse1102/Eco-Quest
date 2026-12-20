@@ -9,7 +9,9 @@ namespace EcoQuest
         const string PrefsKey = "EcoQuest.TrashCodex.v1";
 
         static readonly HashSet<string> seen = new HashSet<string>();
+        static readonly HashSet<string> notified = new HashSet<string>();
         static bool loaded;
+        const string NotifiedKey = "EcoQuest.TrashCodex.Notified.v1";
 
         public static int Count { get { EnsureLoaded(); return seen.Count; } }
         public static IEnumerable<string> All { get { EnsureLoaded(); return seen; } }
@@ -36,13 +38,26 @@ namespace EcoQuest
             loaded = true;
             if (!Persist) return;
             string saved = PlayerPrefs.GetString(PrefsKey, string.Empty);
-            if (string.IsNullOrEmpty(saved)) return;
-            foreach (string key in saved.Split('|'))
+            if (!string.IsNullOrEmpty(saved))
             {
-                if (string.IsNullOrEmpty(key)) continue;
-                seen.Add(key);
-                string current;
-                if (aliases.TryGetValue(key, out current)) seen.Add(current);
+                foreach (string key in saved.Split('|'))
+                {
+                    if (string.IsNullOrEmpty(key)) continue;
+                    seen.Add(key);
+                    string current;
+                    if (aliases.TryGetValue(key, out current)) seen.Add(current);
+                }
+            }
+            string savedNotified = PlayerPrefs.GetString(NotifiedKey, string.Empty);
+            if (!string.IsNullOrEmpty(savedNotified))
+            {
+                foreach (string key in savedNotified.Split('|'))
+                {
+                    if (string.IsNullOrEmpty(key)) continue;
+                    notified.Add(key);
+                    string current;
+                    if (aliases.TryGetValue(key, out current)) notified.Add(current);
+                }
             }
         }
 
@@ -51,6 +66,30 @@ namespace EcoQuest
             if (!Persist) return;
             PlayerPrefs.SetString(PrefsKey, string.Join("|", seen));
             PlayerPrefs.Save();
+        }
+
+        static void SaveNotified()
+        {
+            if (!Persist) return;
+            PlayerPrefs.SetString(NotifiedKey, string.Join("|", notified));
+            PlayerPrefs.Save();
+        }
+
+        // true while a found item has not yet shown its "new entry" unlock effect in the Garbage Book
+        public static bool IsNew(TrashData data)
+        {
+            EnsureLoaded();
+            string key = Key(data);
+            return key.Length > 0 && seen.Contains(key) && !notified.Contains(key);
+        }
+
+        // call after the "new entry" effect for this item has been shown
+        public static void MarkNotified(TrashData data)
+        {
+            EnsureLoaded();
+            string key = Key(data);
+            if (key.Length == 0 || !notified.Add(key)) return;
+            SaveNotified();
         }
 
         public static bool IsUnlocked(TrashData data)
@@ -72,8 +111,10 @@ namespace EcoQuest
         public static void Reset()
         {
             seen.Clear();
+            notified.Clear();
             loaded = true;
             PlayerPrefs.DeleteKey(PrefsKey);
+            PlayerPrefs.DeleteKey(NotifiedKey);
             PlayerPrefs.Save();
         }
 
