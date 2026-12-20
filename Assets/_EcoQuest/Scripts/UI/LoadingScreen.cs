@@ -11,12 +11,38 @@ namespace EcoQuest
     // Opened on its own (nothing to load), it plays a demo that repeats, so it can be checked in Play mode.
     public class LoadingScreen : MonoBehaviour
     {
-        public static string NextScene;
+        private static string nextScene;
+        private static LoadingScreen cached;
+        private static AsyncOperation pending;
+        private GameObject presentation;
+        private Coroutine tipsRoutine;
+        public static bool Busy => pending != null && !pending.isDone;
 
+        // Enter the full loading page once after login. For later slow transitions,
+        // reuse its camera, UI and artwork without starting a second scene load.
         public static void Load(string sceneName)
         {
-            NextScene = sceneName;
-            SceneManager.LoadScene("Loading");
+            if (Busy) return;
+            Time.timeScale = 1f;
+            if (cached != null)
+            {
+                cached.StartCoroutine(cached.Transition(sceneName, true));
+                return;
+            }
+            nextScene = sceneName;
+            pending = SceneManager.LoadSceneAsync("Loading");
+        }
+
+        public static void Go(string sceneName)
+        {
+            if (Busy) return;
+            if (cached == null) // entering a single scene directly in the editor
+            {
+                Time.timeScale = 1f;
+                pending = SceneManager.LoadSceneAsync(sceneName);
+                return;
+            }
+            cached.StartCoroutine(cached.Transition(sceneName, false));
         }
 
         [Header("World")]
@@ -104,9 +130,9 @@ namespace EcoQuest
 
         IEnumerator Start()
         {
-            StartCoroutine(Tips());
-            if (string.IsNullOrEmpty(NextScene))
+            if (string.IsNullOrEmpty(nextScene))
             {
+                StartCoroutine(Tips());
                 while (true)                   // demo: fill, wait, start again
                 {
                     shown = 0f;
@@ -120,21 +146,61 @@ namespace EcoQuest
                 }
             }
 
-            var op = SceneManager.LoadSceneAsync(NextScene);
+            cached = this;
+            presentation = new GameObject("Loading presentation");
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+                if (root != gameObject && root != presentation)
+                    root.transform.SetParent(presentation.transform, true);
+            presentation.transform.SetParent(transform, true);
+            DontDestroyOnLoad(gameObject);
+            string target = nextScene;
+            nextScene = null;
+            yield return Transition(target, true);
+        }
+
+        private IEnumerator Transition(string targetScene, bool full)
+        {
+            float start = Time.realtimeSinceStartup;
+            var op = pending = SceneManager.LoadSceneAsync(targetScene);
             op.allowSceneActivation = false;
-            while (shown < 1f)
+            if (!full)
             {
-                float target = Mathf.Clamp01(op.progress / 0.9f);
-                shown = Mathf.MoveTowards(shown, target, Time.deltaTime / minTime);
-                yield return null;
+                while (op.progress < .9f && Time.realtimeSinceStartup - start < .35f)
+                    yield return null;
             }
-            yield return new WaitForSeconds(0.4f);
-            NextScene = null;
+            if (full || op.progress < .9f)
+            {
+                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+                    root.SetActive(false);
+                Time.timeScale = 1f;
+                shown = 0f;
+                presentation.SetActive(true);
+                if (earth != null) earth.rotation = earthStart;
+                tipsRoutine = StartCoroutine(Tips());
+                while (shown < 1f)
+                {
+                    float target = Mathf.Clamp01(op.progress / .9f);
+                    shown = Mathf.MoveTowards(shown, target, Time.unscaledDeltaTime / (full ? minTime : .55f));
+                    yield return null;
+                }
+                if (full) yield return new WaitForSecondsRealtime(.4f);
+                StopCoroutine(tipsRoutine);
+                // Hide the old camera before the destination looks for its MainCamera.
+                SceneManager.sceneUnloaded += HidePage;
+            }
+            Time.timeScale = 1f;
             op.allowSceneActivation = true;
+        }
+
+        private void HidePage(Scene scene)
+        {
+            SceneManager.sceneUnloaded -= HidePage;
+            presentation.SetActive(false);
         }
 
         void Update()
         {
+            if (presentation != null && !presentation.activeSelf) return;
             if (earth != null) earth.Rotate(0f, 0f, spinSpeed * Time.deltaTime);
 
             float t = Time.time;

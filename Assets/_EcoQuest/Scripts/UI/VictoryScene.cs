@@ -9,12 +9,12 @@ namespace EcoQuest
     public static class VictoryState
     {
         public static int Level = 1;
+        public static string NextScene = "Level2_WaterwayCleanup";
     }
 
     // The shared victory page (Scenes/Victory.unity). It is a standalone UI page: this script fills in the
     // level number, reward avatars and achievement trophies and plays the reveal animation
     // (Victory pops up -> level name -> new avatars -> achievements -> buttons).
-    // Scene-to-scene flow is intentionally NOT connected here.
     public sealed class VictoryScene : MonoBehaviour
     {
         public Image title;
@@ -107,18 +107,18 @@ namespace EcoQuest
             }
             CenterTrophiesIfNeeded();
 
-            // UI only: the victory page shows the level reward / achievements and its buttons,
-            // but the scene-to-scene flow is left disconnected (no Next Level / End / Home jumps wired here).
             bool lastLevel = level >= 4;
             if (nextButton != null)
             {
                 nextButton.gameObject.SetActive(true);
+                nextButton.onClick.AddListener(() => LoadingScreen.Go(lastLevel ? "Ending" : VictoryState.NextScene));
                 var label = nextButton.GetComponentInChildren<Text>();
                 if (label != null) label.text = lastLevel ? "End" : "Next Level";
             }
             if (homeButton != null)
             {
                 homeButton.gameObject.SetActive(!lastLevel);
+                homeButton.onClick.AddListener(() => LoadingScreen.Go("Home"));
             }
             if (lastLevel && nextButton != null)
             {

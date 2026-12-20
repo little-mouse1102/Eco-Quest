@@ -40,6 +40,7 @@ namespace EcoQuest
 
         [Header("Effects")]
         public FireworkShow fireworks;
+        public Sprite homeButton;
         public CreditsRoll credits;          // part C: the team walks in after Thank You
         public float creditsAfter = 2.2f;     // seconds after Thank You appears
         public Vector3 thanksTopPlace = new Vector3(0f, 3.85f, 0f);

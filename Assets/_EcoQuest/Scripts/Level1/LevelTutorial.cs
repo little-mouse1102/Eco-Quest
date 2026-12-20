@@ -6,7 +6,7 @@ namespace EcoQuest
     // Uses the same camera space and input handling as the in-level HUD.
     public sealed partial class Level1Game
     {
-        private enum Lesson { None, Pause, Crate, Tide, Board, Progress, Bag, Directions, Collect }
+        private enum Lesson { None, Pause, Crate, Tide, Board, Progress, Bag, Directions, Collect, Basics, Stoneworks }
         [SerializeField] private Lesson lesson;
         [SerializeField] private TrashItem newspaper;
         [SerializeField] private Level1Station paperBin;
@@ -14,36 +14,60 @@ namespace EcoQuest
         [SerializeField] private Sprite falling, dogJumping, dogFalling;
         [SerializeField] private Sprite walking, pushing, boxArt;
         [SerializeField] private Sprite leverOn, leverOff, wallArt, barkA, barkB, wave;
+        [SerializeField] private Sprite coveredItem;
         private Sprite standing, dog;
         private TrashData paper;
         private float started;
         private int directions;
+        private Lesson preview;
         private static string restartingScene;
-        private bool IsPreview => lesson == Lesson.Crate || lesson == Lesson.Tide;
-        private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." +
-            (string.IsNullOrEmpty(AccountManager.CurrentUser) ? "guest" : "player." + AccountManager.CurrentUser);
+        private bool IsPreview => lesson == Lesson.Basics || lesson == Lesson.Crate ||
+                                  lesson == Lesson.Tide || lesson == Lesson.Stoneworks;
+        private static string TutorialUser => string.IsNullOrEmpty(AccountManager.CurrentUser)
+            ? "guest" : "player." + AccountManager.CurrentUser;
+        private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." + TutorialUser;
+        private string PreviewKey => "EcoQuest.Tutorial." + gameObject.scene.name + "." + TutorialUser;
         private bool LessonPaused => lesson != Lesson.None && lesson != Lesson.Collect;
         private float Clock => Time.unscaledTime - started;
 
-        private static readonly Rect PauseButton = new Rect(23, 19, 91, 54);
-        private static readonly Rect BoardButton = new Rect(53, 113, 345, 153);
+        private static readonly Rect PauseButton = new Rect(20, 15, 92, 92);
+        private static readonly Rect BoardButton = new Rect(122, 15, 92, 92);
+        private static readonly Rect TutorialButton = new Rect(224, 15, 92, 92);
         private static readonly Color Shade = new Color(.06f, .14f, .16f, .56f);
         private static readonly Color Gold = new Color32(255, 203, 75, 255);
         private static readonly Color Sky = new Color32(193, 227, 253, 255);
 
         private void Start()
         {
-            // Only a restart skips previews. A fresh visit to the level still shows them.
             bool restarting = restartingScene == gameObject.scene.name;
             restartingScene = null;
-            if ((lesson == Lesson.Pause && PlayerPrefs.GetInt(TutorialKey, 0) == 1) ||
-                (IsPreview && restarting))
-                lesson = Lesson.None;
-            if (lesson == Lesson.None) return;
-            started = Time.unscaledTime;
+            preview = lesson == Lesson.Pause ? Lesson.Basics : lesson;
+            // Keep the original poses and data for replays, even after the paper is picked up.
             standing = Player.GetComponent<SpriteRenderer>().sprite;
             dog = ashi.GetComponent<SpriteRenderer>().sprite;
             if (newspaper != null) paper = newspaper.Data;
+            if (lesson == Lesson.Pause ? PlayerPrefs.GetInt(TutorialKey) == 1 :
+                restarting || PlayerPrefs.GetInt(PreviewKey) == 1)
+                lesson = Lesson.None;
+            started = Time.unscaledTime;
+            if (lesson != Lesson.None) ToggleOverlay(false, false);
+        }
+
+        private void OpenPreview()
+        {
+            lesson = preview;
+            started = Time.unscaledTime;
+            ToggleOverlay(false, false);
+        }
+
+        private void ClosePreview()
+        {
+            if (lesson != Lesson.Basics && PlayerPrefs.GetInt(PreviewKey) == 0)
+            {
+                PlayerPrefs.SetInt(PreviewKey, 1);
+                PlayerPrefs.Save();
+            }
+            lesson = Lesson.None;
             ToggleOverlay(false, false);
         }
 
@@ -71,11 +95,12 @@ namespace EcoQuest
                 case Lesson.Board: Spotlight(BoardButton); break;
                 case Lesson.Progress:
                     Rect progress = new Rect(990, 9, 455, 102);
-                    Spotlight(progress);
                     if (Hit(progress)) lesson = Lesson.Bag;
+                    Spotlight(progress);
                     break;
                 case Lesson.Bag:
                     Rect bag = ScreenBox(backpackFrame.bounds);
+                    if (Hit(bag)) lesson = Lesson.Directions;
                     Spotlight(bag);
                     for (int i = 0; i < inventory.Capacity; i++)
                     {
@@ -84,10 +109,11 @@ namespace EcoQuest
                             Picture(paper.Icon, slot.center.x, slot.center.y, 55);
                         Outline(slot);
                     }
-                    if (Hit(bag)) lesson = Lesson.Directions;
                     break;
                 case Lesson.Directions: DrawDirections(); break;
                 case Lesson.Collect: DrawPaperRoute(); break;
+                case Lesson.Basics:
+                case Lesson.Stoneworks:
                 case Lesson.Crate:
                 case Lesson.Tide: DrawPreview(); break;
             }
@@ -158,20 +184,97 @@ namespace EcoQuest
             Panel(new Rect(357, 280, 814, 520), Cream);
             Rect stage = new Rect(381, 304, 766, 360);
             Panel(stage, Sky);
-            bool crate = lesson == Lesson.Crate;
-            float length = crate ? 7f : 10f;
-            float t = Mathf.Repeat(Clock, length);
-            if (crate) CratePreview(t);
-            else TidePreview(t);
+            // Read clicks before animated arrows change the GUI transform.
             Rect ok = new Rect(676, 699, 176, 78);
+            bool confirmed = Hit(ok);
+            switch (lesson)
+            {
+                case Lesson.Basics: BasicsPreview(Mathf.Repeat(Clock, 11f)); break;
+                case Lesson.Crate: CratePreview(Mathf.Repeat(Clock, 7f)); break;
+                case Lesson.Tide: TidePreview(Mathf.Repeat(Clock, 10f)); break;
+                case Lesson.Stoneworks: StonePreview(Mathf.Repeat(Clock, 9f)); break;
+            }
             Panel(ok, Green);
             Stroke(738, 736, 757, 753, 9);
             Stroke(757, 753, 793, 718, 9);
-            if (Hit(ok))
+            if (confirmed) ClosePreview();
+        }
+
+        // The replay draws its own examples. It never changes the live inventory or input targets.
+        private void BasicsPreview(float t)
+        {
+            if (t < 2.5f)
             {
-                lesson = Lesson.None;
-                ToggleOverlay(false, false);
+                GUI.DrawTexture(new Rect(455, 376, 100, 100), pauseIcon);
+                GUI.DrawTexture(new Rect(607, 376, 100, 100), recycleIcon);
+                GUI.DrawTexture(new Rect(761, 382, 311, 85), progressFrame.sprite.texture, ScaleMode.ScaleToFit);
+                GUI.DrawTexture(new Rect(558, 503, 412, 114), backpackFrame.sprite.texture, ScaleMode.ScaleToFit);
+                if (t < 1.2f) Outline(new Rect(t < .6f ? 455 : 607, 376, 100, 100));
+                else if (t < 1.8f) Outline(new Rect(761, 382, 311, 85));
+                else Outline(new Rect(558, 503, 412, 114));
+                return;
             }
+            if (t < 6.5f)
+            {
+                float phase = (t - 2.5f) * Mathf.PI;
+                float offset = Mathf.Sin(phase);
+                bool left = Mathf.Cos(phase) < 0;
+                Picture((int)(t * 8) % 2 == 0 ? walking : standing, 585 + 85 * offset, 441, 148, left);
+                for (int i = 0; i < 5; i++) Picture(rung, 932, 365 + 38 * i, 82);
+                Picture(climbing, 932, 441 + 66 * offset, 127);
+                ArrowKey(540, 595, 180, left);
+                ArrowKey(630, 595, 0, !left);
+                ArrowKey(887, 595, -90, left);
+                ArrowKey(977, 595, 90, !left);
+                return;
+            }
+
+            float walk = Mathf.Clamp01((t - 7.9f) / 1.7f);
+            float x = Mathf.Lerp(516, 895, walk);
+            Fill(new Rect(387, 588, 754, 70), Green);
+            GUI.DrawTexture(new Rect(956, 444, 125, 144), binIcons[0], ScaleMode.ScaleToFit);
+            Picture(walk > 0 && walk < 1 && (int)(t * 9) % 2 == 0 ? walking : standing, x, 509, 158);
+            GUI.DrawTexture(new Rect(635, 323, 258, 72), backpackFrame.sprite.texture, ScaleMode.ScaleToFit);
+            if (t < 7.6f)
+            {
+                Picture(paper.Icon, 612, 548, 63);
+                InteractionKey(534, 388, t > 7.12f);
+            }
+            else if (t < 10f)
+            {
+                float pick = Mathf.Clamp01((t - 7.6f) / .35f);
+                Picture(paper.Icon, Mathf.Lerp(612, 676, pick), Mathf.Lerp(548, 360, pick), 38);
+                if (walk > .7f) Outline(new Rect(651, 336, 49, 46));
+                if (walk >= 1f) InteractionKey(982, 388, t > 9.7f);
+            }
+            else
+            {
+                float toss = Mathf.Clamp01((t - 10f) / .65f);
+                if (toss < 1f) Picture(paper.Icon, Mathf.Lerp(676, 1018, toss),
+                    Mathf.Lerp(360, 460, toss) - 49 * Mathf.Sin(toss * Mathf.PI), 39);
+                else Outline(new Rect(956, 444, 125, 144));
+            }
+        }
+
+        private void StonePreview(float t)
+        {
+            // The lower lever shifts the ledge right and raises the wall at the same time.
+            if (t >= 5.5f) { CratePreview(t - 5.5f); return; }
+            float shift = Mathf.SmoothStep(0, 1, (t - .9f) / 1.4f);
+            Fill(new Rect(387, 612, 754, 46), Green);
+            for (int i = 0; i < 4; i++) Picture(wallArt, 933, 446 + i * 47 - shift * 99, 48);
+            for (int i = 0; i < 5; i++) Picture(wallArt, 413 + i * 47 + shift * 182, 437, 48);
+            Picture(t >= .9f ? leverOn : leverOff, 688, 572, 81);
+            if (t < 1.5f) InteractionKey(685, 480, t > .55f);
+            float move = Mathf.Clamp01((t - 1.6f) / 1.1f);
+            float arc = Mathf.Clamp01((t - 2.8f) / 1.35f);
+            float x = 599 - move * 114 + 196 * arc * arc;
+            float feet = 612 - 199 * arc - 4 * 84 * arc * (1 - arc);
+            Sprite pose = move > 0 && move < 1 ? walking : standing;
+            if (arc > 0 && arc < 1) pose = arc < .8f ? jumping : falling;
+            Picture(pose, x, feet - 46, 92, move > 0 && move < 1);
+            if (t >= 1.6f && t < 2.8f) ArrowKey(451, 487, 180, true);
+            if (t >= 2.8f && t < 4.15f) ArrowKey(757, 361, 0, true);
         }
 
         private void CratePreview(float t)
@@ -184,6 +287,7 @@ namespace EcoQuest
             float box = 764 + sign * (push - .5f) * 177;
             float x = box - sign * Mathf.Lerp(224, 111, approach);
             Fill(new Rect(387, 588, 754, 70), Green);
+            if (coveredItem != null && push > .52f) Picture(coveredItem, 674, 559, 57);
             Picture(boxArt, box, 525, 128);
             Sprite pose = phase >= 1.25f ? pushing : approach < 1 ? walking : standing;
             Picture(pose, x, 498 - (1 - approach) * Mathf.Abs(Mathf.Sin(t * 12)) * 10, 181, left);
@@ -324,32 +428,6 @@ namespace EcoQuest
             RotateAt(x, y, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
             Fill(new Rect(x - thickness / 2, y - thickness / 2, delta.magnitude + thickness, thickness), Ink);
             GUI.matrix = original;
-        }
-
-        private void PauseSymbol(Vector2 center, float alpha = 1f)
-        {
-            Color c = new Color(Ink.r, Ink.g, Ink.b, alpha);
-            Fill(new Rect(center.x - 12, center.y - 13, 8, 26), c);
-            Fill(new Rect(center.x + 4, center.y - 13, 8, 26), c);
-        }
-
-        private void PlaySymbol(Vector2 center, float alpha = 1f)
-        {
-            Color c = new Color(Ink.r, Ink.g, Ink.b, alpha);
-            for (int i = 0; i < 12; i++)
-                Fill(new Rect(center.x - 13 + i * 2.5f, center.y - 16 + i * 1.3f, 3, 32 - i * 2.6f), c);
-        }
-        private void ReplaySymbol(Vector2 center)
-        {
-            Vector2 Point(float a) => center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 22;
-            for (int i = 0; i < 24; i++)
-            {
-                Vector2 a = Point(-2.4f + i * .22f);
-                Vector2 b = Point(-2.4f + (i + 1) * .22f);
-                Stroke(a.x, a.y, b.x, b.y);
-            }
-            Stroke(center.x - 17, center.y - 15, center.x - 17, center.y - 30);
-            Stroke(center.x - 17, center.y - 15, center.x - 2, center.y - 15);
         }
     }
 }

@@ -21,7 +21,7 @@ namespace EcoQuest
         public Text welcomeText;             // "Welcome, name!" / "Welcome back, name!"
         public Button startButton;           // goes into the game
         public Button switchButton;          // "Switch account": log out, back to Register / Log in
-        public string nextScene = "";       // the scene Start will open (not used yet)
+        public string nextScene = "Home";
 
         AudioSource audioSource;
 
@@ -119,9 +119,7 @@ namespace EcoQuest
         void OnStart()
         {
             PlayClick();
-            // Not connected yet: more screens will go between Login and Level 1.
-            // Later: if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
-            if (!string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(nextScene);
+            LoadingScreen.Load(nextScene);
         }
 
         void OnSwitch()

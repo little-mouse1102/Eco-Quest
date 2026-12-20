@@ -22,6 +22,9 @@ namespace EcoQuest
             {
                 if (s.name == "Loading") return;          // every page except the loading page
                 if (FindObjectOfType<SettingsPanel>() != null) return;
+                if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+                    new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
+                        typeof(UnityEngine.EventSystems.StandaloneInputModule));
                 new GameObject("SettingsOverlay").AddComponent<SettingsPanel>();
             };
         }
@@ -97,7 +100,8 @@ namespace EcoQuest
             BuildPanel();
         }
 
-        void Update()
+        // Let gameplay read Escape while the settings overlay is still active.
+        void LateUpdate()
         {
             if (dim != null && dim.activeSelf && Input.GetKeyDown(KeyCode.Escape))
             {
@@ -105,8 +109,23 @@ namespace EcoQuest
             }
         }
 
-        void Open() { dim.SetActive(true); confirm.SetActive(false); }
-        void Close() { dim.SetActive(false); PlayerPrefs.Save(); }
+        void Open()
+        {
+            if (LoadingScreen.Busy) return;
+            var level = FindObjectOfType<Level1Game>();
+            if (level != null && level.IsComplete) return;
+            if (level != null) level.SetSettingsOpen(true);
+            dim.SetActive(true);
+            confirm.SetActive(false);
+        }
+
+        void Close()
+        {
+            dim.SetActive(false);
+            PlayerPrefs.Save();
+            var level = FindObjectOfType<Level1Game>();
+            if (level != null) level.SetSettingsOpen(false);
+        }
 
         // same panel, title style and close button as the "?" About panel
         void BuildPanel()
@@ -133,12 +152,11 @@ namespace EcoQuest
             Row(ct, volume, "Volume", 150f, GameSettings.Volume, v => GameSettings.Volume = v);
             Row(ct, music, "Music", -5f, GameSettings.Music, v => GameSettings.Music = v);
 
-            // Log out / Quit open the blue confirm box; the log-out / quit itself stays disconnected for now.
 #if UNITY_WEBGL
-            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(0f, -215f), 290f, () => Ask("Log out?", null));
+            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(0f, -215f), 290f, () => Ask("Log out?", LogOut));
 #else
-            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(-150f, -215f), 270f, () => Ask("Log out?", null));
-            MakeButton(ct, blue, "Quit", Navy, new Vector2(150f, -215f), 270f, () => Ask("Quit the game?", null));
+            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(-150f, -215f), 270f, () => Ask("Log out?", LogOut));
+            MakeButton(ct, blue, "Quit", Navy, new Vector2(150f, -215f), 270f, () => Ask("Quit the game?", Quit));
 #endif
             BuildConfirm(dim.transform);
             dim.SetActive(false);
@@ -154,7 +172,6 @@ namespace EcoQuest
             card.raycastTarget = true; card.preserveAspect = true;
             card.rectTransform.sizeDelta = new Vector2(560f, 560f * panelBlue.rect.height / panelBlue.rect.width);
             confirmText = HeadingBlue(card.transform, "", new Vector2(0f, 55f), 50);
-            // Yes only closes the box for now (log-out and quit are disconnected); No just closes it too.
             MakeButton(card.transform, green, "Yes", LabelGreen, new Vector2(-125f, -75f), 210f, () => { bool go = confirmYes != null; confirm.SetActive(false); if (go) confirmYes(); });
             MakeButton(card.transform, blue, "No", LabelBlue, new Vector2(125f, -75f), 210f, () => confirm.SetActive(false));
             confirm.SetActive(false);
@@ -170,7 +187,7 @@ namespace EcoQuest
             PlayerPrefs.Save();
             AccountManager.LogOut();
             Time.timeScale = 1f;
-            SceneManager.LoadScene(LoginScene);
+            LoadingScreen.Go(LoginScene);
         }
 
         void Quit()

@@ -46,7 +46,7 @@ namespace EcoQuest
 
         void OpenMap()
         {
-            if (Application.CanStreamedLevelBeLoaded(mapScene)) SceneManager.LoadScene(mapScene);
+            if (Application.CanStreamedLevelBeLoaded(mapScene)) LoadingScreen.Go(mapScene);
             else Debug.Log("The Map scene is not made yet.");
         }
     }

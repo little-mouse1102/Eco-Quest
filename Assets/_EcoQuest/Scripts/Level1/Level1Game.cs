@@ -48,6 +48,10 @@ namespace EcoQuest
         private GUIStyle label;
         private GUIStyle centered;
         private Rect viewport;
+        [Header("Level navigation")]
+        [SerializeField] private Texture2D pauseIcon, resumeIcon, recycleIcon, tutorialIcon;
+        [SerializeField] private Texture2D pausePanel, blankPanel, continueButton, restartButton, homeButton;
+        private bool settingsOpen;
         private bool paused;
         private bool guideOpen;
         private bool complete;
@@ -59,6 +63,14 @@ namespace EcoQuest
 
         private void Awake()
         {
+            // Clear the letterbox outside the gameplay camera after leaving a full-screen menu.
+            var background = new GameObject("Level backdrop", typeof(Camera));
+            background.transform.SetParent(transform, false);
+            var clear = background.GetComponent<Camera>();
+            clear.depth = levelCamera.depth - 1;
+            clear.clearFlags = CameraClearFlags.SolidColor;
+            clear.backgroundColor = levelCamera.backgroundColor;
+            clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             inventory = Player.GetComponent<Inventory>();
@@ -82,7 +94,12 @@ namespace EcoQuest
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
-            if (IsPreview) return;
+            if (settingsOpen || LoadingScreen.Busy) return;
+            if (IsPreview)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) ClosePreview();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (guideOpen) ToggleOverlay(false, false);
@@ -142,20 +159,32 @@ namespace EcoQuest
 
         public bool TryFinish()
         {
-            if (!ExitUnlocked)
+            if (!ExitUnlocked || complete || LoadingScreen.Busy)
             {
                 return false;
             }
             complete = true;
-            // remember the level as cleared so the matching avatar set unlocks in the profile page
             string sceneName = gameObject.scene.name;
             if (sceneName.StartsWith("Level") && sceneName.Length > 5 && char.IsDigit(sceneName[5]))
-                Achievements.LevelCleared(sceneName[5] - '0');   // also unlocks the avatars
+            {
+                int level = sceneName[5] - '0';
+                Achievements.LevelCleared(level);
+                VictoryState.Level = level;
+                VictoryState.NextScene = nextScene;
+                StartCoroutine(LeaveLevel(level));
+            }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
             ToggleOverlay(false, false);
             return true;
+        }
+
+        private IEnumerator LeaveLevel(int level)
+        {
+            // Let the gate celebration and sound play before changing scenes.
+            yield return new WaitForSecondsRealtime(1.1f);
+            LoadingScreen.Go(level == PlayerProfile.MaxLevel ? "Ending" : "Victory");
         }
 
         private IEnumerator ThrowSticker(Sprite icon, Vector2 destination)
@@ -217,7 +246,7 @@ namespace EcoQuest
 
         private void UpdateControls()
         {
-            bool active = !LessonPaused && !paused && !guideOpen && !complete && !waitingForTide;
+            bool active = !settingsOpen && !LessonPaused && !paused && !guideOpen && !complete && !waitingForTide;
             Player.enabled = active;
             interactor.enabled = active;
         }
@@ -228,16 +257,21 @@ namespace EcoQuest
             if (guideOpen && !guide && lesson == Lesson.Board) lesson = Lesson.Progress;
             paused = pause;
             guideOpen = guide;
-            bool frozen = LessonPaused || paused || guideOpen || complete;
+            bool frozen = settingsOpen || LessonPaused || paused || guideOpen || complete;
             UpdateControls();
             Time.timeScale = frozen ? 0f : 1f;
+        }
+
+        public void SetSettingsOpen(bool open)
+        {
+            settingsOpen = open;
+            ToggleOverlay(paused, guideOpen);
         }
 
         private void Restart()
         {
             restartingScene = gameObject.scene.name;
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(gameObject.scene.name);
+            LoadingScreen.Go(gameObject.scene.name);
         }
 
         private void FitCamera()
@@ -250,6 +284,7 @@ namespace EcoQuest
 
         private void OnGUI()
         {
+            if (settingsOpen) return;
             if (viewport.width <= 0f) FitCamera();
             Matrix4x4 oldMatrix = GUI.matrix;
             float scale = viewport.width / Width;
@@ -259,7 +294,7 @@ namespace EcoQuest
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
             DrawHUD();
 	        DrawUnlockCard();
-            if (paused || guideOpen || complete) DrawOverlay();
+            if (paused || guideOpen) DrawOverlay();
             else if (lesson != Lesson.None) DrawLesson();
             GUI.matrix = oldMatrix;
         }
@@ -316,14 +351,15 @@ namespace EcoQuest
         {
             DrawProgressFill(progressAlpha);
             Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha);
-            if (paused) PlaySymbol(PauseButton.center, pauseAlpha);
-            else PauseSymbol(PauseButton.center, pauseAlpha);
-            if (!guideOpen && !complete)
-            {
-                if
-                (!IsPreview && Hit(PauseButton)) ToggleOverlay(!paused, false);
-                if (!paused && (!LessonPaused || lesson == Lesson.Board) && Hit(BoardButton)) ToggleOverlay(false, true);
-            }
+            bool available = !guideOpen && !complete && !IsPreview;
+            if (ArtButton(PauseButton, paused ? resumeIcon : pauseIcon, available, hudAlpha))
+                ToggleOverlay(!paused, false);
+            if (ArtButton(BoardButton, recycleIcon, available && !paused &&
+                (!LessonPaused || lesson == Lesson.Board), hudAlpha))
+                ToggleOverlay(false, true);
+            if (lesson == Lesson.None && ArtButton(TutorialButton, tutorialIcon, available && !paused, hudAlpha))
+                OpenPreview();
+
             for (int i = 0; i < inventory.Capacity; i++)
             {
                 Rect slot = GetInventorySlot(i);
@@ -344,10 +380,10 @@ namespace EcoQuest
         private void DrawOverlay()
         {
             Fill(new Rect(0, 0, Width, Height), Shade);
-            Rect panel = guideOpen ? new Rect(404, 276, 720, 530) : new Rect(555, 442, 418, 196);
-            Panel(panel, Cream);
             if (guideOpen)
             {
+                Rect panel = new Rect(404, 276, 720, 530);
+                Panel(panel, Cream);
                 Text(new Rect(panel.x, panel.y + 23, panel.width, 62), "Sorting guide", 38, true);
                 string[] rules = {
                     "Paper   •   Newspaper, cardboard", "Plastic   •   Bottles, shopping bags",
@@ -367,29 +403,27 @@ namespace EcoQuest
             }
             else
             {
-                bool canContinue = !complete || !string.IsNullOrEmpty(nextScene);
-                Rect play = new Rect(609, 485, 138, 110);
-                Rect replay = new Rect(canContinue ? 781 : 695, 485, 138, 110);
-                if (canContinue)
-                {
-                    Panel(play, Green);
-                    PlaySymbol(play.center);
-                    if (complete) Fill(new Rect(play.center.x + 24, play.center.y - 20, 6, 40), Ink);
-                    if (lesson == Lesson.Pause) Outline(play);
-                    if (Hit(play))
-                    {
-                        if (!complete) ToggleOverlay(false, false);
-                        else
-                        {
-                            Time.timeScale = 1f;
-                            SceneManager.LoadScene(nextScene);
-                        }
-                    }
-                }
-                Panel(replay, new Color32(236, 205, 139, 255));
-                ReplaySymbol(replay.center);
-                if (Hit(replay)) Restart();
+                // All slices use the supplied 1200 x 1280 panel coordinates.
+                GUI.DrawTexture(new Rect(464, 220, 600, 640), blankPanel);
+                GUI.DrawTextureWithTexCoords(new Rect(464, 220, 600, 200), pausePanel,
+                    new Rect(0f, 880f / 1280f, 1f, 400f / 1280f));
+                Rect resume = new Rect(574, 420, 380, 122);
+                if (ArtButton(resume, continueButton)) ToggleOverlay(false, false);
+                if (ArtButton(new Rect(574, 542, 380, 122), restartButton)) Restart();
+                if (ArtButton(new Rect(574, 664, 380, 122), homeButton)) LoadingScreen.Go("Home");
+                if (lesson == Lesson.Pause) Outline(resume);
             }
+        }
+
+        private static bool ArtButton(Rect rect, Texture2D art, bool enabled = true, float alpha = 1f)
+        {
+            bool hover = enabled && rect.Contains(Event.current.mousePosition);
+            Rect draw = hover ? new Rect(rect.center - rect.size * .525f, rect.size * 1.05f) : rect;
+            Color old = GUI.color;
+            GUI.color = new Color(1, 1, 1, hover ? 1f : alpha);
+            GUI.DrawTexture(draw, art, ScaleMode.ScaleToFit);
+            GUI.color = old;
+            return enabled && Hit(rect);
         }
 
         private bool ActionButton(Rect rect, string value)
@@ -403,7 +437,7 @@ namespace EcoQuest
 
         private static bool Hit(Rect rect, Event input)
         {
-            if (input.type != EventType.MouseDown || input.button != 0 || !rect.Contains(input.mousePosition)) return false;
+            if (LoadingScreen.Busy || input.type != EventType.MouseDown || input.button != 0 || !rect.Contains(input.mousePosition)) return false;
             input.Use();
             return true;
         }

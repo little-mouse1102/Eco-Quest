@@ -267,7 +267,7 @@ namespace EcoQuest
             art.raycastTarget = true;
 
             var btn = root.AddComponent<Button>(); btn.targetGraphic = art;
-            btn.onClick.AddListener(() => SceneManager.LoadScene(homeScene));
+            btn.onClick.AddListener(() => LoadingScreen.Go(homeScene));
             var colors = btn.colors;
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
@@ -282,9 +282,7 @@ namespace EcoQuest
 
         void OnStop(int i)
         {
-            string scene = levelScenes[i];
-            if (Application.CanStreamedLevelBeLoaded("Loading")) LoadingScreen.Load(scene);
-            else SceneManager.LoadScene(scene);
+            if (i <= cleared) LoadingScreen.Go(levelScenes[i]);
         }
 
         // ---------- small helpers ----------

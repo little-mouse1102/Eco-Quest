@@ -50,6 +50,16 @@ namespace EcoQuest
             scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.matchWidthOrHeight = 1f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
+            var ending = UnityEngine.Object.FindObjectOfType<EndingDirector>();
+            if (ending != null && ending.homeButton != null)
+            {
+                var home = MakeImageButton(canvasGo.transform, "HomeButton", ending.homeButton,
+                    Color.white, new Vector2(26, -20), new Vector2(242, 78));
+                var rect = (RectTransform)home.transform;
+                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+                home.onClick.AddListener(() => LoadingScreen.Go("Home"));
+            }
+
             // the round "?" button, top-right (same place and size as on Login)
             Button help = MakeImageButton(canvasGo.transform, "HelpButton",
                 helpSprite != null ? helpSprite : (circle != null ? circle : panelSprite),

@@ -333,6 +333,7 @@ MonoBehaviour:
   titleDrop: 8
   showWorldSaved: 5
   fireworks: {fileID: 715888159}
+  homeButton: {fileID: 21300000, guid: b4af09361e6b85e41b1999594158d16e, type: 3}
   credits: {fileID: 683508884}
   creditsAfter: 2.2
   thanksTopPlace: {x: 0, y: 3.85, z: 0}

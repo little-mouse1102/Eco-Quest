@@ -16809,6 +16809,15 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 55bc7cb6207c515aa0b2b151c6447975, type: 3}
   hasWater: 0
   waterHeight: 0
+  pauseIcon: {fileID: 2800000, guid: 2b2a93ef93cd48145a9c108a6be1a9dd, type: 3}
+  resumeIcon: {fileID: 2800000, guid: 53faa61885cc00943b20084f9a334ff6, type: 3}
+  recycleIcon: {fileID: 2800000, guid: f92f71bc92092484a9f44cd3d81956f3, type: 3}
+  tutorialIcon: {fileID: 2800000, guid: 95d9a434b5be69b45bc9dfa9449563a6, type: 3}
+  pausePanel: {fileID: 2800000, guid: b3cf9330c9790f54bbffdbaadecaf125, type: 3}
+  blankPanel: {fileID: 2800000, guid: fc4c3604438347b4e9ba6701a7b440c8, type: 3}
+  continueButton: {fileID: 2800000, guid: 071d0c44e2cf5b04c88943b4e4107ea9, type: 3}
+  restartButton: {fileID: 2800000, guid: 2fa4f1e950b145440bdf9d92f8c9bb4c, type: 3}
+  homeButton: {fileID: 2800000, guid: b4af09361e6b85e41b1999594158d16e, type: 3}
   nextScene: Level4_Stoneworks
   splashSfx: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   lesson: 3
@@ -24372,7 +24381,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1896
 Transform:
   m_ObjectHideFlags: 0
@@ -24540,7 +24549,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1902
 Transform:
   m_ObjectHideFlags: 0
@@ -24624,7 +24633,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1905
 Transform:
   m_ObjectHideFlags: 0
@@ -24708,7 +24717,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1908
 Transform:
   m_ObjectHideFlags: 0
@@ -24792,7 +24801,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1911
 Transform:
   m_ObjectHideFlags: 0
@@ -24876,7 +24885,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1914
 Transform:
   m_ObjectHideFlags: 0
