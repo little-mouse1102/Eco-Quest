@@ -17,6 +17,7 @@ namespace EcoQuest
         private SpriteRenderer progressFrame;
         private SpriteRenderer playerRenderer;
         private Rect progressCountRect = new Rect(344f, 984f, 120f, 32f);
+        private GUIStyle progressCountStyle;
         private SpriteRenderer backpackFrame;
         public AudioClip sortSound;
         public AudioClip finishSound;
@@ -427,7 +428,7 @@ namespace EcoQuest
             float barWidth = b.size.x / viewWidth * Width;
             float barHeight = b.size.y / viewHeight * Height;
             float centerY = Height - marginY - barHeight * 0.5f;
-            progressCountRect = new Rect(marginX + barWidth - 4f, centerY - 16f, 120f, 32f);
+            progressCountRect = new Rect(marginX + barWidth - 30f, centerY - 16f, 120f, 32f);
         }
 
         private void DrawProgressFill(float alpha = 1f, float brightness = 1f)
@@ -519,6 +520,30 @@ namespace EcoQuest
             GUI.color = oldColor;
         }
 
+        private void DrawProgressCounter(float alpha)
+        {
+            if (progressCountStyle == null)
+            {
+                progressCountStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter
+                };
+            }
+            var st = progressCountStyle;
+            st.font = GUI.skin.font;
+            st.fontSize = 22;
+            st.wordWrap = false;
+            st.richText = false;
+            Color c = new Color(Ink.r, Ink.g, Ink.b, 1f);
+            st.normal.textColor = c; st.hover.textColor = c; st.active.textColor = c; st.focused.textColor = c;
+            st.onNormal.textColor = c; st.onHover.textColor = c; st.onActive.textColor = c; st.onFocused.textColor = c;
+            Color old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+            GUI.Label(progressCountRect, $"{SortedCount} / {config.totalTrashCount}", st);
+            GUI.color = old;
+        }
+
         // The three top-left buttons (pause / sorting guide / tutorial scroll).
         // brightness < 1 lets them sit dimmed in the background behind an open page; alwaysShowTutorial
         // keeps the tutorial icon visible (dimmed) while a tutorial page is open.
@@ -578,8 +603,9 @@ namespace EcoQuest
         {
             float dim = settingsOpen ? 0.55f : 1f;   // match the dimmed background behind the Settings page
             DrawProgressFill(progressAlpha, dim);
-            // progress counter sits next to the progress bar, on the same horizontal centre line
-            Text(progressCountRect, $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha * dim);
+            // progress counter sits next to the progress bar, on the same horizontal centre line;
+            // it uses its own style so hover / click can never tint the number
+            DrawProgressCounter(progressAlpha * dim);
             bool available = !settingsOpen && !guideOpen && !complete && !IsPreview;
             DrawToolbar(available, hudAlpha, dim, settingsOpen);
 
