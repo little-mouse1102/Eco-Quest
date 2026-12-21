@@ -70,6 +70,10 @@ namespace EcoQuest
         // top-left toolbar buttons use the same smooth ButtonJuice-style scale as the settings gear
         private float toolbarPauseScale = 1f, toolbarBoardScale = 1f, toolbarTutorialScale = 1f;
         private bool toolbarPauseDown, toolbarBoardDown, toolbarTutorialDown;
+        private Texture2D gearIcon;
+        private float gearButtonScale = 1f;
+        private bool gearButtonDown;
+        private SettingsPanel gearPanel;
         private bool settingsOpen;
         private bool paused;
         private bool guideOpen;
@@ -82,6 +86,7 @@ namespace EcoQuest
         public int SortedCount => sorted.Count;
         public bool ExitUnlocked => SortedCount == config.totalTrashCount;
         public bool IsComplete => complete;
+        public bool VictoryOpen => victoryOpen;
 
         private void Awake()
         {
@@ -94,6 +99,7 @@ namespace EcoQuest
             clear.backgroundColor = levelCamera.backgroundColor;
             clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
+            gearIcon = Resources.Load<Texture2D>("Settings/Gear");
             LayoutProgressCounter();
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
@@ -403,6 +409,7 @@ namespace EcoQuest
                 DrawUnlockCard();
                 if (paused || guideOpen) DrawOverlay();
                 else if (lesson != Lesson.None) DrawLesson();
+                DrawGearButton();
             }
             // The world SpriteRenderer draws the player; nearby HUD buttons already fade.
             GUI.matrix = oldMatrix;
@@ -625,6 +632,16 @@ namespace EcoQuest
             GUI.DrawTexture(draw, art, ScaleMode.ScaleToFit);
             GUI.color = old;
             return clicked;
+        }
+
+        private void DrawGearButton()
+        {
+            if (gearIcon == null) return;
+            Rect rect = new Rect(Width - 100f, 22f, 78f, 78f * gearIcon.height / gearIcon.width);
+            bool enabled = !complete && !LoadingScreen.Busy;
+            if (!ToolbarButton(rect, gearIcon, enabled, progressAlpha, 1f, ref gearButtonScale, ref gearButtonDown)) return;
+            if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
+            if (gearPanel != null) gearPanel.Open();
         }
 
         private void DrawHUD()
