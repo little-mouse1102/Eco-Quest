@@ -106,6 +106,7 @@ namespace EcoQuest
             var juice = gb.AddComponent<ButtonJuice>();
             juice.art = g.rectTransform;
             gearGroup = gb.AddComponent<CanvasGroup>();
+            if (FindObjectOfType<Level1Game>() != null) gb.SetActive(false);
 
             BuildPanel();
         }
@@ -129,22 +130,29 @@ namespace EcoQuest
         void UpdateGearPosition()
         {
             if (gearRect == null) return;
-            Vector2 p = new Vector2(gearBaseX, gearBaseY);
             Level1Game level = FindObjectOfType<Level1Game>();
-            if (level != null && level.levelCamera != null)
+            bool showCanvasGear = level == null || level.VictoryOpen;
+            if (gearRect.gameObject.activeSelf != showCanvasGear)
+                gearRect.gameObject.SetActive(showCanvasGear);
+            float r = 1f;
+            float rightBar = 0f;
+            float topBar = 0f;
+            float sf = gearCanvas != null ? gearCanvas.scaleFactor : 1f;
+            if (level != null && level.levelCamera != null && sf > 0f)
             {
                 Rect v = level.levelCamera.pixelRect;
-                float sf = gearCanvas != null ? gearCanvas.scaleFactor : 1f;
-                if (v.width > 0f && v.height > 0f && sf > 0f)
+                if (v.width > 0f && v.height > 0f)
                 {
-                    p.x -= (Screen.width - v.x - v.width) / sf;
-                    p.y -= (Screen.height - v.y - v.height) / sf;
+                    r = (v.width / 1528f) / sf;
+                    rightBar = (Screen.width - v.x - v.width) / sf;
+                    topBar = (Screen.height - v.y - v.height) / sf;
                 }
             }
-            gearRect.anchoredPosition = p;
+            gearRect.localScale = new Vector3(r, r, 1f);
+            gearRect.anchoredPosition = new Vector2(gearBaseX * r - rightBar, gearBaseY * r - topBar);
         }
 
-        void Open()
+        public void Open()
         {
             if (LoadingScreen.Busy) return;
             var level = FindObjectOfType<Level1Game>();
