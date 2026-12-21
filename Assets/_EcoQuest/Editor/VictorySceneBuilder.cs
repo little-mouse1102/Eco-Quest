@@ -63,6 +63,9 @@ namespace EcoQuest
             scaler.matchWidthOrHeight = 1f;
             canvasGo.AddComponent<GraphicRaycaster>();
             var vp = canvasGo.AddComponent<VictoryScene>();
+            vp.victoryChime = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Victory/VictoryChime.wav");
+            vp.trophyChime = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Victory/TrophyChime.wav");
+            vp.sparkle = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Victory/VictorySparkle.wav");
             vp.tayinAvatars = new Sprite[5];
             vp.ashiAvatars = new Sprite[5];
             for (int t = 1; t <= 4; t++)

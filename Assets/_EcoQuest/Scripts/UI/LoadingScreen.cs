@@ -16,6 +16,8 @@ namespace EcoQuest
         private static AsyncOperation pending;
         private GameObject presentation;
         private Coroutine tipsRoutine;
+        private AudioSource footstepAudio, meadowAudio;
+        private int lastTayinStep = -1;
         public static bool Busy => pending != null && !pending.isDone;
 
         // Enter the full loading page once after login. For later slow transitions,
@@ -82,6 +84,9 @@ namespace EcoQuest
         public float minTime = 2.5f;            // the bar takes at least this long, so the animation can be seen
         public float demoTime = 3f;           // demo mode: one full load
 
+        [Header("Audio")]
+        public AudioClip grassStep, alternateGrassStep, meadow;
+
         [Header("Left-to-right change")]
         public float edgeSoft = 0.5f;         // width of the soft edge (smaller = sharper line, less mixing of the two Earths)
         public float wipeWave = 0.35f;        // how wavy the edge is
@@ -106,6 +111,23 @@ namespace EcoQuest
             for (int i = 0; i < dotBase.Length; i++) if (dots[i] != null) dotBase[i] = dots[i].anchoredPosition;
             SetupWipe();
             Apply(0f);
+
+            if (grassStep != null)
+            {
+                footstepAudio = gameObject.AddComponent<AudioSource>();
+                footstepAudio.playOnAwake = false;
+                footstepAudio.spatialBlend = 0f;
+            }
+
+            if (meadow != null)
+            {
+                meadowAudio = gameObject.AddComponent<AudioSource>();
+                meadowAudio.clip = meadow;
+                meadowAudio.playOnAwake = false;
+                meadowAudio.spatialBlend = 0f;
+                meadowAudio.loop = true;
+                meadowAudio.volume = 0f;
+            }
         }
 
         void SetupWipe()
@@ -139,6 +161,7 @@ namespace EcoQuest
                 while (true)                   // demo: fill, wait, start again
                 {
                     shown = 0f;
+                    if (meadowAudio != null) meadowAudio.Play();
                     if (earth != null) earth.rotation = earthStart;   // same view every time the demo starts
                     while (shown < 1f)
                     {
@@ -177,7 +200,13 @@ namespace EcoQuest
                     root.SetActive(false);
                 Time.timeScale = 1f;
                 shown = 0f;
+                lastTayinStep = -1;
                 presentation.SetActive(true);
+                if (meadowAudio != null)
+                {
+                    meadowAudio.volume = 0f;
+                    meadowAudio.Play();
+                }
                 if (earth != null) earth.rotation = earthStart;
                 tipsRoutine = StartCoroutine(Tips());
                 while (shown < 1f)
@@ -198,17 +227,36 @@ namespace EcoQuest
         private void HidePage(Scene scene)
         {
             SceneManager.sceneUnloaded -= HidePage;
+            if (footstepAudio != null) footstepAudio.Stop();
+            if (meadowAudio != null) meadowAudio.Stop();
             presentation.SetActive(false);
         }
 
         void Update()
         {
             if (presentation != null && !presentation.activeSelf) return;
+            // Ease the ambience into the loading page and let it trail off as the bar fills.
+            if (meadowAudio != null)
+            {
+                float targetVolume = 0.23f * Mathf.Clamp01((1f - shown) / 0.13f);
+                meadowAudio.volume = Mathf.MoveTowards(meadowAudio.volume, targetVolume, 0.9f * Time.unscaledDeltaTime);
+            }
             if (earth != null) earth.Rotate(0f, 0f, spinSpeed * Time.deltaTime);
 
             float t = Time.time;
             if (tayin != null && tayinFrames != null && tayinFrames.Length > 0)
-                tayin.sprite = tayinFrames[(int)(t * tayinFps) % tayinFrames.Length];
+            {
+                int frame = (int)(t * tayinFps);
+                tayin.sprite = tayinFrames[frame % tayinFrames.Length];
+                // Each half of the walk cycle starts with a shoe landing.
+                int step = frame / Mathf.Max(1, tayinFrames.Length / 2);
+                if (grassStep != null && lastTayinStep >= 0 && step != lastTayinStep)
+                {
+                    AudioClip clip = step % 2 == 1 && alternateGrassStep != null ? alternateGrassStep : grassStep;
+                    footstepAudio.PlayOneShot(clip, 0.29f);
+                }
+                lastTayinStep = step;
+            }
             if (ashi != null && ashiFrames != null && ashiFrames.Length > 0)
             {
                 int f = (int)(t * ashiFps) % ashiFrames.Length;

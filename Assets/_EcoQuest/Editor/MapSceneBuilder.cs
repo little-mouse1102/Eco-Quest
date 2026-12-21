@@ -105,6 +105,7 @@ namespace EcoQuest
             uiRt.anchorMin = Vector2.zero; uiRt.anchorMax = Vector2.one;
             uiRt.offsetMin = Vector2.zero; uiRt.offsetMax = Vector2.zero;
             var map = uiGo.AddComponent<MapMenu>();
+            map.scrollSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Map/MapScrollOpen.wav");
             map.font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
             map.greySprite = S(ArtMap + "Map_Grey.png");
             map.rollLeftSprite = S(ArtMap + "Map_Roller_L.png");

@@ -31,6 +31,7 @@ namespace EcoQuest
         public Sprite windowSprite;                        // white rounded-rectangle 9-slice used to cut the map's rounded corners
         public string[] levelScenes = { "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks" };
         public string homeScene = "Home";
+        public AudioClip scrollSound;
 
         public static readonly string[] TrashNames = {
             "newspaper", "banana_peel", "paper_bag", "soda_can", "plastic_bag", "cardboard_box",
@@ -190,7 +191,6 @@ namespace EcoQuest
 
         IEnumerator Play()
         {
-            var scrollSound = Resources.Load<AudioClip>("MapScrollOpen");
             yield return null;
             if (scrollSound != null)
             {

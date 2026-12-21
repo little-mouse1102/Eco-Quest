@@ -26,14 +26,15 @@ public class IntroCutscene : MonoBehaviour
     public float reactionDelay = 0.9f;      // seconds after the portal starts until she is surprised
     public float suckAfterSwirl = 0.4f;     // seconds after the swirl starts until she is pulled in
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip surpriseSound, portalPullSound;
+
     private SpriteRenderer sr;
     static Sprite softCircleSprite, squareSprite;
 
     IEnumerator Start()
     {
         sr = tayin.GetComponent<SpriteRenderer>();
-        var surpriseSound = Resources.Load<AudioClip>("LoginSurprise");
-        var portalPullSound = Resources.Load<AudioClip>("LoginPortalPull");
         AudioSource introAudio = null;
         if (surpriseSound != null || portalPullSound != null)
         {

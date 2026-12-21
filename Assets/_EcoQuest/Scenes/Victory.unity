@@ -1546,6 +1546,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 195f04e214014899ac6e238af9f3838c, type: 3}
   - {fileID: 21300000, guid: 92f2333df13e477e8cba457f21e3079e, type: 3}
   achievementCountPerLevel: 03000000030000000300000003000000
+  victoryChime: {fileID: 8300000, guid: 28677f16aea7400e8168264de69083ee, type: 3}
+  trophyChime: {fileID: 8300000, guid: 64cf1593da6b48308e40ec7c0b2fc6bc, type: 3}
+  sparkle: {fileID: 8300000, guid: 24d3ea3235de4d4699af2bfb22fcffa4, type: 3}
 --- !u!114 &1271978193
 MonoBehaviour:
   m_ObjectHideFlags: 0

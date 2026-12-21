@@ -128,6 +128,9 @@ namespace EcoQuest
             // the director
             var dirGo = new GameObject("LoadingDirector");
             var ls = dirGo.AddComponent<LoadingScreen>();
+            ls.grassStep = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingGrassStep.wav");
+            ls.alternateGrassStep = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingGrassStepAlt.wav");
+            ls.meadow = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingMeadow.wav");
             ls.earth = earthRoot.transform;
             ls.earthClean = clean;
             ls.earthDirty = dirty;

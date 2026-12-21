@@ -31,6 +31,7 @@ namespace EcoQuest
         public Sprite[] ashiAvatars = new Sprite[5];
         [Tooltip("How many achievement trophies each level shows: index 0 = Level 1 ... index 3 = Level 4. Values 1-3. The shown trophies are centred automatically.")]
         public int[] achievementCountPerLevel = { 3, 3, 3, 3 };
+        public AudioClip victoryChime, trophyChime, sparkle;
 
         static readonly string[] LevelNames = { "A Fresh Beginning", "The Forgotten Park", "The Plastic Tide", "The Heart of Nature" };
 
@@ -52,7 +53,6 @@ namespace EcoQuest
         float animTime;
         bool introStarted;
         AudioSource celebrationAudio;
-        AudioClip trophyChime;
 
         struct Piece
         {
@@ -151,8 +151,6 @@ namespace EcoQuest
             BuildConfetti();
             SetupIntro(earnedTrophies);
 
-            var victoryChime = Resources.Load<AudioClip>("Victory/VictoryChime");
-            trophyChime = Resources.Load<AudioClip>("Victory/TrophyChime");
             if (victoryChime != null || trophyChime != null)
             {
                 celebrationAudio = gameObject.AddComponent<AudioSource>();
@@ -161,7 +159,6 @@ namespace EcoQuest
                 if (victoryChime != null) celebrationAudio.PlayOneShot(victoryChime, 0.48f);
             }
 
-            var sparkle = Resources.Load<AudioClip>("Victory/VictorySparkle");
             if (sparkle != null)
             {
                 var sparkleAudio = gameObject.AddComponent<AudioSource>();
