@@ -31,7 +31,7 @@ namespace EcoQuest
             Bounds near = playerBody.bounds;
             Bounds raw = playerBody.bounds;
             near.Expand(fadeMargin * 2f);
-            Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, TutorialButton.xMax, PauseButton.yMax);
+            Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, HasTutorial ? TutorialButton.xMax : BoardButton.xMax, PauseButton.yMax);
             // fade all top HUD buttons once the girl reaches the upper part of the level,
             // as well as when she is directly close to the top-left toolbar
             bool topNear = ScreenBox(raw).yMin < TopHudBand;

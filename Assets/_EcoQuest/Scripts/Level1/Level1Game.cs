@@ -191,7 +191,13 @@ namespace EcoQuest
                 interactor.LessonTarget = null;
             }
             selected = null;
-            if (ExitUnlocked) gate.sprite = gateOpen;
+            if (ExitUnlocked)
+            {
+                gate.sprite = gateOpen;
+                // Only the first level has the interactive basics lesson. The clear badge
+                // is saved per account when the player actually uses the gate.
+                guidingToExit = preview == Lesson.Basics && !Achievements.Has(Achievements.Kind.Clear, 1);
+            }
             StartCoroutine(ThrowSticker(item.Icon, binMouth));
             if (sortSound != null) AudioSource.PlayClipAtPoint(sortSound, levelCamera.transform.position, .32f);
             return true;
@@ -403,6 +409,7 @@ namespace EcoQuest
                 DrawUnlockCard();
                 if (paused || guideOpen) DrawOverlay();
                 else if (lesson != Lesson.None) DrawLesson();
+                else if (guidingToExit && !complete) DrawExitGuide();
             }
             // The world SpriteRenderer draws the player; nearby HUD buttons already fade.
             GUI.matrix = oldMatrix;
@@ -584,7 +591,7 @@ namespace EcoQuest
                 (!LessonPaused || lesson == Lesson.Board), alpha, brightness,
                 ref toolbarBoardScale, ref toolbarBoardDown))
                 ToggleOverlay(false, true);
-            bool showTutorial = alwaysShowTutorial || lesson == Lesson.None;
+            bool showTutorial = HasTutorial && (alwaysShowTutorial || lesson == Lesson.None);
             if (showTutorial && ToolbarButton(TutorialButton, tutorialIcon,
                 available && !paused && lesson == Lesson.None, alpha, brightness,
                 ref toolbarTutorialScale, ref toolbarTutorialDown))

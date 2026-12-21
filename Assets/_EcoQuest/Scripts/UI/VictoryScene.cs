@@ -52,6 +52,7 @@ namespace EcoQuest
         readonly List<Anim> anims = new List<Anim>();
         float animTime;
         bool introStarted;
+        bool showTrophyGuide;
         AudioSource celebrationAudio;
 
         struct Piece
@@ -148,6 +149,12 @@ namespace EcoQuest
                 var r = (RectTransform)nextButton.transform; var p = r.anchoredPosition; p.x = 0f; r.anchoredPosition = p;
             }
 
+            showTrophyGuide = !PlayerProfile.Current.seenTrophyGuide;
+            if (showTrophyGuide)
+            {
+                nextButton.interactable = false;
+                homeButton.interactable = false;
+            }
             BuildConfetti();
             SetupIntro(earnedTrophies);
 
@@ -198,6 +205,7 @@ namespace EcoQuest
 
             if (!introStarted || anims.Count == 0) return;
             animTime += dt;
+            bool finished = true;
             for (int i = 0; i < anims.Count; i++)
             {
                 var a = anims[i];
@@ -208,6 +216,7 @@ namespace EcoQuest
                     if (trophyChime != null) celebrationAudio.PlayOneShot(trophyChime, 0.38f);
                 }
                 float k = Mathf.Clamp01((animTime - a.start) / a.dur);
+                if (k < 1f) finished = false;
                 if (a.fade && a.cg != null) a.cg.alpha = EaseOutCubic(k);
                 if (a.scale && a.rt != null)
                     a.rt.localScale = a.baseScale * Mathf.Lerp(a.fromScale, 1f, EaseOutBack(k));
@@ -219,6 +228,79 @@ namespace EcoQuest
                     if (a.rt != null) { a.rt.localScale = a.baseScale; a.rt.anchoredPosition = a.basePos; }
                     a.done = true;
                 }
+            }
+            if (finished)
+            {
+                introStarted = false;
+                if (showTrophyGuide) ShowTrophyGuide();
+            }
+        }
+
+        // Use the Victory artwork and all three rules, including unearned trophies.
+        void ShowTrophyGuide()
+        {
+            var panel = FindDeep(transform, "Panel").GetComponent<Image>();
+            var guide = GuideImage(transform, "TrophyGuide", panel.sprite, Vector2.zero, panel.rectTransform.sizeDelta);
+            panel.gameObject.SetActive(false);
+            GuideLabel(guide.transform, "How to earn trophies", 49, 0, 348, 830, 82, true);
+            string[] rules = {
+                "Clear all the trash in the level.",
+                "Sort every item without ever trying the wrong bin.",
+                "Finish the level without respawning."
+            };
+            for (int i = 0; i < rules.Length; i++)
+            {
+                float y = 183f - i * 196f;
+                GuideImage(guide.transform, "Trophy" + i, achievementIcons[i].sprite,
+                    new Vector2(-335, y), new Vector2(120, 138)).preserveAspect = true;
+                GuideLabel(guide.transform, achievementNames[i].text, 39, 85, y + 41, 646, 55, false, true);
+                GuideLabel(guide.transform, rules[i], 33, 85, y - 28, 646, 90, false);
+            }
+
+            var ok = GuideImage(guide.transform, "GotIt", nextButton.image.sprite,
+                new Vector2(0, -371), nextButton.image.rectTransform.sizeDelta);
+            GuideLabel(ok.transform, "Got it", 40, 0, 4, 200, 70, true);
+            var button = ok.gameObject.AddComponent<Button>();
+            button.targetGraphic = ok;
+            button.onClick.AddListener(() =>
+            {
+                var profile = PlayerProfile.Current;
+                profile.seenTrophyGuide = true;
+                profile.Save();
+                Destroy(guide.gameObject);
+                panel.gameObject.SetActive(true);
+                nextButton.interactable = true;
+                homeButton.interactable = true;
+            });
+        }
+
+        static Image GuideImage(Transform parent, string name, Sprite art, Vector2 position, Vector2 size)
+        {
+            var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.sprite = art;
+            image.rectTransform.anchoredPosition = position;
+            image.rectTransform.sizeDelta = size;
+            return image;
+        }
+
+        void GuideLabel(Transform parent, string text, int size, float x, float y, float w, float h, bool centered, bool heading = false)
+        {
+            var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(parent, false);
+            label.rectTransform.anchoredPosition = new Vector2(x, y);
+            label.rectTransform.sizeDelta = new Vector2(w, h);
+            label.font = achievementTitle.font;
+            label.fontSize = size;
+            label.text = text;
+            label.raycastTarget = false;
+            label.alignment = centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            label.color = centered ? Color.white : heading ? new Color32(47, 102, 39, 255) : new Color32(43, 60, 37, 255);
+            if (centered)
+            {
+                var outline = label.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color32(72, 128, 40, 255);
+                outline.effectDistance = new Vector2(3f, -3f);
             }
         }
 
