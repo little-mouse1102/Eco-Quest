@@ -32,6 +32,16 @@ public class IntroCutscene : MonoBehaviour
     IEnumerator Start()
     {
         sr = tayin.GetComponent<SpriteRenderer>();
+        var surpriseSound = Resources.Load<AudioClip>("LoginSurprise");
+        var portalPullSound = Resources.Load<AudioClip>("LoginPortalPull");
+        AudioSource introAudio = null;
+        if (surpriseSound != null || portalPullSound != null)
+        {
+            introAudio = gameObject.AddComponent<AudioSource>();
+            introAudio.playOnAwake = false;
+            introAudio.spatialBlend = 0f;
+        }
+
         bool usePictures = walkFrames != null && walkFrames.Length > 0 && standSprite != null;
         if (usePictures && tayinAnimator != null) tayinAnimator.enabled = false;
 
@@ -79,6 +89,7 @@ public class IntroCutscene : MonoBehaviour
         if (surprisedSprite != null)
         {
             SetSprite(surprisedSprite);
+            if (surpriseSound != null) introAudio.PlayOneShot(surpriseSound, 0.40f);
             Vector3 p = tayin.position;
             for (float t = 0f; t < 1f; t += Time.deltaTime / 0.25f)
             {
@@ -96,6 +107,7 @@ public class IntroCutscene : MonoBehaviour
         yield return new WaitForSeconds(0.1f);
 
         // 4. Sucked in: fly to the heart, spin, shrink and fade out
+        if (portalPullSound != null) introAudio.PlayOneShot(portalPullSound, 0.46f);
         Vector3 from = tayin.position;
         Vector3 startScale = tayin.localScale;
         for (float t = 0f; t < 1f; t += Time.deltaTime / suckTime)
