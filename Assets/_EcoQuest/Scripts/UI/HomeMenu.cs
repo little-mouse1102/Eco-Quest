@@ -64,7 +64,7 @@ namespace EcoQuest
                 var pl = PlayerProfile.Current;
                 pl.seenHomeTutorial = true;
                 pl.Save();
-                OpenMap();
+                // finish on the normal Home page; the player enters Map by clicking the Map button themselves
             });
         }
 
