@@ -94,7 +94,7 @@ namespace EcoQuest
             clear.backgroundColor = levelCamera.backgroundColor;
             clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
-            PlaceProgressBarTopCenter();
+            LayoutProgressCounter();
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             PlaceBackpackBottomCenter();
@@ -404,36 +404,16 @@ namespace EcoQuest
                 if (paused || guideOpen) DrawOverlay();
                 else if (lesson != Lesson.None) DrawLesson();
             }
-            // In normal gameplay, when the girl is up near the top HUD, draw her again above the
-            // IMGUI HUD so she passes IN FRONT of the three buttons and the settings gear.
-            if (!settingsOpen && !paused && !guideOpen && !complete && lesson == Lesson.None &&
-                !IsPreview && !waitingForTide)
-                DrawPlayerAboveHud();
+            // The world SpriteRenderer draws the player; nearby HUD buttons already fade.
             GUI.matrix = oldMatrix;
         }
 
-        // Put the leaf progress bar at the top centre of every level, on the same horizontal
-        // centre line as the settings gear (logical y = 22 + 78/2 = 61).
-        private void PlaceProgressBarTopCenter()
+        // Keep the scene-authored bar position and place its counter beside it.
+        private void LayoutProgressCounter()
         {
             if (progressFrame == null || levelCamera == null) return;
-            float viewHeight = 2f * levelCamera.orthographicSize;
-            float viewWidth = viewHeight * Width / Height;
-            Vector3 c = levelCamera.transform.position;
-            Bounds b = progressFrame.bounds;
-            float barWidth = b.size.x / viewWidth * Width;
-            float barHeight = b.size.y / viewHeight * Height;
-            const float centerY = 61f; // matches the settings gear / top HUD row
-            // use true screen centre and move by the bounds centre (works even if pivot / viewport offset)
-            Rect pr = levelCamera.pixelRect;
-            float vx = pr.width > 0f ? Mathf.Clamp01((Screen.width * 0.5f - pr.x) / pr.width) : 0.5f;
-            float worldX = levelCamera.ViewportToWorldPoint(new Vector3(vx, 0.5f, -levelCamera.transform.position.z)).x;
-            float worldY = c.y + viewHeight * 0.5f - centerY / Height * viewHeight;
-            Vector3 delta = new Vector3(worldX - b.center.x, worldY - b.center.y, 0f);
-            progressFrame.transform.position += delta;
-
-            // "0 / 4" sits just to the right of the bar, vertically centred with it
-            progressCountRect = new Rect((Width - barWidth) * 0.5f + barWidth - 30f, centerY - 16f, 120f, 32f);
+            Rect bar = ScreenBox(progressFrame.bounds);
+            progressCountRect = new Rect(bar.xMax - 30f, bar.center.y - 16f, 120f, 32f);
         }
 
         // Put the backpack tray (the four item cells) at the bottom centre of every level.
@@ -650,6 +630,7 @@ namespace EcoQuest
         private void DrawHUD()
         {
             float dim = settingsOpen ? 0.55f : 1f;   // match the dimmed background behind the Settings page
+            LayoutProgressCounter();
             DrawProgressFill(progressAlpha, dim);
             // progress counter sits next to the progress bar, on the same horizontal centre line;
             // it uses its own style so hover / click can never tint the number
