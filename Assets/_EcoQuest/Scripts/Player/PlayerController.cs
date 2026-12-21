@@ -267,6 +267,7 @@ namespace EcoQuest
 
         private void FixedUpdate()
         {
+            float horizontalEdgeSlide = 0f;
             if (!isOnLadder && ignoredLadderTop != null)
             {
                 Bounds landing = ignoredLadderTop.bounds;
@@ -362,11 +363,12 @@ namespace EcoQuest
                             if (fixedPlatform && beyondEdge && !isOnLadder &&
                                 floor != cratePlatform && floor != ignoredLadderTop)
                             {
-                                if (playerBounds.min.y >= deck.max.y - .045f &&
-                                    !Physics2D.GetIgnoreCollision(bodyCollider, floor))
+                                if (Mathf.Abs(horizontalInput) < .01f &&
+                                    playerBounds.min.y >= deck.max.y - .045f)
                                 {
-                                    Physics2D.IgnoreCollision(bodyCollider, floor, true);
-                                    edgesBeingCleared.Add(floor);
+                                    // Slide off the lip with collision still enabled.
+                                    // Inward input remains under player control.
+                                    horizontalEdgeSlide = playerBounds.center.x < deck.min.x ? -moveSpeed : moveSpeed;
                                 }
                                 continue;
                             }
@@ -388,6 +390,8 @@ namespace EcoQuest
 
             float targetVerticalSpeed = isOnLadder ? verticalInput * climbSpeed : rb.velocity.y;
             float targetHorizontalSpeed = horizontalInput * moveSpeed;
+            if (Mathf.Abs(horizontalInput) < .01f && !isOnLadder && crate == null)
+                targetHorizontalSpeed = horizontalEdgeSlide;
             if (isOnLadder && levelLadderTop != null && nearbyLadder != null)
             {
                 float feet = bodyCollider.bounds.min.y;
