@@ -9077,6 +9077,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d33d6728a1afb934eb7efc5ed196af8b, type: 3}
   newspaper: {fileID: 1368}
   paperBin: {fileID: 1352}
+  paperBinArt: {fileID: 1348}
   climbing: {fileID: 21300000, guid: 50000000000000000000000000000004, type: 3}
   jumping: {fileID: 21300000, guid: 50000000000000000000000000000003, type: 3}
   rung: {fileID: 21300000, guid: 3f0b7a7cea4155d18f8b5332a5ae4e91, type: 3}

@@ -191,7 +191,7 @@ namespace EcoQuest
             sorted.Add(item);
             if (lesson == Lesson.Collect && item == paper)
             {
-                PlayerPrefs.SetInt(TutorialKey, 1);
+                PlayerPrefs.SetInt(TutorialKey, NewspaperSorted);
                 PlayerPrefs.Save();
                 lesson = Lesson.None;
                 interactor.LessonTarget = null;

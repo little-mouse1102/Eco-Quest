@@ -10,6 +10,7 @@ namespace EcoQuest
         [SerializeField] private Lesson lesson;
         [SerializeField] private TrashItem newspaper;
         [SerializeField] private Level1Station paperBin;
+        [SerializeField] private SpriteRenderer paperBinArt;
         [SerializeField] private Sprite climbing, jumping, rung;
         [SerializeField] private Sprite falling, dogJumping, dogFalling;
         [SerializeField] private Sprite walking, pushing, boxArt;
@@ -29,9 +30,9 @@ namespace EcoQuest
                                   lesson == Lesson.Tide;
         private bool HasTutorial => preview != Lesson.None;
         private bool guidingToExit;
-        private Vector2 lastExitFooting;
         private static string TutorialUser => string.IsNullOrEmpty(AccountManager.CurrentUser)
             ? "guest" : "player." + AccountManager.CurrentUser;
+        private const int NewspaperSorted = 2;
         private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." + TutorialUser;
         private string PreviewKey => "EcoQuest.Tutorial." + gameObject.scene.name + "." + TutorialUser;
         private bool LessonPaused => lesson != Lesson.None && lesson != Lesson.Collect;
@@ -57,9 +58,15 @@ namespace EcoQuest
             var playerAnim = Player.GetComponent<PlayerAnimator>();
             if (playerAnim != null && playerAnim.PushingPose != null) pushing = playerAnim.PushingPose;
             if (newspaper != null) paper = newspaper.Data;
-            if (lesson == Lesson.Pause ? PlayerPrefs.GetInt(TutorialKey) == 1 :
-                restarting || PlayerPrefs.GetInt(PreviewKey) == 1)
-                lesson = Lesson.None;
+            if (lesson == Lesson.Pause)
+            {
+                // Older versions saved 1 after just the four directions. A level clear
+                // confirms that an older player also sorted the newspaper.
+                int saved = PlayerPrefs.GetInt(TutorialKey);
+                if (saved == NewspaperSorted || (saved == 1 && Achievements.Has(Achievements.Kind.Clear, 1)))
+                    lesson = Lesson.None;
+            }
+            else if (restarting || PlayerPrefs.GetInt(PreviewKey) == 1) lesson = Lesson.None;
             started = Time.unscaledTime;
             if (lesson != Lesson.None) ToggleOverlay(false, false);
         }
@@ -103,12 +110,9 @@ namespace EcoQuest
             if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) directions |= 8;
             if (directions == 15)
             {
-                // the keyboard / game-console lesson is finished: go straight back to normal gameplay,
-                // with no dim / bright tutorial areas any more
-                lesson = Lesson.None;
-                interactor.LessonTarget = null;
-                PlayerPrefs.SetInt(TutorialKey, 1);
-                PlayerPrefs.Save();
+                lesson = Lesson.Collect;
+                interactor.LessonTarget = () => inventory.Items.Contains(paper)
+                    ? (IInteractable)paperBin : newspaper;
                 ToggleOverlay(false, false);
             }
         }
@@ -169,10 +173,6 @@ namespace EcoQuest
                 Panel(new Rect(391, 341, 746, 367), Cream);
 
             DrawMovementDemo(Clock, 457, 603, 132, true);
-
-            // keyboard instruction on the white bezel of the console, where the check button used to be
-            GuideText(new Rect(285f, 705f, 957f, 80f), "Try using the keyboard", 40,
-                Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3.2f);
         }
 
         // The keyboard lesson and its replay share one stride. A leg travels at
@@ -209,25 +209,6 @@ namespace EcoQuest
                 Stroke(x - 22f, y - 10f, x, y + 10f, 9f, Gold);
                 Stroke(x, y + 10f, x + 22f, y - 10f, 9f, Gold);
             }
-
-            // Keep the last grounded instruction during a jump. Its apex may be
-            // above a different platform even when the player lands back below it.
-            if (Player.IsGrounded || Player.IsOnLadder || lastExitFooting == Vector2.zero)
-                lastExitFooting = new Vector2(body.position.x, playerBody.bounds.min.y);
-            float feet = lastExitFooting.y;
-            string hint = near ? "Press E to finish the level." : "Walk to the open gate.";
-            if (!near && feet < 1.45f)
-            {
-                if (Player.IsOnLadder) hint = "Keep climbing to the top.";
-                else if (feet < -3f) hint = "Jump onto the lower platform.";
-                else if (feet < -1f) hint = "Jump up through the gap between the platforms.";
-                else if (lastExitFooting.x < 1f) hint = "Jump across to the ladder.";
-                else hint = "Climb the ladder to reach the exit.";
-            }
-            // Leave the active platform and the inventory unobstructed.
-            float cy = feet < -1f ? 474f : 702f;
-            GuideText(new Rect(224, cy - 36, Width - 448, 72), hint, 39,
-                Color.white, Ink, TextAnchor.MiddleCenter, 3f);
         }
 
         private void DrawPaperRoute()
@@ -254,8 +235,9 @@ namespace EcoQuest
             Rect destination = ScreenBox(target.bounds);
             // keep the newspaper / bin in its original colours and dim the rest (no rectangular outline)
             DimAll();
-            foreach (var sr in target.GetComponentsInChildren<SpriteRenderer>(true))
-                DrawWorldRenderer(sr);
+            // The bin artwork is a sibling of its interaction collider.
+            if (carrying) DrawWorldRenderer(paperBinArt);
+            else DrawWorldRenderer(newspaper.GetComponentInChildren<SpriteRenderer>());
             Rect player = ScreenBox(playerBody.bounds);
             bool near = interactor.CurrentTarget == (carrying ? (IInteractable)paperBin : newspaper);
             if (near)
