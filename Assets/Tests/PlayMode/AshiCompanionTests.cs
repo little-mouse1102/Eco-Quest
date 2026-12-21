@@ -285,6 +285,25 @@ namespace EcoQuest.Tests
                 stage + ": physics position must remain at the checkpoint");
         }
 
+        [TestCase(true, true), TestCase(false, true),
+         TestCase(true, false), TestCase(false, false), Category("AC_PassiveFacing")]
+        public void T03_PassiveDisplacementKeepsPlayerFacing(bool right, bool supported)
+        {
+            Build(2); Neutral(0f, right);
+            float sign = right ? 1f : -1f;
+            // Simulate an edge slide or platform displacement opposing facing.
+            SetPlayer(-sign * .15f, grounded: supported, right: right);
+            Tick();
+            Assert.That(Read<float>(dog, "followDir"), Is.EqualTo(sign));
+            Assert.That(renderer.flipX, Is.EqualTo(!right));
+            for (int i = 0; i < 4; i++) Tick();
+            Assert.That(Read<float>(dog, "followDir"), Is.EqualTo(sign), "No stale reversed direction");
+            // A real input turn must still update orientation immediately.
+            Call(player, "ApplyInput", right ? -1f : 1f, 0f, false);
+            Tick();
+            Assert.That(Read<float>(dog, "followDir"), Is.EqualTo(-sign));
+            Assert.That(renderer.flipX, Is.EqualTo(right));
+        }
         private IEnumerator ResetFacing(bool right, bool teleportRight, bool explicitSync = false)
         {
             Build(2);
