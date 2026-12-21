@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace EcoQuest
@@ -20,8 +20,8 @@ namespace EcoQuest
         private const float BadgeSize = 82f;
         private const float BadgeInset = 7f;
         private const float TextLeft = 118f;
-        private const float TitleHeight = 34f;
-        private const int TitleSize = 28;
+        private const float TitleHeight = 38f;
+        private const int TitleSize = 30;
         private const int BodySize = 20;
 
         private const float NewTagRight = 18f;
@@ -93,9 +93,36 @@ namespace EcoQuest
             unlockBodyStyle = new GUIStyle(GUI.skin.label)
             {
                 wordWrap = true,
-                alignment = TextAnchor.UpperLeft
+                alignment = TextAnchor.UpperLeft,
+                fontStyle = FontStyle.Bold      // the description under the name is thicker
             };
             unlockBodyStyle.normal.textColor = new Color(78f / 255f, 86f / 255f, 64f / 255f);
+        }
+
+        // Fredoka white name with a navy outline, matching the Garbage Book card names.
+        private void DrawUnlockTitle(Rect rect, string text)
+        {
+            var st = unlockTitleStyle;
+            st.font = guideFont != null ? guideFont : GUI.skin.font;
+            st.fontSize = TitleSize;
+            st.fontStyle = FontStyle.Normal;
+            st.alignment = TextAnchor.UpperLeft;
+            st.wordWrap = false;
+            st.richText = false;
+            Color edge = new Color(0.12f, 0.25f, 0.45f, 1f);
+            st.normal.textColor = edge; st.hover.textColor = edge; st.active.textColor = edge; st.focused.textColor = edge;
+            st.onNormal.textColor = edge; st.onHover.textColor = edge; st.onActive.textColor = edge; st.onFocused.textColor = edge;
+            const float d = 2.5f;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    GUI.Label(new Rect(rect.x + dx * d, rect.y + dy * d, rect.width, rect.height), text, st);
+                }
+            Color face = Color.white;
+            st.normal.textColor = face; st.hover.textColor = face; st.active.textColor = face; st.focused.textColor = face;
+            st.onNormal.textColor = face; st.onHover.textColor = face; st.onActive.textColor = face; st.onFocused.textColor = face;
+            GUI.Label(rect, text, st);
         }
 
         private void LoadUnlockArt()
@@ -143,8 +170,7 @@ namespace EcoQuest
             GUI.color = new Color(1f, 1f, 1f, alpha);
 
             Rect card = UnlockCardRect;
-            Fill(new Rect(card.x, card.y + 8f, card.width, card.height), new Color(.06f, .14f, .16f, .20f));
-
+            // no drop shadow under the card
             if (unlockCardFrame != null)
                 GUI.DrawTexture(card, unlockCardFrame.texture, ScaleMode.StretchToFill, true);
             else
@@ -175,8 +201,7 @@ namespace EcoQuest
             float block = TitleHeight + 4f + bodyH;
             float top = card.y + Mathf.Max(8f, (card.height - block) * .5f);
 
-            unlockTitleStyle.fontSize = TitleSize;
-            GUI.Label(new Rect(textX, top, textW, TitleHeight), unlockItem.displayName, unlockTitleStyle);
+            DrawUnlockTitle(new Rect(textX, top, textW, TitleHeight), unlockItem.displayName);
             GUI.Label(new Rect(textX, top + TitleHeight + 4f, textW, bodyH), note, unlockBodyStyle);
 
             GUI.color = previous;
