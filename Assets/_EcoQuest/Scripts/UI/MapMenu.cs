@@ -190,7 +190,15 @@ namespace EcoQuest
 
         IEnumerator Play()
         {
+            var scrollSound = Resources.Load<AudioClip>("MapScrollOpen");
             yield return null;
+            if (scrollSound != null)
+            {
+                var source = gameObject.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.spatialBlend = 0f;
+                source.PlayOneShot(scrollSound, 0.55f);
+            }
             float dur = 1.6f;
             for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
             {
