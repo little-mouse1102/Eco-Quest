@@ -42,9 +42,10 @@ namespace EcoQuest
             if (gearPanel != null) gearPanel.SetGearAlpha(hudAlpha);
 
             if (progressFrame == null) return;
-            progressAlpha = StepAlpha(progressAlpha, near.Intersects(progressFrame.bounds));
+            // the progress bar and its counter always stay fully visible (never fade near the girl)
+            progressAlpha = 1f;
             var color = progressFrame.color;
-            color.a = progressAlpha;
+            color.a = 1f;
             progressFrame.color = color;
         }
     }

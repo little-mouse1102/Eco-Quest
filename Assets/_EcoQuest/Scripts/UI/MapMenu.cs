@@ -486,7 +486,8 @@ namespace EcoQuest
 
             var btn = root.AddComponent<Button>();
             btn.targetGraphic = art;
-            btn.onClick.AddListener(() => LoadingScreen.Go("Ending"));
+            // after the last level's map Next, go straight to the End scene without the loading page
+            btn.onClick.AddListener(() => SceneManager.LoadScene("Ending"));
             var colors = btn.colors;
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);

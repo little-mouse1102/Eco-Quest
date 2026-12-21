@@ -427,7 +427,7 @@ namespace EcoQuest
             float barWidth = b.size.x / viewWidth * Width;
             float barHeight = b.size.y / viewHeight * Height;
             float centerY = Height - marginY - barHeight * 0.5f;
-            progressCountRect = new Rect(marginX + barWidth + 10f, centerY - 16f, 120f, 32f);
+            progressCountRect = new Rect(marginX + barWidth - 4f, centerY - 16f, 120f, 32f);
         }
 
         private void DrawProgressFill(float alpha = 1f, float brightness = 1f)
