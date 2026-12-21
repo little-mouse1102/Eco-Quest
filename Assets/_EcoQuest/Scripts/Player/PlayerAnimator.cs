@@ -24,6 +24,7 @@ namespace EcoQuest
         private const float MovingCollectSeconds = .15f;
 
         [SerializeField] private Sprite pushingPose;
+        public Sprite PushingPose => pushingPose;   // used by the tutorial preview so its pose matches the level
         private SpriteRenderer playerSprite;
         private Sprite standingPose;
         private bool showingPushPose;

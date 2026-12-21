@@ -16,6 +16,7 @@ namespace EcoQuest
         public Texture2D progressFill;
         private SpriteRenderer progressFrame;
         private SpriteRenderer playerRenderer;
+        private Rect progressCountRect = new Rect(344f, 984f, 120f, 32f);
         private SpriteRenderer backpackFrame;
         public AudioClip sortSound;
         public AudioClip finishSound;
@@ -61,6 +62,13 @@ namespace EcoQuest
         private Texture2D pauseContinuePic, pauseRestartPic, pauseHomePic;
         private float pauseContinueScale = 1f, pauseRestartScale = 1f, pauseHomeScale = 1f;
         private bool pauseContinueDown, pauseRestartDown, pauseHomeDown;
+        // tutorial / rules preview: new game-console frame and check button picture
+        private Texture2D rulesFramePic, rulesCheckPic;
+        private float rulesCheckScale = 1f;
+        private bool rulesCheckDown;
+        // top-left toolbar buttons use the same smooth ButtonJuice-style scale as the settings gear
+        private float toolbarPauseScale = 1f, toolbarBoardScale = 1f, toolbarTutorialScale = 1f;
+        private bool toolbarPauseDown, toolbarBoardDown, toolbarTutorialDown;
         private bool settingsOpen;
         private bool paused;
         private bool guideOpen;
@@ -102,6 +110,8 @@ namespace EcoQuest
             pauseContinuePic = Resources.Load<Texture2D>("Settings/PauseContinue");
             pauseRestartPic = Resources.Load<Texture2D>("Settings/PauseRestart");
             pauseHomePic = Resources.Load<Texture2D>("Settings/PauseHome");
+            rulesFramePic = Resources.Load<Texture2D>("Settings/RulesFrame");
+            rulesCheckPic = Resources.Load<Texture2D>("Settings/RulesCheck");
         }
 
         private void OnDestroy()
@@ -408,10 +418,16 @@ namespace EcoQuest
             float viewWidth = viewHeight * Width / Height;
             Vector3 c = levelCamera.transform.position;
             Bounds b = progressFrame.bounds;
-            const float margin = 28f; // logical pixels at 1528 x 1080
-            float x = c.x - viewWidth * 0.5f + margin / Width * viewWidth + b.size.x * 0.5f;
-            float y = c.y - viewHeight * 0.5f + margin / Height * viewHeight + b.size.y * 0.5f;
+            const float marginX = 14f, marginY = 44f; // logical pixels at 1528 x 1080
+            float x = c.x - viewWidth * 0.5f + marginX / Width * viewWidth + b.size.x * 0.5f;
+            float y = c.y - viewHeight * 0.5f + marginY / Height * viewHeight + b.size.y * 0.5f;
             progressFrame.transform.position = new Vector3(x, y, progressFrame.transform.position.z);
+
+            // keep the "0 / 4" counter vertically centered with the bar
+            float barWidth = b.size.x / viewWidth * Width;
+            float barHeight = b.size.y / viewHeight * Height;
+            float centerY = Height - marginY - barHeight * 0.5f;
+            progressCountRect = new Rect(marginX + barWidth + 10f, centerY - 16f, 120f, 32f);
         }
 
         private void DrawProgressFill(float alpha = 1f, float brightness = 1f)
@@ -508,23 +524,62 @@ namespace EcoQuest
         // keeps the tutorial icon visible (dimmed) while a tutorial page is open.
         private void DrawToolbar(bool available, float alpha, float brightness = 1f, bool alwaysShowTutorial = false)
         {
-            if (ArtButton(PauseButton, paused ? resumeIcon : pauseIcon, available, alpha, brightness))
+            if (ToolbarButton(PauseButton, paused ? resumeIcon : pauseIcon, available, alpha, brightness,
+                ref toolbarPauseScale, ref toolbarPauseDown))
                 ToggleOverlay(!paused, false);
-            if (ArtButton(BoardButton, recycleIcon, available && !paused &&
-                (!LessonPaused || lesson == Lesson.Board), alpha, brightness))
+            if (ToolbarButton(BoardButton, recycleIcon, available && !paused &&
+                (!LessonPaused || lesson == Lesson.Board), alpha, brightness,
+                ref toolbarBoardScale, ref toolbarBoardDown))
                 ToggleOverlay(false, true);
             bool showTutorial = alwaysShowTutorial || lesson == Lesson.None;
-            if (showTutorial && ArtButton(TutorialButton, tutorialIcon,
-                available && !paused && lesson == Lesson.None, alpha, brightness))
+            if (showTutorial && ToolbarButton(TutorialButton, tutorialIcon,
+                available && !paused && lesson == Lesson.None, alpha, brightness,
+                ref toolbarTutorialScale, ref toolbarTutorialDown))
                 OpenPreview();
+        }
+
+        // IMGUI version of ButtonJuice for the three top-left HUD buttons:
+        // hover 1.08, press 0.92, smooth speed 14, click fires on release (like the settings gear).
+        private static bool ToolbarButton(Rect rect, Texture2D art, bool enabled, float alpha, float brightness,
+            ref float scale, ref bool down)
+        {
+            Event e = Event.current;
+            bool hover = enabled && rect.Contains(e.mousePosition);
+            bool clicked = false;
+            if (!enabled)
+            {
+                down = false;
+            }
+            else if (e.type == EventType.MouseDown && e.button == 0 && hover)
+            {
+                down = true; e.Use();
+            }
+            else if (e.type == EventType.MouseUp && e.button == 0)
+            {
+                if (!hover) down = false;
+                clicked = down && hover;
+                down = false;
+                if (clicked) e.Use();
+            }
+            if (e.type == EventType.Repaint)
+            {
+                float target = !enabled ? 1f : down ? 0.92f : hover ? 1.08f : 1f;
+                scale = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            }
+            Rect draw = new Rect(rect.center - rect.size * (scale * 0.5f), rect.size * scale);
+            Color old = GUI.color;
+            GUI.color = new Color(brightness, brightness, brightness, hover ? 1f : alpha);
+            GUI.DrawTexture(draw, art, ScaleMode.ScaleToFit);
+            GUI.color = old;
+            return clicked;
         }
 
         private void DrawHUD()
         {
             float dim = settingsOpen ? 0.55f : 1f;   // match the dimmed background behind the Settings page
             DrawProgressFill(progressAlpha, dim);
-            // progress counter sits next to the progress bar in the bottom-left corner
-            Text(new Rect(350f, Height - 28f - 38f, 120f, 32f), $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha * dim);
+            // progress counter sits next to the progress bar, on the same horizontal centre line
+            Text(progressCountRect, $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha * dim);
             bool available = !settingsOpen && !guideOpen && !complete && !IsPreview;
             DrawToolbar(available, hudAlpha, dim, settingsOpen);
 

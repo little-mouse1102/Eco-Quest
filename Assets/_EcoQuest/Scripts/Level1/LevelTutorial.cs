@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -16,6 +17,10 @@ namespace EcoQuest
         [SerializeField] private Sprite leverOn, leverOff, wallArt, barkA, barkB, wave;
         [SerializeField] private Sprite coveredItem;
         private Sprite standing, dog;
+        // Poses taken from the player's real Animator clips, so the tutorial shows the same walk / climb / jump / fall
+        private Sprite[] previewWalkFrames, previewClimbFrames;
+        private float previewWalkFps = 24f, previewClimbFps = 6f;
+        private Sprite previewJumpPose, previewFallPose, previewIdlePose;
         private TrashData paper;
         private float started;
         private int directions;
@@ -46,6 +51,7 @@ namespace EcoQuest
             // Keep the original poses and data for replays, even after the paper is picked up.
             standing = Player.GetComponent<SpriteRenderer>().sprite;
             dog = ashi.GetComponent<SpriteRenderer>().sprite;
+            LoadPreviewPoses();
             if (newspaper != null) paper = newspaper.Data;
             if (lesson == Lesson.Pause ? PlayerPrefs.GetInt(TutorialKey) == 1 :
                 restarting || PlayerPrefs.GetInt(PreviewKey) == 1)
@@ -53,6 +59,82 @@ namespace EcoQuest
             started = Time.unscaledTime;
             if (lesson != Lesson.None) ToggleOverlay(false, false);
         }
+
+        // Read the real sprite frames from the player's Animator clips, so the tutorial preview shows
+        // exactly the same walking / climbing / jumping / falling poses as the level itself.
+        private void LoadPreviewPoses()
+        {
+            var animator = Player.GetComponent<Animator>();
+            var controller = animator != null ? animator.runtimeAnimatorController : null;
+            if (controller == null) return;
+
+            var sampler = new GameObject("Tutorial pose sampler");
+            sampler.hideFlags = HideFlags.HideAndDontSave;
+            var sr = sampler.AddComponent<SpriteRenderer>();
+            sr.enabled = false;
+
+            foreach (var clip in controller.animationClips)
+            {
+                if (clip == null) continue;
+                switch (clip.name)
+                {
+                    case "Walk":
+                        previewWalkFrames = SampleFrames(clip, sampler, sr, out previewWalkFps);
+                        break;
+                    case "Climb":
+                        previewClimbFrames = SampleFrames(clip, sampler, sr, out previewClimbFps);
+                        break;
+                    case "Jump":
+                        var jump = SampleFrames(clip, sampler, sr, out _);
+                        if (jump.Length > 0) previewJumpPose = jump[0];
+                        break;
+                    case "Fall":
+                        var fall = SampleFrames(clip, sampler, sr, out _);
+                        if (fall.Length > 0) previewFallPose = fall[0];
+                        break;
+                    case "Idle":
+                        var idle = SampleFrames(clip, sampler, sr, out _);
+                        if (idle.Length > 0) previewIdlePose = idle[0];
+                        break;
+                }
+            }
+            if (previewIdlePose != null) standing = previewIdlePose;
+            Destroy(sampler);
+
+            var playerAnim = Player.GetComponent<PlayerAnimator>();
+            if (playerAnim != null && playerAnim.PushingPose != null) pushing = playerAnim.PushingPose;
+        }
+
+        private static Sprite[] SampleFrames(AnimationClip clip, GameObject go, SpriteRenderer sr, out float fps)
+        {
+            fps = clip.frameRate > 0f ? clip.frameRate : 12f;
+            var frames = new List<Sprite>();
+            int count = Mathf.Max(1, Mathf.RoundToInt(clip.length * fps));
+            for (int i = 0; i < count; i++)
+            {
+                sr.sprite = null;
+                clip.SampleAnimation(go, i / fps);
+                if (sr.sprite != null && !frames.Contains(sr.sprite)) frames.Add(sr.sprite);
+            }
+            return frames.ToArray();
+        }
+
+        private Sprite WalkPose()
+        {
+            if (previewWalkFrames != null && previewWalkFrames.Length > 0)
+                return previewWalkFrames[(int)(Clock * previewWalkFps) % previewWalkFrames.Length];
+            return walking;
+        }
+
+        private Sprite ClimbPose()
+        {
+            if (previewClimbFrames != null && previewClimbFrames.Length > 0)
+                return previewClimbFrames[(int)(Clock * previewClimbFps) % previewClimbFrames.Length];
+            return climbing;
+        }
+
+        private Sprite JumpPose() => previewJumpPose != null ? previewJumpPose : jumping;
+        private Sprite FallPose() => previewFallPose != null ? previewFallPose : falling;
 
         private void OpenPreview()
         {
@@ -135,7 +217,7 @@ namespace EcoQuest
             float t = Mathf.Sin(Clock * 3);
             Picture(standing, 590 + 66 * t, 487, 132, Mathf.Cos(Clock * 3) < 0);
             for (int i = 0; i < 5; i++) Picture(rung, 934, 406 + 36 * i, 76);
-            Picture(climbing, 934, 477 + t * 55, 116);
+            Picture(ClimbPose(), 934, 477 + t * 55, 116);
             ArrowKey(548, 633, 180, (directions & 1) != 0);
             ArrowKey(634, 633, 0, (directions & 2) != 0);
             ArrowKey(891, 633, -90, (directions & 4) != 0);
@@ -176,7 +258,35 @@ namespace EcoQuest
             Stroke(x - 43, y + 6, x - 43, y - 6);
             Stroke(x + 43, y + 6, x + 43, y - 6);
             float arc = Mathf.Repeat(Clock, 1f);
-            Picture(jumping, x + (aligned ? 0 : (arc - .5f) * 94), y - 59 - Mathf.Sin(arc * Mathf.PI) * 37, 61);
+            Picture(JumpPose(), x + (aligned ? 0 : (arc - .5f) * 94), y - 59 - Mathf.Sin(arc * Mathf.PI) * 37, 61);
+        }
+
+        // Full-width green ground for the tutorial previews: it reaches the blue screen's
+        // left / right edges and uses rounded bottom corners (top corners stay square).
+        private void PreviewGround(float top)
+        {
+            var r = new Rect(374.6f, top, 778.9f, 663.7f - top);
+            const float radius = 18f;
+            if (flatFill != null)
+            {
+                GUI.DrawTexture(r, flatFill, ScaleMode.StretchToFill, true, 0f, Green, 0f, radius);
+                Fill(new Rect(r.x, r.y, r.width, radius + 1f), Green);
+            }
+            else Fill(r, Green);
+        }
+
+        // Water for the tide preview: same left / right edges as PreviewGround, rounded bottom corners.
+        private void PreviewWater(float surface, Color color)
+        {
+            var r = new Rect(374.6f, surface, 778.9f, 663.7f - surface);
+            if (r.height <= 0f) return;
+            float radius = Mathf.Min(18f, r.height * 0.45f);
+            if (flatFill != null)
+            {
+                GUI.DrawTexture(r, flatFill, ScaleMode.StretchToFill, true, 0f, color, 0f, radius);
+                Fill(new Rect(r.x, r.y, r.width, Mathf.Min(radius + 1f, r.height * 0.5f)), color);
+            }
+            else Fill(r, color);
         }
 
         private void DrawPreview()
@@ -184,12 +294,23 @@ namespace EcoQuest
             Fill(new Rect(0, 0, Width, Height), Shade);
             // keep all three HUD buttons in the background, dimmed (the tutorial icon no longer disappears)
             DrawToolbar(false, 1f, 0.45f, true);
-            Panel(new Rect(357, 280, 814, 520), Cream);
+
+            // New game-console frame replaces the old cream/sky panel. The photo is sized so its
+            // blue screen exactly covers the old stage (the girl, bins and props keep their positions).
             Rect stage = new Rect(381, 304, 766, 360);
-            Panel(stage, Sky);
-            // Read clicks before animated arrows change the GUI transform.
-            Rect ok = new Rect(676, 699, 176, 78);
-            bool confirmed = Hit(ok);
+            if (rulesFramePic != null)
+                GUI.DrawTexture(new Rect(285f, 217.5f, 957f, 614f), rulesFramePic, ScaleMode.StretchToFill, true);
+            else
+            {
+                Panel(new Rect(357, 280, 814, 520), Cream);
+                Panel(stage, Sky);
+            }
+
+            // check button: new picture, hover/press scales it like the other buttons
+            const float cw = 210f;
+            float ch = rulesCheckPic != null ? cw * rulesCheckPic.height / rulesCheckPic.width : 76f;
+            Rect ok = new Rect(764f - cw * 0.5f, 700f, cw, ch);
+
             switch (lesson)
             {
                 case Lesson.Basics: BasicsPreview(Mathf.Repeat(Clock, 11f)); break;
@@ -197,9 +318,17 @@ namespace EcoQuest
                 case Lesson.Tide: TidePreview(Mathf.Repeat(Clock, 10f)); break;
                 case Lesson.Stoneworks: StonePreview(Mathf.Repeat(Clock, 9f)); break;
             }
-            Panel(ok, Green);
-            Stroke(738, 736, 757, 753, 9);
-            Stroke(757, 753, 793, 718, 9);
+
+            bool confirmed;
+            if (rulesCheckPic != null)
+                confirmed = PictureButton(ok, rulesCheckPic, ref rulesCheckScale, ref rulesCheckDown);
+            else
+            {
+                Panel(ok, Green);
+                Stroke(738, 736, 757, 753, 9);
+                Stroke(757, 753, 793, 718, 9);
+                confirmed = Hit(ok);
+            }
             if (confirmed) ClosePreview();
         }
 
@@ -222,9 +351,9 @@ namespace EcoQuest
                 float phase = (t - 2.5f) * Mathf.PI;
                 float offset = Mathf.Sin(phase);
                 bool left = Mathf.Cos(phase) < 0;
-                Picture((int)(t * 8) % 2 == 0 ? walking : standing, 585 + 85 * offset, 441, 148, left);
+                Picture(WalkPose(), 585 + 85 * offset, 441, 148, left);
                 for (int i = 0; i < 5; i++) Picture(rung, 932, 365 + 38 * i, 82);
-                Picture(climbing, 932, 441 + 66 * offset, 127);
+                Picture(ClimbPose(), 932, 441 + 66 * offset, 127);
                 ArrowKey(540, 595, 180, left);
                 ArrowKey(630, 595, 0, !left);
                 ArrowKey(887, 595, -90, left);
@@ -234,9 +363,9 @@ namespace EcoQuest
 
             float walk = Mathf.Clamp01((t - 7.9f) / 1.7f);
             float x = Mathf.Lerp(516, 895, walk);
-            Fill(new Rect(387, 588, 754, 70), Green);
+            PreviewGround(580f);
             GUI.DrawTexture(new Rect(956, 444, 125, 144), binIcons[0], ScaleMode.ScaleToFit);
-            Picture(walk > 0 && walk < 1 && (int)(t * 9) % 2 == 0 ? walking : standing, x, 509, 158);
+            Picture(walk > 0 && walk < 1 ? WalkPose() : standing, x, 509, 158);
             GUI.DrawTexture(new Rect(635, 323, 258, 72), backpackFrame.sprite.texture, ScaleMode.ScaleToFit);
             if (t < 7.6f)
             {
@@ -264,7 +393,7 @@ namespace EcoQuest
             // The lower lever shifts the ledge right and raises the wall at the same time.
             if (t >= 5.5f) { CratePreview(t - 5.5f); return; }
             float shift = Mathf.SmoothStep(0, 1, (t - .9f) / 1.4f);
-            Fill(new Rect(387, 612, 754, 46), Green);
+            PreviewGround(612f);
             for (int i = 0; i < 4; i++) Picture(wallArt, 933, 446 + i * 47 - shift * 99, 48);
             for (int i = 0; i < 5; i++) Picture(wallArt, 413 + i * 47 + shift * 182, 437, 48);
             Picture(t >= .9f ? leverOn : leverOff, 688, 572, 81);
@@ -273,8 +402,8 @@ namespace EcoQuest
             float arc = Mathf.Clamp01((t - 2.8f) / 1.35f);
             float x = 599 - move * 114 + 196 * arc * arc;
             float feet = 612 - 199 * arc - 4 * 84 * arc * (1 - arc);
-            Sprite pose = move > 0 && move < 1 ? walking : standing;
-            if (arc > 0 && arc < 1) pose = arc < .8f ? jumping : falling;
+            Sprite pose = move > 0 && move < 1 ? WalkPose() : standing;
+            if (arc > 0 && arc < 1) pose = arc < .8f ? JumpPose() : FallPose();
             Picture(pose, x, feet - 46, 92, move > 0 && move < 1);
             if (t >= 1.6f && t < 2.8f) ArrowKey(451, 487, 180, true);
             if (t >= 2.8f && t < 4.15f) ArrowKey(757, 361, 0, true);
@@ -289,10 +418,10 @@ namespace EcoQuest
             float push = Mathf.Clamp01((phase - 1.65f) / 1.65f);
             float box = 764 + sign * (push - .5f) * 177;
             float x = box - sign * Mathf.Lerp(224, 111, approach);
-            Fill(new Rect(387, 588, 754, 70), Green);
+            PreviewGround(588f);
             if (coveredItem != null && push > .52f) Picture(coveredItem, 674, 559, 57);
             Picture(boxArt, box, 525, 128);
-            Sprite pose = phase >= 1.25f ? pushing : approach < 1 ? walking : standing;
+            Sprite pose = phase >= 1.25f ? pushing : approach < 1 ? WalkPose() : standing;
             Picture(pose, x, 498 - (1 - approach) * Mathf.Abs(Mathf.Sin(t * 12)) * 10, 181, left);
             InteractionKey(713, 362, phase >= .85f && phase < 1.65f);
             ArrowKey(815, 362, left ? 180 : 0, phase >= 1.65f);
@@ -302,7 +431,7 @@ namespace EcoQuest
         {
             if (t < 4)
             {
-                Fill(new Rect(387, 592, 754, 66), Green);
+                PreviewGround(592f);
                 float drop = Mathf.SmoothStep(0, 1, (t - 1) / 1.25f) -
                              Mathf.SmoothStep(0, 1, (t - 2.85f) / 1f);
                 for (int i = 0; i < 4; i++)
@@ -323,10 +452,12 @@ namespace EcoQuest
             float flood = Mathf.Clamp01(Mathf.Min(t - 8, 10 - t) * 1.6f);
             Panel(new Rect(640, 329, 248, 68), warning ? Gold : Cream);
             Text(new Rect(640, 329, 248, 68), $"00:{(int)seconds:00} / 00:30", 29, true);
-            Fill(new Rect(387, 598, 754, 60), Green);
+            PreviewGround(598f);
             Fill(new Rect(855, 538, 286, 120), Green);
+            // fill the small blue gap between the upper ledge and the screen's right edge
+            Fill(new Rect(1141f, 538f, 12.5f, 60f), Green);
             // Tayin goes first. Leave enough room on the ledge for Ashi to land behind her.
-            DrawTideJump(t - 7.1f, 665, 134, standing, jumping, falling);
+            DrawTideJump(t - 7.1f, 665, 134, standing, JumpPose(), FallPose());
             Sprite bark = (int)(t * 7) % 2 == 0 ? barkA : barkB;
             Vector2 paws = DrawTideJump(t - 7.2f, 538, 83, warning ? bark : dog, dogJumping, dogFalling);
             if (warning)
@@ -336,9 +467,10 @@ namespace EcoQuest
                 Text(alert, "!", 36, true);
             }
             float surface = 644 - flood * 81;
-            Fill(new Rect(387, surface, 754, 658 - surface), new Color32(80, 169, 233, 255));
-            for (int i = 0; i < 10; i++)
-                GUI.DrawTexture(new Rect(387 + i * 75.4f, surface - 9, 76, 22), wave.texture);
+            // the sea spans exactly the same left/right edges as the green ground
+            PreviewWater(surface, new Color32(80, 169, 233, 255));
+            for (int i = 0; i < 11; i++)
+                GUI.DrawTexture(new Rect(374.6f + i * (778.9f / 11f), surface - 9, 778.9f / 11f, 22), wave.texture);
         }
 
         private static Vector2 DrawTideJump(float elapsed, float startX, float height,
