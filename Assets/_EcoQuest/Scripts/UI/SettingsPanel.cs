@@ -42,6 +42,10 @@ namespace EcoQuest
         Text confirmText;
         UnityAction confirmYes;
         CanvasGroup gearGroup;
+        RectTransform gearRect;
+        Canvas gearCanvas;
+        float gearBaseX;
+        float gearBaseY;
 
         void Awake()
         {
@@ -64,6 +68,7 @@ namespace EcoQuest
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1920f, 1080f); sc.matchWidthOrHeight = 1f;
             gameObject.AddComponent<GraphicRaycaster>();
+            gearCanvas = cv;
 
             // gear button: top-right, left of the "?" button.
             // Built the same way as the "?" button (Button + ButtonJuice on a root, picture on a child "Art"),
@@ -77,7 +82,10 @@ namespace EcoQuest
             string sceneName = gameObject.scene.name;
             if (string.IsNullOrEmpty(sceneName)) sceneName = SceneManager.GetActiveScene().name;
             bool hasHelp = sceneName == "Login" || sceneName == "Ending";
-            grt.anchoredPosition = new Vector2(hasHelp ? -118f : -22f, -22f);
+            gearBaseX = hasHelp ? -118f : -22f;
+            gearBaseY = -22f;
+            grt.anchoredPosition = new Vector2(gearBaseX, gearBaseY);
+            gearRect = grt;
             grt.sizeDelta = new Vector2(78f, gear != null ? 78f * gear.rect.height / gear.rect.width : 78f);
 
             var g = Img(gb.transform, "Art", gear, Color.white);
@@ -115,6 +123,25 @@ namespace EcoQuest
             {
                 if (confirm.activeSelf) confirm.SetActive(false); else Close();
             }
+            UpdateGearPosition();
+        }
+
+        void UpdateGearPosition()
+        {
+            if (gearRect == null) return;
+            Vector2 p = new Vector2(gearBaseX, gearBaseY);
+            Level1Game level = FindObjectOfType<Level1Game>();
+            if (level != null && level.levelCamera != null)
+            {
+                Rect v = level.levelCamera.pixelRect;
+                float sf = gearCanvas != null ? gearCanvas.scaleFactor : 1f;
+                if (v.width > 0f && v.height > 0f && sf > 0f)
+                {
+                    p.x -= (Screen.width - v.x - v.width) / sf;
+                    p.y -= (Screen.height - v.y - v.height) / sf;
+                }
+            }
+            gearRect.anchoredPosition = p;
         }
 
         void Open()

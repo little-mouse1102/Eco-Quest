@@ -35,17 +35,20 @@ namespace EcoQuest
             // fade all top HUD buttons once the girl reaches the upper part of the level,
             // as well as when she is directly close to the top-left toolbar
             bool topNear = ScreenBox(raw).yMin < TopHudBand;
-            hudAlpha = StepAlpha(hudAlpha, topNear || toolbar.Overlaps(ScreenBox(near)));
+            bool toolbarNear = topNear || toolbar.Overlaps(ScreenBox(near));
+            hudAlpha = StepAlpha(hudAlpha, toolbarNear);
 
             // keep the top-right settings gear in sync with the top-left buttons
             if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
             if (gearPanel != null) gearPanel.SetGearAlpha(hudAlpha);
 
             if (progressFrame == null) return;
-            // the progress bar and its counter always stay fully visible (never fade near the girl)
-            progressAlpha = 1f;
+            // Fade the frame, fill and counter together; keep them visible.
+            bool progressNear = ScreenBox(near).Overlaps(ScreenBox(progressFrame.bounds)) ||
+                ScreenBox(near).Overlaps(progressCountRect);
+            progressAlpha = StepAlpha(progressAlpha, progressNear);
             var color = progressFrame.color;
-            color.a = 1f;
+            color.a = progressAlpha;
             progressFrame.color = color;
         }
     }
