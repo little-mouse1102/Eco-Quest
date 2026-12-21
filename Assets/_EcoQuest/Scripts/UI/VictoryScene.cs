@@ -45,12 +45,14 @@ namespace EcoQuest
             public float start, dur;
             public float fromScale = 1f;
             public bool fade, scale, slideIn, isButton;
-            public bool done;
+            public bool done, playTrophyChime;
         }
 
         readonly List<Anim> anims = new List<Anim>();
         float animTime;
         bool introStarted;
+        AudioSource celebrationAudio;
+        AudioClip trophyChime;
 
         struct Piece
         {
@@ -95,9 +97,11 @@ namespace EcoQuest
             if (ashiAvatar != null) ashiAvatar.gameObject.SetActive(ashiAvatar.sprite != null);
 
             Achievements.Kind[] kinds = { Achievements.Kind.Clear, Achievements.Kind.PerfectSort, Achievements.Kind.NoRespawn };
+            var earnedTrophies = new bool[kinds.Length];
             for (int i = 0; i < 3; i++)
             {
                 bool got = Achievements.Has(kinds[i], level);
+                earnedTrophies[i] = got;
                 if (achievementIcons != null && i < achievementIcons.Length && achievementIcons[i] != null)
                     achievementIcons[i].color = got ? Color.white : new Color(0.42f, 0.42f, 0.42f, 0.65f);
                 if (achievementNames != null && i < achievementNames.Length && achievementNames[i] != null)
@@ -145,7 +149,29 @@ namespace EcoQuest
             }
 
             BuildConfetti();
-            SetupIntro();
+            SetupIntro(earnedTrophies);
+
+            var victoryChime = Resources.Load<AudioClip>("Victory/VictoryChime");
+            trophyChime = Resources.Load<AudioClip>("Victory/TrophyChime");
+            if (victoryChime != null || trophyChime != null)
+            {
+                celebrationAudio = gameObject.AddComponent<AudioSource>();
+                celebrationAudio.playOnAwake = false;
+                celebrationAudio.spatialBlend = 0f;
+                if (victoryChime != null) celebrationAudio.PlayOneShot(victoryChime, 0.48f);
+            }
+
+            var sparkle = Resources.Load<AudioClip>("Victory/VictorySparkle");
+            if (sparkle != null)
+            {
+                var sparkleAudio = gameObject.AddComponent<AudioSource>();
+                sparkleAudio.playOnAwake = false;
+                sparkleAudio.spatialBlend = 0f;
+                sparkleAudio.clip = sparkle;
+                sparkleAudio.volume = 0.32f;
+                sparkleAudio.loop = false;
+                sparkleAudio.Play();
+            }
         }
 
         void Update()
@@ -179,6 +205,11 @@ namespace EcoQuest
             {
                 var a = anims[i];
                 if (a.done) continue;
+                if (a.playTrophyChime && animTime >= a.start)
+                {
+                    a.playTrophyChime = false;
+                    if (trophyChime != null) celebrationAudio.PlayOneShot(trophyChime, 0.38f);
+                }
                 float k = Mathf.Clamp01((animTime - a.start) / a.dur);
                 if (a.fade && a.cg != null) a.cg.alpha = EaseOutCubic(k);
                 if (a.scale && a.rt != null)
@@ -196,7 +227,7 @@ namespace EcoQuest
 
         // ---------------------------------------------------------------- intro animation
 
-        void SetupIntro()
+        void SetupIntro(bool[] earnedTrophies)
         {
             var panel = transform.Find("Panel");
             Transform root = panel != null ? panel : transform;
@@ -225,7 +256,8 @@ namespace EcoQuest
             {
                 var trophy = FindDeep(root, "Trophy" + i);
                 if (trophy == null || !trophy.gameObject.activeSelf) continue;
-                Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true);
+                Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true,
+                    playTrophyChime: earnedTrophies[i]);
                 t += 0.17f;
             }
             // buttons last
@@ -236,7 +268,8 @@ namespace EcoQuest
             animTime = 0f;
         }
 
-        void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null, bool isButton = false)
+        void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null,
+            bool isButton = false, bool playTrophyChime = false)
         {
             if (go == null || !go.activeSelf) return;
             var rt = go.transform as RectTransform;
@@ -250,6 +283,7 @@ namespace EcoQuest
             a.fromScale = fromScale; a.fade = fade; a.scale = scale;
             a.slideIn = slide.HasValue; a.slide = slide.HasValue ? slide.Value : Vector2.zero;
             a.isButton = isButton;
+            a.playTrophyChime = playTrophyChime;
             if (fade) cg.alpha = 0f;
             if (isButton) cg.blocksRaycasts = false;
             if (scale) rt.localScale = a.baseScale * fromScale;
