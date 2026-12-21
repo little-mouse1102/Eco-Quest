@@ -346,12 +346,32 @@ namespace EcoQuest
                         int probes = Physics2D.OverlapBox(probeCenter, probeSize, 0f, filter, footHits);
                         for (int i = 0; i < probes; i++)
                         {
-                            Bounds b = footHits[i].bounds;
-                            if (b.max.y >= playerBounds.min.y - .10f && b.max.y <= playerBounds.min.y + .04f)
+                            Collider2D floor = footHits[i];
+                            Bounds deck = floor.bounds;
+                            if (deck.max.y < playerBounds.min.y - .10f ||
+                                deck.max.y > playerBounds.min.y + .04f) continue;
+
+                            // Release the last bit of box contact when the player's centre leaves a fixed deck.
+                            // Moving platforms and the crate landing retain their existing support rules.
+                            Rigidbody2D deckBody = floor.attachedRigidbody;
+                            bool fixedPlatform = floor is BoxCollider2D &&
+                                (deckBody == null || deckBody.bodyType == RigidbodyType2D.Static);
+                            bool beyondEdge = playerBounds.center.x < deck.min.x ||
+                                playerBounds.center.x > deck.max.x;
+                            if (fixedPlatform && beyondEdge && !isOnLadder &&
+                                floor != cratePlatform && floor != ignoredLadderTop)
                             {
-                                isGrounded = true;
-                                break;
+                                if (playerBounds.min.y >= deck.max.y - .045f &&
+                                    !Physics2D.GetIgnoreCollision(bodyCollider, floor))
+                                {
+                                    Physics2D.IgnoreCollision(bodyCollider, floor, true);
+                                    edgesBeingCleared.Add(floor);
+                                }
+                                continue;
                             }
+
+                            isGrounded = true;
+                            break;
                         }
                     }
                     crateEdgeSupportTime = supportedByCratePlatform ? CrateEdgeGrace :
