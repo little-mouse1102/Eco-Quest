@@ -41,6 +41,7 @@ namespace EcoQuest
         GameObject dim, confirm;
         Text confirmText;
         UnityAction confirmYes;
+        CanvasGroup gearGroup;
 
         void Awake()
         {
@@ -96,8 +97,15 @@ namespace EcoQuest
             var nav = b.navigation; nav.mode = Navigation.Mode.None; b.navigation = nav;
             var juice = gb.AddComponent<ButtonJuice>();
             juice.art = g.rectTransform;
+            gearGroup = gb.AddComponent<CanvasGroup>();
 
             BuildPanel();
+        }
+
+        // Called by the level HUD: fade the gear together with the three top-left buttons.
+        public void SetGearAlpha(float alpha)
+        {
+            if (gearGroup != null) gearGroup.alpha = Mathf.Clamp01(alpha);
         }
 
         // Let gameplay read Escape while the settings overlay is still active.

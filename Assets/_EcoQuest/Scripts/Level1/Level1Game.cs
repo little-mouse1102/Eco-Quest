@@ -15,6 +15,7 @@ namespace EcoQuest
         public Sprite gateOpen;
         public Texture2D progressFill;
         private SpriteRenderer progressFrame;
+        private SpriteRenderer playerRenderer;
         private SpriteRenderer backpackFrame;
         public AudioClip sortSound;
         public AudioClip finishSound;
@@ -51,11 +52,23 @@ namespace EcoQuest
         [Header("Level navigation")]
         [SerializeField] private Texture2D pauseIcon, resumeIcon, recycleIcon, tutorialIcon;
         [SerializeField] private Texture2D pausePanel, blankPanel, continueButton, restartButton, homeButton;
+        // Sorting guide styling: same green flower frame / green button / Fredoka font as Settings
+        private Font guideFont;
+        private Texture2D guidePanel, guideButton, guideBackButton;
+        private float guideButtonScale = 1f;
+        private bool guideButtonDown;
+        // pause page: new button pictures (text is part of each picture)
+        private Texture2D pauseContinuePic, pauseRestartPic, pauseHomePic;
+        private float pauseContinueScale = 1f, pauseRestartScale = 1f, pauseHomeScale = 1f;
+        private bool pauseContinueDown, pauseRestartDown, pauseHomeDown;
         private bool settingsOpen;
         private bool paused;
         private bool guideOpen;
         private bool complete;
         private bool waitingForTide;
+        private readonly List<Renderer> tideHiddenRenderers = new List<Renderer>();
+        private bool tideGirlHidden;
+        private bool victoryOpen;
 
         public int SortedCount => sorted.Count;
         public bool ExitUnlocked => SortedCount == config.totalTrashCount;
@@ -72,6 +85,8 @@ namespace EcoQuest
             clear.backgroundColor = levelCamera.backgroundColor;
             clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
+            PlaceProgressBarBottomLeft();
+            playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             inventory = Player.GetComponent<Inventory>();
 	    HookUnlockCards(); 
@@ -79,6 +94,14 @@ namespace EcoQuest
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
             playerBody = Player.GetComponent<Collider2D>();
+            // Sorting guide uses the same frame, button picture and font as the Settings page
+            guideFont = Resources.Load<Font>("Settings/Fredoka-SemiBold");
+            guidePanel = Resources.Load<Texture2D>("Settings/Panel");
+            guideButton = Resources.Load<Texture2D>("Settings/Btn_Green");
+            guideBackButton = Resources.Load<Texture2D>("Settings/BackToLevel");
+            pauseContinuePic = Resources.Load<Texture2D>("Settings/PauseContinue");
+            pauseRestartPic = Resources.Load<Texture2D>("Settings/PauseRestart");
+            pauseHomePic = Resources.Load<Texture2D>("Settings/PauseHome");
         }
 
         private void OnDestroy()
@@ -105,6 +128,11 @@ namespace EcoQuest
                 if (guideOpen) ToggleOverlay(false, false);
                 else if (!complete) ToggleOverlay(!paused, false);
             }
+
+            // test shortcut: in level 4 press F8 to jump straight to its Victory page
+            if (!paused && !guideOpen && !complete && !waitingForTide && !LessonPaused &&
+                gameObject.scene.name == "Level4_Stoneworks" && Input.GetKeyDown(KeyCode.F8))
+                DebugFinishLevel4();
 
             if (paused || guideOpen || complete || waitingForTide) return;
             if (LessonPaused)
@@ -180,11 +208,30 @@ namespace EcoQuest
             return true;
         }
 
+        // Test shortcut for level 4: finish the level immediately and open its Victory page,
+        // so the whole End -> Map -> Next -> Ending flow can be checked without playing the level.
+        private void DebugFinishLevel4()
+        {
+            if (complete) return;
+            complete = true;
+            Achievements.LevelCleared(4);
+            VictoryState.Level = 4;
+            VictoryState.NextScene = nextScene;
+            StartCoroutine(LeaveLevel(4));
+            ashi.Celebrate();
+            Player.GetComponent<PlayerAnimator>()?.Celebrate();
+            if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
+            ToggleOverlay(false, false);
+        }
+
         private IEnumerator LeaveLevel(int level)
         {
-            // Let the gate celebration and sound play before changing scenes.
+            // Let the gate celebration and sound play, then open the Victory page ADDITIVELY on top of
+            // this finished level (the level / its completion screen stays behind it as the background).
             yield return new WaitForSecondsRealtime(1.1f);
-            LoadingScreen.Go(level == PlayerProfile.MaxLevel ? "Ending" : "Victory");
+            victoryOpen = true;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Victory", LoadSceneMode.Additive);
         }
 
         private IEnumerator ThrowSticker(Sprite icon, Vector2 destination)
@@ -231,17 +278,62 @@ namespace EcoQuest
             selected = slot < inventory.Count && slot >= 0 ? inventory.Items[slot] : null;
         }
 
-        public void SetTideWaiting(bool waiting)
+        // girlTouched: the tide actually reached the girl (not only Ashi).
+        public void SetTideWaiting(bool waiting, bool girlTouched = false)
         {
             waitingForTide = waiting;
             if (waiting)
             {
                 Achievements.Respawned();
+                // Tide levels: the girl and Ashi disappear under the water and only reappear
+                // at the start after the tide has fully gone down.
+                if (girlTouched) HideGirlUnderTide();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
                 PlaySplash();
             }
+            else if (tideGirlHidden)
+            {
+                // the tide has gone: put her back at the original starting point and show her again
+                Player.ReturnTo(checkpoint);
+                ShowGirlAfterTide();
+            }
             UpdateControls();
+        }
+
+        private void HideGirlUnderTide()
+        {
+            if (tideGirlHidden) return;
+            tideHiddenRenderers.Clear();
+            // both the girl and Ashi disappear under the water together
+            if (Player != null)
+            {
+                foreach (var r in Player.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null || !r.enabled) continue;
+                    r.enabled = false;
+                    tideHiddenRenderers.Add(r);
+                }
+            }
+            if (ashi != null)
+            {
+                foreach (var r in ashi.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null || !r.enabled) continue;
+                    r.enabled = false;
+                    tideHiddenRenderers.Add(r);
+                }
+            }
+            tideGirlHidden = true;
+        }
+
+        private void ShowGirlAfterTide()
+        {
+            if (!tideGirlHidden) return;
+            foreach (var r in tideHiddenRenderers)
+                if (r != null) r.enabled = true;
+            tideHiddenRenderers.Clear();
+            tideGirlHidden = false;
         }
 
         private void UpdateControls()
@@ -284,7 +376,7 @@ namespace EcoQuest
 
         private void OnGUI()
         {
-            if (settingsOpen) return;
+            if (victoryOpen) return;                 // the Victory page is drawn on top of the finished level
             if (viewport.width <= 0f) FitCamera();
             Matrix4x4 oldMatrix = GUI.matrix;
             float scale = viewport.width / Width;
@@ -292,14 +384,37 @@ namespace EcoQuest
                 Quaternion.identity, new Vector3(scale, scale, 1f));
             label = label ?? new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             centered = centered ?? new GUIStyle(label) { alignment = TextAnchor.MiddleCenter };
+            // The HUD stays visible behind the Settings page; only the page's own overlays are hidden.
             DrawHUD();
-	        DrawUnlockCard();
-            if (paused || guideOpen) DrawOverlay();
-            else if (lesson != Lesson.None) DrawLesson();
+            if (!settingsOpen)
+            {
+                DrawUnlockCard();
+                if (paused || guideOpen) DrawOverlay();
+                else if (lesson != Lesson.None) DrawLesson();
+            }
+            // In normal gameplay, when the girl is up near the top HUD, draw her again above the
+            // IMGUI HUD so she passes IN FRONT of the three buttons and the settings gear.
+            if (!settingsOpen && !paused && !guideOpen && !complete && lesson == Lesson.None &&
+                !IsPreview && !waitingForTide)
+                DrawPlayerAboveHud();
             GUI.matrix = oldMatrix;
         }
 
-        private void DrawProgressFill(float alpha = 1f)
+        // Put the leaf progress bar in the bottom-left corner of every level (the same for all 4 levels).
+        private void PlaceProgressBarBottomLeft()
+        {
+            if (progressFrame == null || levelCamera == null) return;
+            float viewHeight = 2f * levelCamera.orthographicSize;
+            float viewWidth = viewHeight * Width / Height;
+            Vector3 c = levelCamera.transform.position;
+            Bounds b = progressFrame.bounds;
+            const float margin = 28f; // logical pixels at 1528 x 1080
+            float x = c.x - viewWidth * 0.5f + margin / Width * viewWidth + b.size.x * 0.5f;
+            float y = c.y - viewHeight * 0.5f + margin / Height * viewHeight + b.size.y * 0.5f;
+            progressFrame.transform.position = new Vector3(x, y, progressFrame.transform.position.z);
+        }
+
+        private void DrawProgressFill(float alpha = 1f, float brightness = 1f)
         {
             if (progressFrame == null || progressFill == null || displayedProgress <= 0f) return;
 
@@ -317,7 +432,8 @@ namespace EcoQuest
             var fill = new Rect(topLeft.x * Width + frameWidth * left,
                 (1f - topLeft.y) * Height + frameHeight * top,
                 frameWidth * (right - left) * Mathf.Clamp01(displayedProgress), frameHeight * (bottom - top));
-            GUI.DrawTexture(fill, progressFill, ScaleMode.StretchToFill, true, 0f, new Color(1f, 1f, 1f, alpha), 0f,
+            GUI.DrawTexture(fill, progressFill, ScaleMode.StretchToFill, true, 0f,
+                new Color(brightness, brightness, brightness, alpha), 0f,
                 Mathf.Min(fill.width, fill.height) * .5f);
         }
 
@@ -343,23 +459,77 @@ namespace EcoQuest
 
         private void TrySelectInventorySlot(int index, Rect slot, Event input)
         {
-            if (paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
+            if (settingsOpen || paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
             Select(index);
+        }
+
+        // Draw a copy of the girl's current animation sprite above the IMGUI HUD while she is near the top.
+        // The original world sprite stays behind; this copy makes her appear in front of the HUD buttons.
+        private void DrawPlayerAboveHud()
+        {
+            if (playerRenderer == null || !playerRenderer.enabled || playerBody == null) return;
+            if (ScreenBox(playerBody.bounds).yMin >= TopHudBand) return;
+            Sprite sp = playerRenderer.sprite;
+            if (sp == null) return;
+            Texture2D tex = sp.texture;
+            if (tex == null) return;
+            Rect tr = sp.textureRect;
+            if (tr.width <= 0f || tr.height <= 0f) return;
+
+            Bounds b = playerRenderer.bounds;
+            Vector3 topLeft = levelCamera.WorldToViewportPoint(new Vector3(b.min.x, b.max.y, b.center.z));
+            Vector3 bottomRight = levelCamera.WorldToViewportPoint(new Vector3(b.max.x, b.min.y, b.center.z));
+            if (topLeft.z <= 0f) return;
+            Rect r = Rect.MinMaxRect(topLeft.x * Width, (1f - topLeft.y) * Height,
+                bottomRight.x * Width, (1f - bottomRight.y) * Height);
+            if (r.width <= 0f || r.height <= 0f) return;
+
+            Rect uv = new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height);
+            Color oldColor = GUI.color;
+            GUI.color = playerRenderer.color;
+            bool flip = playerRenderer.flipX ^ (playerRenderer.transform.lossyScale.x < 0f);
+            if (flip)
+            {
+                Matrix4x4 oldMatrix = GUI.matrix;
+                GUI.matrix = oldMatrix * Matrix4x4.TRS(new Vector3(r.center.x * 2f, 0f, 0f),
+                    Quaternion.identity, new Vector3(-1f, 1f, 1f));
+                GUI.DrawTextureWithTexCoords(r, tex, uv, true);
+                GUI.matrix = oldMatrix;
+            }
+            else
+            {
+                GUI.DrawTextureWithTexCoords(r, tex, uv, true);
+            }
+            GUI.color = oldColor;
+        }
+
+        // The three top-left buttons (pause / sorting guide / tutorial scroll).
+        // brightness < 1 lets them sit dimmed in the background behind an open page; alwaysShowTutorial
+        // keeps the tutorial icon visible (dimmed) while a tutorial page is open.
+        private void DrawToolbar(bool available, float alpha, float brightness = 1f, bool alwaysShowTutorial = false)
+        {
+            if (ArtButton(PauseButton, paused ? resumeIcon : pauseIcon, available, alpha, brightness))
+                ToggleOverlay(!paused, false);
+            if (ArtButton(BoardButton, recycleIcon, available && !paused &&
+                (!LessonPaused || lesson == Lesson.Board), alpha, brightness))
+                ToggleOverlay(false, true);
+            bool showTutorial = alwaysShowTutorial || lesson == Lesson.None;
+            if (showTutorial && ArtButton(TutorialButton, tutorialIcon,
+                available && !paused && lesson == Lesson.None, alpha, brightness))
+                OpenPreview();
         }
 
         private void DrawHUD()
         {
-            DrawProgressFill(progressAlpha);
-            Text(new Rect(1357, 46, 72, 32), $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha);
-            bool available = !guideOpen && !complete && !IsPreview;
-            if (ArtButton(PauseButton, paused ? resumeIcon : pauseIcon, available, hudAlpha))
-                ToggleOverlay(!paused, false);
-            if (ArtButton(BoardButton, recycleIcon, available && !paused &&
-                (!LessonPaused || lesson == Lesson.Board), hudAlpha))
-                ToggleOverlay(false, true);
-            if (lesson == Lesson.None && ArtButton(TutorialButton, tutorialIcon, available && !paused, hudAlpha))
-                OpenPreview();
+            float dim = settingsOpen ? 0.55f : 1f;   // match the dimmed background behind the Settings page
+            DrawProgressFill(progressAlpha, dim);
+            // progress counter sits next to the progress bar in the bottom-left corner
+            Text(new Rect(350f, Height - 28f - 38f, 120f, 32f), $"{SortedCount} / {config.totalTrashCount}", 22, true, progressAlpha * dim);
+            bool available = !settingsOpen && !guideOpen && !complete && !IsPreview;
+            DrawToolbar(available, hudAlpha, dim, settingsOpen);
 
+            Color oldInventoryColor = GUI.color;
+            GUI.color = new Color(dim, dim, dim, oldInventoryColor.a);
             for (int i = 0; i < inventory.Capacity; i++)
             {
                 Rect slot = GetInventorySlot(i);
@@ -374,6 +544,7 @@ namespace EcoQuest
                 if (item.Icon != null)
                     GUI.DrawTexture(new Rect(slot.x + 17, slot.y + 15, 48, 51), item.Icon.texture, ScaleMode.ScaleToFit, true);
             }
+            GUI.color = oldInventoryColor;
 
         }
 
@@ -382,9 +553,18 @@ namespace EcoQuest
             Fill(new Rect(0, 0, Width, Height), Shade);
             if (guideOpen)
             {
-                Rect panel = new Rect(404, 276, 720, 530);
-                Panel(panel, Cream);
-                Text(new Rect(panel.x, panel.y + 23, panel.width, 62), "Sorting guide", 38, true);
+                // keep the three HUD buttons visible but dimmed in the background behind the guide
+                DrawToolbar(false, 1f, 0.45f, true);
+                // wider green flower frame; same Fredoka font and white-with-colour-edge style as Settings
+                const float pw = 920f, ph = 895f;
+                Color oldGuiColor = GUI.color, oldContent = GUI.contentColor;
+                bool oldEnabled = GUI.enabled;
+                GUI.color = Color.white; GUI.contentColor = Color.white; GUI.enabled = true;
+                Rect panel = new Rect((Width - pw) * 0.5f, (Height - ph) * 0.5f, pw, ph);
+                if (guidePanel != null) GUI.DrawTexture(panel, guidePanel, ScaleMode.StretchToFill, true);
+                else Panel(panel, Cream);
+                GuideText(new Rect(panel.x, panel.y + 100f, panel.width, 88f), "Sorting guide", 58,
+                    Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3f);
                 string[] rules = {
                     "Paper   •   Newspaper, cardboard", "Plastic   •   Bottles, shopping bags",
                     "Glass, fabric & aluminium   •   Cans, glass bottles",
@@ -393,37 +573,155 @@ namespace EcoQuest
                 };
                 for (int i = 0; i < rules.Length; i++)
                 {
-                    Rect rect = new Rect(panel.x + 51, panel.y + 107 + i * 61, panel.width - 102, 49);
-                    Fill(new Rect(rect.x, rect.y, 5, rect.height), BinColors[i]);
-                    GUI.DrawTexture(new Rect(rect.x + 14, rect.y + 3, 34, 44), binIcons[i], ScaleMode.ScaleToFit);
-                    Text(new Rect(rect.x + 66, rect.y, rect.width - 66, rect.height), rules[i], 20);
+                    float ry = panel.y + 212f + i * 92f;
+                    // the whole group (colour bar + bin + left-aligned text) is shifted right so that
+                    // the longest line has the same margin to the left and right panel edge
+                    Fill(new Rect(panel.x + 100f, ry + 6f, 6f, 56f), BinColors[i]);
+                    GUI.DrawTexture(new Rect(panel.x + 122f, ry + 2f, 54f, 64f), binIcons[i], ScaleMode.ScaleToFit);
+                    GuideText(new Rect(panel.x + 196f, ry, panel.width - 196f - 90f, 68f), rules[i], 24,
+                        Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleLeft, 2.2f);
                 }
-                if (ActionButton(new Rect(panel.center.x - 118, panel.yMax - 84, 236, 50), "Back to level"))
-                    ToggleOverlay(false, false);
+                const float bw = 320f;
+                float bh = guideBackButton != null ? bw * guideBackButton.height / guideBackButton.width : 122f;
+                Rect back = new Rect(panel.center.x - bw * 0.5f, panel.y + 690f, bw, bh);
+                bool clicked = GuideButton(back, "Back to level");
+                GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
+                if (clicked) ToggleOverlay(false, false);
             }
             else
             {
-                // All slices use the supplied 1200 x 1280 panel coordinates.
-                GUI.DrawTexture(new Rect(464, 220, 600, 640), blankPanel);
-                GUI.DrawTextureWithTexCoords(new Rect(464, 220, 600, 200), pausePanel,
-                    new Rect(0f, 880f / 1280f, 1f, 400f / 1280f));
-                Rect resume = new Rect(574, 420, 380, 122);
-                if (ArtButton(resume, continueButton)) ToggleOverlay(false, false);
-                if (ArtButton(new Rect(574, 542, 380, 122), restartButton)) Restart();
-                if (ArtButton(new Rect(574, 664, 380, 122), homeButton)) LoadingScreen.Go("Home");
+                // Paused page: same green flower frame and Fredoka heading style as Settings,
+                // with the three newly cut button pictures (Continue / Restart / Home).
+                Color oldGuiColor = GUI.color, oldContent = GUI.contentColor;
+                bool oldEnabled = GUI.enabled;
+                GUI.color = Color.white; GUI.contentColor = Color.white; GUI.enabled = true;
+                // the HUD buttons stay in the background but dimmed, just like the rest of the page
+                DrawToolbar(false, 1f, 0.45f, true);
+                const float pw = 760f, ph = 739f;
+                Rect panel = new Rect((Width - pw) * 0.5f, (Height - ph) * 0.5f, pw, ph);
+                if (guidePanel != null) GUI.DrawTexture(panel, guidePanel, ScaleMode.StretchToFill, true);
+                else Panel(panel, Cream);
+                GuideText(new Rect(panel.x, panel.y + 74f, panel.width, 140f), "Paused", 96,
+                    Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3.8f);
+
+                const float bw = 330f;
+                float ch = pauseContinuePic != null ? bw * pauseContinuePic.height / pauseContinuePic.width : 117f;
+                float rh = pauseRestartPic != null ? bw * pauseRestartPic.height / pauseRestartPic.width : 118f;
+                float hh = pauseHomePic != null ? bw * pauseHomePic.height / pauseHomePic.width : 117f;
+                // Home on top, Restart in the middle, Continue at the bottom
+                Rect home = new Rect(panel.center.x - bw * 0.5f, panel.y + 232f, bw, hh);
+                Rect restart = new Rect(panel.center.x - bw * 0.5f, panel.y + 369f, bw, rh);
+                Rect resume = new Rect(panel.center.x - bw * 0.5f, panel.y + 506f, bw, ch);
+                bool toHome = PictureButton(home, pauseHomePic, ref pauseHomeScale, ref pauseHomeDown);
+                bool retry = PictureButton(restart, pauseRestartPic, ref pauseRestartScale, ref pauseRestartDown);
+                bool again = PictureButton(resume, pauseContinuePic, ref pauseContinueScale, ref pauseContinueDown);
                 if (lesson == Lesson.Pause) Outline(resume);
+                GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
+                if (again) ToggleOverlay(false, false);
+                if (retry) Restart();
+                if (toHome) LoadingScreen.Go("Home");
             }
         }
 
-        private static bool ArtButton(Rect rect, Texture2D art, bool enabled = true, float alpha = 1f)
+        private static bool ArtButton(Rect rect, Texture2D art, bool enabled = true, float alpha = 1f, float brightness = 1f)
         {
             bool hover = enabled && rect.Contains(Event.current.mousePosition);
             Rect draw = hover ? new Rect(rect.center - rect.size * .525f, rect.size * 1.05f) : rect;
             Color old = GUI.color;
-            GUI.color = new Color(1, 1, 1, hover ? 1f : alpha);
+            GUI.color = new Color(brightness, brightness, brightness, hover ? 1f : alpha);
             GUI.DrawTexture(draw, art, ScaleMode.ScaleToFit);
             GUI.color = old;
             return enabled && Hit(rect);
+        }
+
+        // Settings-style words: Fredoka font, white fill with a coloured edge.
+        // Every text state is given the same colour and GUI colours are reset, so hovering / clicking
+        // the words never tints them grey or pale.
+        private void GuideText(Rect rect, string value, int size, Color face, Color edge, TextAnchor align, float dist)
+        {
+            Color oldColor = GUI.color, oldContent = GUI.contentColor;
+            GUI.color = Color.white; GUI.contentColor = Color.white;
+            var st = new GUIStyle(GUI.skin.label);
+            st.font = guideFont != null ? guideFont : GUI.skin.font;
+            st.fontSize = size; st.alignment = align; st.fontStyle = FontStyle.Normal;
+            st.wordWrap = false; st.richText = false; st.clipping = TextClipping.Clip;
+            SetTextColors(st, edge);
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    GUI.Label(new Rect(rect.x + dx * dist, rect.y + dy * dist, rect.width, rect.height), value, st);
+                }
+            }
+            SetTextColors(st, face);
+            GUI.Label(rect, value, st);
+            GUI.color = oldColor; GUI.contentColor = oldContent;
+        }
+
+        private static void SetTextColors(GUIStyle st, Color c)
+        {
+            st.normal.textColor = c; st.hover.textColor = c; st.active.textColor = c; st.focused.textColor = c;
+            st.onNormal.textColor = c; st.onHover.textColor = c; st.onActive.textColor = c; st.onFocused.textColor = c;
+        }
+
+        // the green Settings-style button: hover only grows it (like Login/Register); label stays fixed
+        private bool GuideButton(Rect rect, string value)
+        {
+            Event e = Event.current;
+            bool hover = rect.Contains(e.mousePosition);
+            bool clicked = false;
+            if (e.type == EventType.MouseDown && e.button == 0 && hover)
+            {
+                guideButtonDown = true; e.Use();                 // press: shrink, release decides the click
+            }
+            else if (e.type == EventType.MouseUp && e.button == 0)
+            {
+                clicked = guideButtonDown && hover;
+                guideButtonDown = false;
+                if (clicked) e.Use();
+            }
+            if (e.type == EventType.Repaint)
+            {
+                float target = guideButtonDown ? 0.92f : hover ? 1.08f : 1f;
+                guideButtonScale = Mathf.Lerp(guideButtonScale, target, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            }
+            Rect draw = new Rect(rect.center - rect.size * (guideButtonScale * 0.5f), rect.size * guideButtonScale);
+            if (guideBackButton != null)
+            {
+                // the supplied picture already has "Back to level" baked in; hover only enlarges it
+                GUI.DrawTexture(draw, guideBackButton, ScaleMode.StretchToFill, true);
+                return clicked;
+            }
+            if (guideButton != null) GUI.DrawTexture(draw, guideButton, ScaleMode.StretchToFill, true);
+            else Fill(rect, new Color32(122, 165, 74, 255));
+            GuideText(new Rect(draw.x, draw.y + 4f, draw.width, draw.height), value, 44,
+                Color.white, new Color(0.25f, 0.45f, 0.12f), TextAnchor.MiddleCenter, 3f);
+            return clicked;
+        }
+
+        // Picture-only button (text is baked into the picture): hover 1.08, press 0.92,
+        // release inside triggers the click - same feel as the Settings buttons.
+        private bool PictureButton(Rect rect, Texture2D pic, ref float scale, ref bool down)
+        {
+            Event e = Event.current;
+            bool hover = rect.Contains(e.mousePosition);
+            bool clicked = false;
+            if (e.type == EventType.MouseDown && e.button == 0 && hover) { down = true; e.Use(); }
+            else if (e.type == EventType.MouseUp && e.button == 0)
+            {
+                clicked = down && hover;
+                down = false;
+                if (clicked) e.Use();
+            }
+            if (e.type == EventType.Repaint)
+            {
+                float target = down ? 0.92f : hover ? 1.08f : 1f;
+                scale = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            }
+            Rect draw = new Rect(rect.center - rect.size * (scale * 0.5f), rect.size * scale);
+            if (pic != null) GUI.DrawTexture(draw, pic, ScaleMode.StretchToFill, true);
+            return clicked;
         }
 
         private bool ActionButton(Rect rect, string value)

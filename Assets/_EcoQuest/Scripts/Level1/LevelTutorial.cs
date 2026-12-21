@@ -30,9 +30,10 @@ namespace EcoQuest
         private bool LessonPaused => lesson != Lesson.None && lesson != Lesson.Collect;
         private float Clock => Time.unscaledTime - started;
 
-        private static readonly Rect PauseButton = new Rect(20, 15, 92, 92);
-        private static readonly Rect BoardButton = new Rect(122, 15, 92, 92);
-        private static readonly Rect TutorialButton = new Rect(224, 15, 92, 92);
+        // same size as the settings gear / "?" buttons (78 x 78 at 1920 x 1080)
+        private static readonly Rect PauseButton = new Rect(20, 15, 78, 78);
+        private static readonly Rect BoardButton = new Rect(108, 15, 78, 78);
+        private static readonly Rect TutorialButton = new Rect(196, 15, 78, 78);
         private static readonly Color Shade = new Color(.06f, .14f, .16f, .56f);
         private static readonly Color Gold = new Color32(255, 203, 75, 255);
         private static readonly Color Sky = new Color32(193, 227, 253, 255);
@@ -181,6 +182,8 @@ namespace EcoQuest
         private void DrawPreview()
         {
             Fill(new Rect(0, 0, Width, Height), Shade);
+            // keep all three HUD buttons in the background, dimmed (the tutorial icon no longer disappears)
+            DrawToolbar(false, 1f, 0.45f, true);
             Panel(new Rect(357, 280, 814, 520), Cream);
             Rect stage = new Rect(381, 304, 766, 360);
             Panel(stage, Sky);

@@ -11,6 +11,8 @@ namespace EcoQuest
 
         private float hudAlpha = 1f;
         private float progressAlpha = 1f;
+        private const float TopHudBand = 180f;   // logical pixels from the top where the HUD buttons fade
+        private SettingsPanel gearPanel;
 
         private float StepAlpha(float alpha, bool near)
         {
@@ -20,10 +22,25 @@ namespace EcoQuest
         private void UpdateHudFade()
         {
             if (playerBody == null) return;
+            if (victoryOpen)
+            {
+                hudAlpha = 1f;
+                if (gearPanel != null) gearPanel.SetGearAlpha(1f);
+                return;
+            }
             Bounds near = playerBody.bounds;
+            Bounds raw = playerBody.bounds;
             near.Expand(fadeMargin * 2f);
             Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, TutorialButton.xMax, PauseButton.yMax);
-            hudAlpha = StepAlpha(hudAlpha, toolbar.Overlaps(ScreenBox(near)));
+            // fade all top HUD buttons once the girl reaches the upper part of the level,
+            // as well as when she is directly close to the top-left toolbar
+            bool topNear = ScreenBox(raw).yMin < TopHudBand;
+            hudAlpha = StepAlpha(hudAlpha, topNear || toolbar.Overlaps(ScreenBox(near)));
+
+            // keep the top-right settings gear in sync with the top-left buttons
+            if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
+            if (gearPanel != null) gearPanel.SetGearAlpha(hudAlpha);
+
             if (progressFrame == null) return;
             progressAlpha = StepAlpha(progressAlpha, near.Intersects(progressFrame.bounds));
             var color = progressFrame.color;

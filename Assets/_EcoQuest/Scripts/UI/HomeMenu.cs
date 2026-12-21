@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -29,9 +30,46 @@ namespace EcoQuest
             if (codexButton != null) codexButton.onClick.AddListener(() => { if (codexBook != null) codexBook.Open(); });
             if (achievementButton != null) achievementButton.onClick.AddListener(() => { if (achievementsPanel != null) achievementsPanel.Open(); });
             if (mapButton != null) mapButton.onClick.AddListener(OpenMap);
+
+            // brand-new player: show the Home guide (avatar -> achievements -> garbage book -> map) once
+            var p = PlayerProfile.Current;
+            if (!p.seenHomeTutorial && !p.profileSaved) StartCoroutine(StartTutorial());
         }
 
-        // name, avatar and the "Click to edit" hint follow the saved profile of the logged-in account
+        IEnumerator StartTutorial()
+        {
+            yield return null;                       // let the Home layout finish first
+            if (FindObjectOfType<HomeTutorial>() != null) yield break;
+            // the avatar step highlights the round avatar + its frame + the player's name together
+            RectTransform face = profileButton != null ? profileButton.transform.Find("FaceMask") as RectTransform : null;
+            RectTransform frame = profileButton != null ? profileButton.transform.Find("AvatarFrame") as RectTransform : null;
+            RectTransform nameRt = profileButton != null ? profileButton.transform.Find("Name") as RectTransform : null;
+            RectTransform[] prof;
+            if (face != null || frame != null || nameRt != null) prof = new[] { face, frame, nameRt };
+            else if (profileButton != null) prof = new[] { profileButton.transform as RectTransform };
+            else prof = new RectTransform[0];
+
+            RectTransform ach = achievementButton != null ? achievementButton.transform as RectTransform : null;
+            RectTransform book = codexButton != null ? codexButton.transform as RectTransform : null;
+            RectTransform map = mapButton != null ? mapButton.transform as RectTransform : null;
+            var tutorial = gameObject.AddComponent<HomeTutorial>();
+            tutorial.Begin(new RectTransform[][]
+            {
+                prof,
+                new[] { ach },
+                new[] { book },
+                new[] { map }
+            }, () =>
+            {
+                var pl = PlayerProfile.Current;
+                pl.seenHomeTutorial = true;
+                pl.Save();
+                OpenMap();
+            });
+        }
+
+        // name and avatar follow the saved profile of the logged-in account.
+        // The old permanent "Click to edit" hint is never shown: the new-player guide explains the avatar instead.
         void RefreshProfile()
         {
             var p = PlayerProfile.Current;
@@ -41,7 +79,7 @@ namespace EcoQuest
                 var sp = profilePanel.GetAvatar(p.avatar);
                 if (sp != null) faceImage.sprite = sp;
             }
-            if (hintObject != null) hintObject.SetActive(!p.profileSaved);
+            if (hintObject != null) hintObject.SetActive(false);
         }
 
         void OpenMap()

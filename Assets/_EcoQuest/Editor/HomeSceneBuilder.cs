@@ -241,6 +241,17 @@ namespace EcoQuest
         [MenuItem("EcoQuest/Profile/Levels cleared = 2 (test)")] static void L2() { SetLevelsTest(2); }
         [MenuItem("EcoQuest/Profile/Levels cleared = 4 (test)")] static void L4() { SetLevelsTest(4); }
 
+        [MenuItem("EcoQuest/Profile/Reset Home Tutorial (test)")]
+        static void ResetHomeTutorialTest()
+        {
+            string who = string.IsNullOrEmpty(AccountManager.LastUser) ? "Guest" : AccountManager.LastUser;
+            PlayerProfile.Load(who);
+            PlayerProfile.Current.seenHomeTutorial = false;
+            PlayerProfile.Current.profileSaved = false;
+            PlayerProfile.Current.Save();
+            Debug.Log("Profile of " + who + ": Home tutorial reset (test).");
+        }
+
         [MenuItem("EcoQuest/Codex/Reset Garbage Book")]
         static void ResetCodexTest() { TrashCodex.Reset(); Debug.Log("Garbage Book reset."); }
 

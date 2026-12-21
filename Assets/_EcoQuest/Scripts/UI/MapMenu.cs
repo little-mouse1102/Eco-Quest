@@ -56,6 +56,13 @@ namespace EcoQuest
         Image rollLeft, rollRight, titleImage;
         int cleared;
         float revealT;
+        // after a Victory page: show the just-cleared level's litter vanish, then the next level colour appear
+        int victoryReveal;
+        CanvasGroup[] zoneGroups;
+        RectTransform revealOldTrash, revealGreyNext;
+        CanvasGroup revealGreyGroup;
+        RectTransform nextButtonRt;
+        CanvasGroup nextButtonGroup;
 
         float S { get { return MapW / ImgW; } }   // same scale on both axes (1600/2048 = 900/1152)
         Vector2 ToMap(float px, float py) { return new Vector2((px - ImgW * 0.5f) * S, (ImgH * 0.5f - py) * S); }
@@ -65,7 +72,11 @@ namespace EcoQuest
             Time.timeScale = 1f;
             var p = PlayerProfile.Current;
             cleared = p != null ? Mathf.Clamp(p.levelsCleared, 0, 4) : 0;
+            victoryReveal = VictoryState.PendingMapReveal;
+            VictoryState.PendingMapReveal = 0;
+            if (victoryReveal < 1 || victoryReveal > cleared) victoryReveal = 0;
             int opened = Mathf.Min(4, cleared + 1);
+            zoneGroups = new CanvasGroup[4];
 
             mapView = Node(transform, "MapView", MapW, MapH);
             mapView.anchoredPosition = new Vector2(0f, -80f);   // move the whole map a little down, room for the "Map" title
@@ -92,10 +103,20 @@ namespace EcoQuest
             pic.rectTransform.sizeDelta = new Vector2(MapW, MapH);
 
             for (int i = 0; i < opened; i++)            // colour spreads over every open level
-                PlaceRect(Img(content, "Colour" + (i + 1), zoneSprites[i]).rectTransform, zoneRects[i], new Vector2(0.5f, 0.5f));
+            {
+                var zone = Img(content, "Colour" + (i + 1), zoneSprites[i]);
+                PlaceRect(zone.rectTransform, zoneRects[i], new Vector2(0.5f, 0.5f));
+                // the newly unlocked next level starts grey; its colour fades in after the litter vanishes
+                if (victoryReveal > 0 && i == victoryReveal)
+                {
+                    zoneGroups[i] = zone.gameObject.AddComponent<CanvasGroup>();
+                    zoneGroups[i].alpha = 0f;
+                }
+            }
 
             for (int lv = 1; lv <= 4; lv++) BuildStop(lv, lv <= opened);
             for (int i = 0; i < 4; i++) BuildTrash(i);
+            BuildVictoryReveal(victoryReveal);
 
             // rollers sit outside the unroll window (not clipped), on top of the map
             rollLeft = Roll(mapView, "RollerLeft", rollLeftSprite);
@@ -124,10 +145,24 @@ namespace EcoQuest
             }
 
             BuildBackButton();
+            BuildNextButton();
             Layout(0f);
         }
 
-        void Start() { StartCoroutine(Play()); }
+        void Start()
+        {
+            StartCoroutine(Play());
+            if (victoryReveal > 0) StartCoroutine(PlayVictoryReveal());
+        }
+
+        // Test helper: on the Map page press F9 to replay the "litter disappears -> next level colour" reveal
+        // for the most recently cleared level without playing through it again.
+        void Update()
+        {
+            if (!Input.GetKeyDown(KeyCode.F9) || cleared < 1 || LoadingScreen.Busy) return;
+            VictoryState.PendingMapReveal = Mathf.Clamp(cleared, 1, 4);
+            LoadingScreen.Go(SceneManager.GetActiveScene().name);
+        }
 
         // full size in the middle of the screen; only shrinks if the window is too narrow for the scroll
         void LateUpdate()
@@ -173,6 +208,136 @@ namespace EcoQuest
             }
             labelsGroup.alpha = 1f;
             if (titleImage != null) titleImage.color = Color.white;
+            // the Next button appears after the scroll opens; when the map is showing the
+            // "litter disappears" reveal, PlayVictoryReveal reveals it after that instead
+            if (cleared >= 4 && victoryReveal <= 0 && nextButtonGroup != null) yield return RevealNextButton();
+        }
+
+        IEnumerator RevealNextButton()
+        {
+            nextButtonGroup.blocksRaycasts = false;
+            nextButtonGroup.interactable = false;
+            const float dur = 0.35f;
+            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
+                nextButtonGroup.alpha = k;
+                if (nextButtonRt != null) nextButtonRt.localScale = Vector3.one * Mathf.Lerp(0.75f, 1f, k);
+                yield return null;
+            }
+            nextButtonGroup.alpha = 1f;
+            nextButtonGroup.blocksRaycasts = true;
+            nextButtonGroup.interactable = true;
+            if (nextButtonRt != null) nextButtonRt.localScale = Vector3.one;
+        }
+
+        // Build the temporary overlays that let the player see the result of the level they just finished:
+        // the old coloured litter on the cleared level, and a grey copy of the newly unlocked next level.
+        void BuildVictoryReveal(int level)
+        {
+            if (level < 1 || level > 4 || level > cleared) return;
+
+            revealOldTrash = Node(content, "VictoryOldTrash", MapW, MapH);
+            if (trashSprites != null)
+            {
+                foreach (var t in Trash[level - 1])
+                {
+                    if (t.sprite >= trashSprites.Length || trashSprites[t.sprite] == null) continue;
+                    var s = trashSprites[t.sprite];
+                    var im = Img(revealOldTrash, "OldLitter", s);
+                    float h = t.h * S, w = h * s.rect.width / s.rect.height;
+                    im.rectTransform.sizeDelta = new Vector2(w, h);
+                    im.rectTransform.anchoredPosition = ToMap(t.x, t.y);
+                    im.preserveAspect = true;
+                    im.raycastTarget = false;
+                }
+            }
+
+            int next = level + 1;
+            if (next > 4 || next > cleared + 1) return;
+            revealGreyNext = Node(content, "VictoryGreyNext", MapW, MapH);
+            var parts = Node(revealGreyNext, "Parts", MapW, MapH);
+            if (partLevels != null && partGreySprites != null)
+            {
+                for (int k = 0; k < partLevels.Length; k++)
+                {
+                    if (partLevels[k] != next) continue;
+                    if (k >= partGreySprites.Length || partGreySprites[k] == null) continue;
+                    var im = Img(parts, "GreyPart", partGreySprites[k]);
+                    im.raycastTarget = false;
+                    PlaceRect(im.rectTransform, partRects[k], partPivots[k]);
+                }
+            }
+            if (trashGreySprites != null)
+            {
+                foreach (var t in Trash[next - 1])
+                {
+                    if (t.sprite >= trashGreySprites.Length || trashGreySprites[t.sprite] == null) continue;
+                    var s = trashGreySprites[t.sprite];
+                    var im = Img(revealGreyNext, "GreyLitter", s);
+                    float h = t.h * S, w = h * s.rect.width / s.rect.height;
+                    im.rectTransform.sizeDelta = new Vector2(w, h);
+                    im.rectTransform.anchoredPosition = ToMap(t.x, t.y);
+                    im.preserveAspect = true;
+                    im.raycastTarget = false;
+                }
+            }
+            revealGreyGroup = revealGreyNext.gameObject.AddComponent<CanvasGroup>();
+            revealGreyGroup.blocksRaycasts = false;
+            revealGreyGroup.interactable = false;
+        }
+
+        IEnumerator PlayVictoryReveal()
+        {
+            // wait until the scroll has unrolled and its labels are visible
+            yield return new WaitForSecondsRealtime(1.95f);
+
+            // 1) the litter of the just-cleared level pops and disappears
+            if (revealOldTrash != null)
+            {
+                var imgs = revealOldTrash.GetComponentsInChildren<Image>();
+                const float dur = 0.9f;
+                for (float time = 0f; time < dur; time += Time.unscaledDeltaTime)
+                {
+                    for (int i = 0; i < imgs.Length; i++)
+                    {
+                        var im = imgs[i];
+                        if (im == null) continue;
+                        float local = Mathf.Clamp01((time - i * 0.1f) / 0.55f);
+                        var c = im.color; c.a = 1f - local; im.color = c;
+                        float sc = 1f - local * 0.8f;
+                        im.transform.localScale = new Vector3(sc, sc, 1f);
+                    }
+                    yield return null;
+                }
+                Destroy(revealOldTrash.gameObject);
+                revealOldTrash = null;
+            }
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            // 2) the next level: grey overlay fades away while its colour fades in
+            CanvasGroup nextColour = (zoneGroups != null && victoryReveal >= 0 && victoryReveal < zoneGroups.Length)
+                ? zoneGroups[victoryReveal] : null;
+            if (revealGreyGroup != null || nextColour != null)
+            {
+                float dur = 0.95f;
+                for (float time = 0f; time < dur; time += Time.unscaledDeltaTime)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / dur));
+                    if (revealGreyGroup != null) revealGreyGroup.alpha = 1f - t;
+                    if (nextColour != null) nextColour.alpha = t;
+                    yield return null;
+                }
+                if (revealGreyGroup != null) revealGreyGroup.alpha = 0f;
+                if (nextColour != null) nextColour.alpha = 1f;
+            }
+            if (revealGreyNext != null)
+            {
+                Destroy(revealGreyNext.gameObject);
+                revealGreyNext = null;
+            }
+            // only now (after the litter has disappeared) let the final Next button appear
+            if (cleared >= 4 && nextButtonGroup != null) yield return RevealNextButton();
         }
 
         void BuildStop(int level, bool isOpen)
@@ -254,7 +419,8 @@ namespace EcoQuest
             root.transform.SetParent(transform, false);
             var rt = root.transform as RectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(60f, -36f);
+            // a little further left, as requested (this is the map's Back button)
+            rt.anchoredPosition = new Vector2(30f, -36f);
             Sprite sp = backSprite != null ? backSprite : goldButton;
             float h = sp != null ? 230f * sp.rect.height / sp.rect.width : 92f;
             rt.sizeDelta = new Vector2(230f, h);
@@ -278,6 +444,70 @@ namespace EcoQuest
             var nav = btn.navigation; nav.mode = Navigation.Mode.None; btn.navigation = nav;
             var juice = root.AddComponent<ButtonJuice>();
             juice.art = art.rectTransform;
+        }
+
+        // Bottom-right "Next" button: only after all four levels are cleared; it opens the final Ending.
+        void BuildNextButton()
+        {
+            var root = new GameObject("NextButton", typeof(RectTransform));
+            root.transform.SetParent(transform, false);
+            var rt = root.transform as RectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(1f, 0f);
+            // lower it so the button overlaps the bottom-right edge of the map scroll
+            rt.anchoredPosition = new Vector2(-60f, 6f);
+
+            var sp = goldButton;
+            float h = sp != null ? 230f * sp.rect.height / sp.rect.width : 78f;
+            rt.sizeDelta = new Vector2(230f, h);
+
+            var art = Img(root.transform, "Art", sp);
+            var artRt = art.rectTransform;
+            artRt.anchorMin = Vector2.zero; artRt.anchorMax = Vector2.one;
+            artRt.offsetMin = Vector2.zero; artRt.offsetMax = Vector2.zero;
+            art.preserveAspect = true;
+            art.raycastTarget = true;
+
+            var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            // label is a child of Art, so ButtonJuice scales the text together with the button picture
+            label.transform.SetParent(art.transform, false);
+            var lrt = label.transform as RectTransform;
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
+            var txt = label.GetComponent<Text>();
+            txt.font = font;
+            txt.text = "Next";
+            txt.fontSize = 48;
+            txt.color = Color.white;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.raycastTarget = false;
+            var outline = label.AddComponent<Outline>();
+            outline.effectColor = Navy;
+            outline.effectDistance = new Vector2(3f, -3f);
+
+            var btn = root.AddComponent<Button>();
+            btn.targetGraphic = art;
+            btn.onClick.AddListener(() => LoadingScreen.Go("Ending"));
+            var colors = btn.colors;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = Color.white;
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
+            var nav = btn.navigation; nav.mode = Navigation.Mode.None; btn.navigation = nav;
+            var juice = root.AddComponent<ButtonJuice>();
+            juice.art = art.rectTransform;
+
+            nextButtonRt = rt;
+            nextButtonGroup = root.AddComponent<CanvasGroup>();
+            if (cleared >= 4)
+            {
+                nextButtonGroup.alpha = 0f;
+                nextButtonGroup.blocksRaycasts = false;
+                nextButtonGroup.interactable = false;
+                rt.localScale = Vector3.one * 0.75f;
+            }
+            root.SetActive(cleared >= 4);
         }
 
         void OnStop(int i)

@@ -60,12 +60,16 @@ namespace EcoQuest
                 waiting = false;
                 level.SetTideWaiting(false);
             }
-            else if (!waiting && active &&
-                (playerShape.bounds.min.y < surface || level.ashi.transform.position.y < surface - .06f))
+            else if (!waiting && active)
             {
-                waiting = true;
-                stillTime = 0f;
-                level.SetTideWaiting(true);
+                bool girlInWater = playerShape.bounds.min.y < surface;
+                bool ashiInWater = level.ashi.transform.position.y < surface - .06f;
+                if (girlInWater || ashiInWater)
+                {
+                    waiting = true;
+                    stillTime = 0f;
+                    level.SetTideWaiting(true, girlInWater);   // tell the level whether the girl herself was reached
+                }
             }
 
             Vector2 position = playerBody.position;

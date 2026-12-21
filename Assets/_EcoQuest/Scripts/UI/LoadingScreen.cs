@@ -36,13 +36,16 @@ namespace EcoQuest
         public static void Go(string sceneName)
         {
             if (Busy) return;
-            if (cached == null) // entering a single scene directly in the editor
+            Time.timeScale = 1f;
+            if (cached == null)
             {
-                Time.timeScale = 1f;
-                pending = SceneManager.LoadSceneAsync(sceneName);
+                // first transition after starting a scene directly in the editor: enter the Loading scene first
+                nextScene = sceneName;
+                pending = SceneManager.LoadSceneAsync("Loading");
                 return;
             }
-            cached.StartCoroutine(cached.Transition(sceneName, false));
+            // every page switch shows the full loading page (Earth turns clean and bar reaches 100%)
+            cached.StartCoroutine(cached.Transition(sceneName, true));
         }
 
         [Header("World")]
@@ -225,7 +228,8 @@ namespace EcoQuest
 
         void Apply(float p)
         {
-            float green = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.85f, p));   // the change takes most of the bar
+            // the Earth / sky finish turning clean exactly when the progress bar reaches 100%
+            float green = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 1f, p));
             if (cleanMat != null)
             {
                 // the green Earth and the blue sky spread from left to right

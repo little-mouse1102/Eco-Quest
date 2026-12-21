@@ -10,6 +10,8 @@ namespace EcoQuest
     {
         public static int Level = 1;
         public static string NextScene = "Level2_WaterwayCleanup";
+        // set when "Next Level" is pressed: the Map plays the clearing animation for this level
+        public static int PendingMapReveal;
     }
 
     // The shared victory page (Scenes/Victory.unity). It is a standalone UI page: this script fills in the
@@ -64,6 +66,14 @@ namespace EcoQuest
         void Start()
         {
             Time.timeScale = 1f;
+            // When Victory is loaded additively over a level, keep the level's camera visible behind it:
+            // disable the camera that came with the Victory scene (it would otherwise clear the background).
+            if (FindObjectsOfType<Camera>().Length > 1)
+            {
+                foreach (var root in gameObject.scene.GetRootGameObjects())
+                    foreach (var cam in root.GetComponentsInChildren<Camera>(true))
+                        if (cam != null) cam.gameObject.SetActive(false);
+            }
             if (FindObjectOfType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             // settings gear is on the level's overlay canvas; lift it above the victory page so it stays usable there
@@ -111,7 +121,15 @@ namespace EcoQuest
             if (nextButton != null)
             {
                 nextButton.gameObject.SetActive(true);
-                nextButton.onClick.AddListener(() => LoadingScreen.Go(lastLevel ? "Ending" : VictoryState.NextScene));
+                // Next Level goes back to the Map first, so the player sees the cleared level colour,
+                // its trash disappear and the next level unlock there before entering it.
+                nextButton.onClick.AddListener(() =>
+                {
+                    // every level (including the last one) goes back to the Map first;
+                    // after level 4 the Map shows its bottom-right Next button, which leads to Ending.
+                    VictoryState.PendingMapReveal = level;
+                    LoadingScreen.Go("Map");
+                });
                 var label = nextButton.GetComponentInChildren<Text>();
                 if (label != null) label.text = lastLevel ? "End" : "Next Level";
             }
