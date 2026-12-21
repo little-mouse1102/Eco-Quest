@@ -255,9 +255,10 @@ namespace EcoQuest
                     bool backAboveDeck = playerBounds.min.y >= deck.max.y &&
                         playerBounds.center.x >= deck.min.x && playerBounds.center.x <= deck.max.x;
                     bool clear = playerBounds.min.x > deck.max.x || playerBounds.max.x < deck.min.x ||
-                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f ||
-                        playerBounds.min.y < deck.max.y - .12f;
-                    if (!force && !backAboveDeck && !clear) continue;
+                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f;
+                    // Re-enabling a fixed platform while the bodies still overlap can catch the player on its lip.
+                    bool clearedCrateEdge = edge == cratePlatform && playerBounds.min.y < deck.max.y - .12f;
+                    if (!force && !backAboveDeck && !clear && !clearedCrateEdge) continue;
                     Physics2D.IgnoreCollision(bodyCollider, edge, false);
                 }
                 edgesBeingCleared.RemoveAt(i);
