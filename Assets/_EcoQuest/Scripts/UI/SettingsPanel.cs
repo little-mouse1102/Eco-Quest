@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // Settings: a gear button (left of the "?" button) that opens a panel with Volume, Music, Log out and Quit Game.
-    // It installs itself on every page except the Loading page, so no scene needs to be rebuilt.
+    // It installs itself on every page except the Loading and Saving pages, so no scene needs to be rebuilt.
     // Pictures come from Resources/Settings (Gear.png can be replaced by a new picture with the same name).
     public sealed class SettingsPanel : MonoBehaviour
     {
@@ -20,7 +20,7 @@ namespace EcoQuest
             GameSettings.Apply();
             SceneManager.sceneLoaded += (s, m) =>
             {
-                if (s.name == "Loading") return;          // every page except the loading page
+                if (s.name == "Loading" || s.name == "Saving") return;
                 if (FindObjectOfType<SettingsPanel>() != null) return;
                 if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
                     new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
