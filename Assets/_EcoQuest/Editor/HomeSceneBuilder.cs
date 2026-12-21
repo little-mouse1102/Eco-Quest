@@ -241,6 +241,22 @@ namespace EcoQuest
         [MenuItem("EcoQuest/Profile/Levels cleared = 2 (test)")] static void L2() { SetLevelsTest(2); }
         [MenuItem("EcoQuest/Profile/Levels cleared = 4 (test)")] static void L4() { SetLevelsTest(4); }
 
+        [MenuItem("EcoQuest/Profile/Reset Level 1 Tutorial (test)")]
+        static void ResetLevel1TutorialTest()
+        {
+            // clear the tutorial flags for every local account (and the guest) so the current login works too
+            PlayerPrefs.DeleteKey("EcoQuest.Tutorial.Newspaper.guest");
+            PlayerPrefs.DeleteKey("EcoQuest.Tutorial.Level1_AFreshBeginning.guest");
+            foreach (string name in AccountManager.AllNames())
+            {
+                string suffix = "player." + name;
+                PlayerPrefs.DeleteKey("EcoQuest.Tutorial.Newspaper." + suffix);
+                PlayerPrefs.DeleteKey("EcoQuest.Tutorial.Level1_AFreshBeginning." + suffix);
+            }
+            PlayerPrefs.Save();
+            Debug.Log("Level 1 initial tutorial reset for every account (test).");
+        }
+
         [MenuItem("EcoQuest/Profile/Reset Home Tutorial (test)")]
         static void ResetHomeTutorialTest()
         {

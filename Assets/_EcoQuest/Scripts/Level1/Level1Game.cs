@@ -94,9 +94,10 @@ namespace EcoQuest
             clear.backgroundColor = levelCamera.backgroundColor;
             clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
-            PlaceProgressBarBottomLeft();
+            PlaceProgressBarTopCenter();
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
+            PlaceBackpackBottomCenter();
             inventory = Player.GetComponent<Inventory>();
 	    HookUnlockCards(); 
             interactor = Player.GetComponent<PlayerInteractor>();
@@ -411,24 +412,47 @@ namespace EcoQuest
             GUI.matrix = oldMatrix;
         }
 
-        // Put the leaf progress bar in the bottom-left corner of every level (the same for all 4 levels).
-        private void PlaceProgressBarBottomLeft()
+        // Put the leaf progress bar at the top centre of every level, on the same horizontal
+        // centre line as the settings gear (logical y = 22 + 78/2 = 61).
+        private void PlaceProgressBarTopCenter()
         {
             if (progressFrame == null || levelCamera == null) return;
             float viewHeight = 2f * levelCamera.orthographicSize;
             float viewWidth = viewHeight * Width / Height;
             Vector3 c = levelCamera.transform.position;
             Bounds b = progressFrame.bounds;
-            const float marginX = 14f, marginY = 44f; // logical pixels at 1528 x 1080
-            float x = c.x - viewWidth * 0.5f + marginX / Width * viewWidth + b.size.x * 0.5f;
-            float y = c.y - viewHeight * 0.5f + marginY / Height * viewHeight + b.size.y * 0.5f;
-            progressFrame.transform.position = new Vector3(x, y, progressFrame.transform.position.z);
-
-            // keep the "0 / 4" counter vertically centered with the bar
             float barWidth = b.size.x / viewWidth * Width;
             float barHeight = b.size.y / viewHeight * Height;
-            float centerY = Height - marginY - barHeight * 0.5f;
-            progressCountRect = new Rect(marginX + barWidth - 30f, centerY - 16f, 120f, 32f);
+            const float centerY = 61f; // matches the settings gear / top HUD row
+            // use true screen centre and move by the bounds centre (works even if pivot / viewport offset)
+            Rect pr = levelCamera.pixelRect;
+            float vx = pr.width > 0f ? Mathf.Clamp01((Screen.width * 0.5f - pr.x) / pr.width) : 0.5f;
+            float worldX = levelCamera.ViewportToWorldPoint(new Vector3(vx, 0.5f, -levelCamera.transform.position.z)).x;
+            float worldY = c.y + viewHeight * 0.5f - centerY / Height * viewHeight;
+            Vector3 delta = new Vector3(worldX - b.center.x, worldY - b.center.y, 0f);
+            progressFrame.transform.position += delta;
+
+            // "0 / 4" sits just to the right of the bar, vertically centred with it
+            progressCountRect = new Rect((Width - barWidth) * 0.5f + barWidth - 30f, centerY - 16f, 120f, 32f);
+        }
+
+        // Put the backpack tray (the four item cells) at the bottom centre of every level.
+        private void PlaceBackpackBottomCenter()
+        {
+            if (backpackFrame == null || levelCamera == null) return;
+            float viewHeight = 2f * levelCamera.orthographicSize;
+            float viewWidth = viewHeight * Width / Height;
+            Vector3 c = levelCamera.transform.position;
+            Bounds b = backpackFrame.bounds;
+            float trayHeight = b.size.y / viewHeight * Height;
+            const float bottomMargin = 14f;
+            float centerY = Height - bottomMargin - trayHeight * 0.5f;
+            Rect pr = levelCamera.pixelRect;
+            float vx = pr.width > 0f ? Mathf.Clamp01((Screen.width * 0.5f - pr.x) / pr.width) : 0.5f;
+            float worldX = levelCamera.ViewportToWorldPoint(new Vector3(vx, 0.5f, -levelCamera.transform.position.z)).x;
+            float worldY = c.y + viewHeight * 0.5f - centerY / Height * viewHeight;
+            Vector3 delta = new Vector3(worldX - b.center.x, worldY - b.center.y, 0f);
+            backpackFrame.transform.position += delta;
         }
 
         private void DrawProgressFill(float alpha = 1f, float brightness = 1f)
@@ -486,14 +510,22 @@ namespace EcoQuest
         {
             if (playerRenderer == null || !playerRenderer.enabled || playerBody == null) return;
             if (ScreenBox(playerBody.bounds).yMin >= TopHudBand) return;
-            Sprite sp = playerRenderer.sprite;
+            DrawWorldRenderer(playerRenderer);
+        }
+
+        // Draw a world sprite above the HUD / dim layer in its original colours. Used by the tutorial's
+        // Home-style highlights so the target object shows in colour while everything else is dimmed.
+        private void DrawWorldRenderer(SpriteRenderer sr)
+        {
+            if (sr == null || !sr.enabled || !sr.gameObject.activeInHierarchy) return;
+            Sprite sp = sr.sprite;
             if (sp == null) return;
             Texture2D tex = sp.texture;
             if (tex == null) return;
             Rect tr = sp.textureRect;
             if (tr.width <= 0f || tr.height <= 0f) return;
 
-            Bounds b = playerRenderer.bounds;
+            Bounds b = sr.bounds;
             Vector3 topLeft = levelCamera.WorldToViewportPoint(new Vector3(b.min.x, b.max.y, b.center.z));
             Vector3 bottomRight = levelCamera.WorldToViewportPoint(new Vector3(b.max.x, b.min.y, b.center.z));
             if (topLeft.z <= 0f) return;
@@ -503,8 +535,8 @@ namespace EcoQuest
 
             Rect uv = new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height);
             Color oldColor = GUI.color;
-            GUI.color = playerRenderer.color;
-            bool flip = playerRenderer.flipX ^ (playerRenderer.transform.lossyScale.x < 0f);
+            GUI.color = sr.color;
+            bool flip = sr.flipX ^ (sr.transform.lossyScale.x < 0f);
             if (flip)
             {
                 Matrix4x4 oldMatrix = GUI.matrix;
@@ -520,7 +552,7 @@ namespace EcoQuest
             GUI.color = oldColor;
         }
 
-        private void DrawProgressCounter(float alpha)
+        private void DrawProgressCounter(float alpha, bool highlighted = false)
         {
             if (progressCountStyle == null)
             {
@@ -535,12 +567,28 @@ namespace EcoQuest
             st.fontSize = 22;
             st.wordWrap = false;
             st.richText = false;
-            Color c = new Color(Ink.r, Ink.g, Ink.b, 1f);
-            st.normal.textColor = c; st.hover.textColor = c; st.active.textColor = c; st.focused.textColor = c;
-            st.onNormal.textColor = c; st.onHover.textColor = c; st.onActive.textColor = c; st.onFocused.textColor = c;
+            Color face = highlighted ? Color.white : new Color(Ink.r, Ink.g, Ink.b, 1f);
+            Color edge = highlighted ? new Color(0.36f, 0.62f, 0.22f, 1f) : face;
+            st.normal.textColor = edge; st.hover.textColor = edge; st.active.textColor = edge; st.focused.textColor = edge;
+            st.onNormal.textColor = edge; st.onHover.textColor = edge; st.onActive.textColor = edge; st.onFocused.textColor = edge;
             Color old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
-            GUI.Label(progressCountRect, $"{SortedCount} / {config.totalTrashCount}", st);
+            string count = $"{SortedCount} / {config.totalTrashCount}";
+            if (highlighted)
+            {
+                // white number with a green edge, so it stays readable on the dimmed tutorial background
+                const float d = 2.5f;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        GUI.Label(new Rect(progressCountRect.x + dx * d, progressCountRect.y + dy * d,
+                            progressCountRect.width, progressCountRect.height), count, st);
+                    }
+            }
+            st.normal.textColor = face; st.hover.textColor = face; st.active.textColor = face; st.focused.textColor = face;
+            st.onNormal.textColor = face; st.onHover.textColor = face; st.onActive.textColor = face; st.onFocused.textColor = face;
+            GUI.Label(progressCountRect, count, st);
             GUI.color = old;
         }
 
@@ -666,6 +714,16 @@ namespace EcoQuest
                 float bh = guideBackButton != null ? bw * guideBackButton.height / guideBackButton.width : 122f;
                 Rect back = new Rect(panel.center.x - bw * 0.5f, panel.y + 690f, bw, bh);
                 bool clicked = GuideButton(back, "Back to level");
+                if (lesson == Lesson.Board)
+                {
+                    // tutorial: keep only Back to level in colour, dim the rest of the guide, show the mouse hint
+                    Fill(new Rect(0, 0, Width, Height), new Color(Shade.r, Shade.g, Shade.b, 0.5f));
+                    Rect draw = new Rect(back.center - back.size * (guideButtonScale * 0.5f),
+                        back.size * guideButtonScale);
+                    if (guideBackButton != null) GUI.DrawTexture(draw, guideBackButton, ScaleMode.StretchToFill, true);
+                    else if (guideButton != null) GUI.DrawTexture(draw, guideButton, ScaleMode.StretchToFill, true);
+                    DrawMouseHint(back);
+                }
                 GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
                 if (clicked) ToggleOverlay(false, false);
             }
@@ -693,10 +751,20 @@ namespace EcoQuest
                 Rect home = new Rect(panel.center.x - bw * 0.5f, panel.y + 232f, bw, hh);
                 Rect restart = new Rect(panel.center.x - bw * 0.5f, panel.y + 369f, bw, rh);
                 Rect resume = new Rect(panel.center.x - bw * 0.5f, panel.y + 506f, bw, ch);
-                bool toHome = PictureButton(home, pauseHomePic, ref pauseHomeScale, ref pauseHomeDown);
-                bool retry = PictureButton(restart, pauseRestartPic, ref pauseRestartScale, ref pauseRestartDown);
+                bool tutorialPause = lesson == Lesson.Pause;
+                bool toHome = PictureButton(home, pauseHomePic, ref pauseHomeScale, ref pauseHomeDown, !tutorialPause);
+                bool retry = PictureButton(restart, pauseRestartPic, ref pauseRestartScale, ref pauseRestartDown, !tutorialPause);
                 bool again = PictureButton(resume, pauseContinuePic, ref pauseContinueScale, ref pauseContinueDown);
-                if (lesson == Lesson.Pause) Outline(resume);
+                if (lesson == Lesson.Pause)
+                {
+                    // Home-style tutorial highlight: dim the rest of the pause page and keep only
+                    // the Continue button in colour (no rectangular frame), with the little mouse hint.
+                    Fill(new Rect(0, 0, Width, Height), new Color(Shade.r, Shade.g, Shade.b, 0.5f));
+                    Rect draw = new Rect(resume.center - resume.size * (pauseContinueScale * 0.5f),
+                        resume.size * pauseContinueScale);
+                    if (pauseContinuePic != null) GUI.DrawTexture(draw, pauseContinuePic, ScaleMode.StretchToFill, true);
+                    DrawMouseHint(resume);
+                }
                 GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
                 if (again) ToggleOverlay(false, false);
                 if (retry) Restart();
@@ -783,12 +851,19 @@ namespace EcoQuest
 
         // Picture-only button (text is baked into the picture): hover 1.08, press 0.92,
         // release inside triggers the click - same feel as the Settings buttons.
-        private bool PictureButton(Rect rect, Texture2D pic, ref float scale, ref bool down)
+        private bool PictureButton(Rect rect, Texture2D pic, ref float scale, ref bool down, bool enabled = true)
         {
             Event e = Event.current;
-            bool hover = rect.Contains(e.mousePosition);
+            bool hover = enabled && rect.Contains(e.mousePosition);
             bool clicked = false;
-            if (e.type == EventType.MouseDown && e.button == 0 && hover) { down = true; e.Use(); }
+            if (!enabled)
+            {
+                down = false;
+            }
+            else if (e.type == EventType.MouseDown && e.button == 0 && hover)
+            {
+                down = true; e.Use();
+            }
             else if (e.type == EventType.MouseUp && e.button == 0)
             {
                 clicked = down && hover;
@@ -797,7 +872,7 @@ namespace EcoQuest
             }
             if (e.type == EventType.Repaint)
             {
-                float target = down ? 0.92f : hover ? 1.08f : 1f;
+                float target = !enabled ? 1f : down ? 0.92f : hover ? 1.08f : 1f;
                 scale = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
             }
             Rect draw = new Rect(rect.center - rect.size * (scale * 0.5f), rect.size * scale);

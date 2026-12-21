@@ -163,9 +163,12 @@ namespace EcoQuest
             if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) directions |= 8;
             if (directions == 15)
             {
-                lesson = Lesson.Collect;
-                interactor.LessonTarget = () => inventory.Items.Contains(paper)
-                    ? (IInteractable)paperBin : newspaper;
+                // the keyboard / game-console lesson is finished: go straight back to normal gameplay,
+                // with no dim / bright tutorial areas any more
+                lesson = Lesson.None;
+                interactor.LessonTarget = null;
+                PlayerPrefs.SetInt(TutorialKey, 1);
+                PlayerPrefs.Save();
                 ToggleOverlay(false, false);
             }
         }
@@ -174,24 +177,30 @@ namespace EcoQuest
         {
             switch (lesson)
             {
-                case Lesson.Pause: Spotlight(PauseButton); break;
-                case Lesson.Board: Spotlight(BoardButton); break;
+                case Lesson.Pause: HighlightButton(PauseButton, pauseIcon); break;
+                case Lesson.Board: HighlightButton(BoardButton, recycleIcon); break;
                 case Lesson.Progress:
-                    Rect progress = new Rect(990, 9, 455, 102);
+                    // highlight the real progress bar in colour above the dim layer (no frame)
+                    Rect progress = progressFrame != null ? ScreenBox(progressFrame.bounds) : new Rect(604, 25, 320, 71);
+                    DimAll();
+                    if (progressFrame != null) DrawWorldRenderer(progressFrame);
+                    DrawProgressFill(1f, 1f);
+                    DrawProgressCounter(1f, true);   // include the number next to the bar in the highlight
                     if (Hit(progress)) lesson = Lesson.Bag;
-                    Spotlight(progress);
+                    DrawMouseHint(progress);
                     break;
                 case Lesson.Bag:
                     Rect bag = ScreenBox(backpackFrame.bounds);
+                    DimAll();
+                    if (backpackFrame != null) DrawWorldRenderer(backpackFrame);
                     if (Hit(bag)) lesson = Lesson.Directions;
-                    Spotlight(bag);
                     for (int i = 0; i < inventory.Capacity; i++)
                     {
                         Rect slot = GetInventorySlot(i);
                         if (i == (int)(Clock * 2) % inventory.Capacity)
                             Picture(paper.Icon, slot.center.x, slot.center.y, 55);
-                        Outline(slot);
                     }
+                    DrawMouseHint(bag);
                     break;
                 case Lesson.Directions: DrawDirections(); break;
                 case Lesson.Collect: DrawPaperRoute(); break;
@@ -211,17 +220,29 @@ namespace EcoQuest
 
         private void DrawDirections()
         {
-            Rect player = ScreenBox(playerBody.bounds);
-            Spotlight(player, false);
-            Panel(new Rect(391, 341, 746, 367), Cream);
+            // Home-style dimming, but for the keyboard lesson the girl herself stays dimmed too.
+            DimAll();
+
+            // the instruction panel is the game-console frame this time, with no check mark below it
+            if (rulesFramePic != null)
+                GUI.DrawTexture(new Rect(285f, 217.5f, 957f, 614f), rulesFramePic, ScaleMode.StretchToFill, true);
+            else
+                Panel(new Rect(391, 341, 746, 367), Cream);
+
             float t = Mathf.Sin(Clock * 3);
-            Picture(standing, 590 + 66 * t, 487, 132, Mathf.Cos(Clock * 3) < 0);
-            for (int i = 0; i < 5; i++) Picture(rung, 934, 406 + 36 * i, 76);
-            Picture(ClimbPose(), 934, 477 + t * 55, 116);
-            ArrowKey(548, 633, 180, (directions & 1) != 0);
-            ArrowKey(634, 633, 0, (directions & 2) != 0);
-            ArrowKey(891, 633, -90, (directions & 4) != 0);
-            ArrowKey(977, 633, 90, (directions & 8) != 0);
+            // lift the whole middle picture a little, so the arrow keys are not hugging the screen bottom
+            const float up = 30f;
+            Picture(standing, 590 + 66 * t, 487 - up, 132, Mathf.Cos(Clock * 3) < 0);
+            for (int i = 0; i < 5; i++) Picture(rung, 934, 406 + 36 * i - up, 76);
+            Picture(ClimbPose(), 934, 477 + t * 55 - up, 116);
+            ArrowKey(548, 633 - up, 180, (directions & 1) != 0);
+            ArrowKey(634, 633 - up, 0, (directions & 2) != 0);
+            ArrowKey(891, 633 - up, -90, (directions & 4) != 0);
+            ArrowKey(977, 633 - up, 90, (directions & 8) != 0);
+
+            // keyboard instruction on the white bezel of the console, where the check button used to be
+            GuideText(new Rect(285f, 705f, 957f, 80f), "Try using the keyboard", 40,
+                Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3.2f);
         }
 
         private void DrawPaperRoute()
@@ -229,14 +250,27 @@ namespace EcoQuest
             bool carrying = inventory.Items.Contains(paper);
             if (carrying && selected != paper)
             {
+                // Home-style: show the bag in colour, dim everything else; the paper's slot is the target
+                DimAll();
+                if (backpackFrame != null) DrawWorldRenderer(backpackFrame);
                 for (int i = 0; i < inventory.Count; i++)
-                    if (inventory.Items[i] == paper) Spotlight(GetInventorySlot(i));
+                {
+                    if (inventory.Items[i] != paper) continue;
+                    Rect slot = GetInventorySlot(i);
+                    if (paper != null && paper.Icon != null)
+                        GUI.DrawTexture(new Rect(slot.x + 17, slot.y + 15, 48, 51), paper.Icon.texture,
+                            ScaleMode.ScaleToFit, true);
+                    DrawMouseHint(slot);
+                }
                 return;
             }
 
             Collider2D target = carrying ? paperBin.GetComponent<Collider2D>() : newspaper.GetComponent<Collider2D>();
             Rect destination = ScreenBox(target.bounds);
-            Outline(destination);
+            // keep the newspaper / bin in its original colours and dim the rest (no rectangular outline)
+            DimAll();
+            foreach (var sr in target.GetComponentsInChildren<SpriteRenderer>(true))
+                DrawWorldRenderer(sr);
             Rect player = ScreenBox(playerBody.bounds);
             bool near = interactor.CurrentTarget == (carrying ? (IInteractable)paperBin : newspaper);
             if (near)
@@ -489,6 +523,31 @@ namespace EcoQuest
             }
             Picture(pose, feet.x, feet.y - height * .5f, height);
             return feet;
+        }
+
+        private void DimAll()
+        {
+            Fill(new Rect(0, 0, Width, Height), Shade);
+        }
+
+        // The original little tapping-hand hint (kept for the tutorial steps).
+        private void DrawMouseHint(Rect rect)
+        {
+            Rect r = new Rect(rect.x - 7, rect.y - 7, rect.width + 14, rect.height + 14);
+            float x = Mathf.Min(r.xMax - 3, Width - 48);
+            float y = Mathf.Min(r.yMax - 4, Height - 65);
+            Panel(new Rect(x - 21, y - 15, 49, 67), Cream, 21);
+            Panel(new Rect(x - 16, y - 10, 20, 26), Mathf.Sin(Clock * 7) > 0 ? Gold : Green, 8);
+            Stroke(x + 5, y - 11, x + 5, y + 16, 3);
+            Stroke(x - 15, y + 16, x + 23, y + 16, 3);
+        }
+
+        // Home-style button highlight: dim everything, then show only the target icon in colour.
+        private void HighlightButton(Rect rect, Texture2D art)
+        {
+            DimAll();
+            if (art != null) GUI.DrawTexture(rect, art, ScaleMode.ScaleToFit);
+            DrawMouseHint(rect);
         }
 
         private void Spotlight(Rect rect, bool mouse = true)
