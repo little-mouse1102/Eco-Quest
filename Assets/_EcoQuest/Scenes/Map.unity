@@ -685,6 +685,7 @@ MonoBehaviour:
   - Level3_TidalCavern
   - Level4_Stoneworks
   homeScene: Home
+  scrollSound: {fileID: 8300000, guid: 8d3891e3896041bab28669d1c4c18d0d, type: 3}
 --- !u!1 &435662890
 GameObject:
   m_ObjectHideFlags: 0
