@@ -88,6 +88,7 @@ namespace EcoQuest
                 }
             }
             if (cards.Count == 0) return;
+            UiUnlockSound.Play();
             foreach (var page in pages)
             {
                 if (page == null) continue;

@@ -39,6 +39,24 @@ namespace EcoQuest
         private const int NewspaperSorted = 2;
         private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." + TutorialUser;
         private string PreviewKey => "EcoQuest.Tutorial." + gameObject.scene.name + "." + TutorialUser;
+
+        // New account = tutorials start over, even if old PlayerPrefs keys remain from a recycled name.
+        public static void ResetForAccount()
+        {
+            PlayerPrefs.DeleteKey(TutorialKey);
+            foreach (string scene in new[]
+            {
+                "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks"
+            })
+                PlayerPrefs.DeleteKey("EcoQuest.Tutorial." + scene + "." + TutorialUser);
+            PlayerPrefs.Save();
+            restartingScene = null;
+        }
+
+        public static void ResetTransient()
+        {
+            restartingScene = null;
+        }
         private bool LessonPaused => lesson != Lesson.None && lesson != Lesson.Collect;
         private float Clock => Time.unscaledTime - started;
 
@@ -52,6 +70,8 @@ namespace EcoQuest
 
         private void Start()
         {
+            RestoreCratePositions(pendingCratePositions);
+            pendingCratePositions = null;
             bool restarting = restartingScene == gameObject.scene.name;
             restartingScene = null;
             preview = lesson == Lesson.Pause ? Lesson.Basics : lesson;

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -151,8 +152,12 @@ namespace EcoQuest
         private void RestoreLevelProgress()
         {
             if (config == null || inventory == null) return;
-            if (!LevelProgress.Load(gameObject.scene.name, out List<string> sortedNames, out List<string> carriedNames))
+            if (!LevelProgress.Load(gameObject.scene.name, out List<string> sortedNames, out List<string> carriedNames,
+                    out string cratePositions, out bool wrongSortAtSave, out bool respawnedAtSave))
                 return;
+
+            pendingCratePositions = cratePositions;    // restored in Start, after every object's Awake
+            Achievements.RestoreAttempt(wrongSortAtSave, respawnedAtSave);
 
             var savedNames = new HashSet<string>();
             foreach (string name in sortedNames)
@@ -333,6 +338,7 @@ namespace EcoQuest
                 int level = sceneName[5] - '0';
                 LevelProgress.Clear(sceneName);   // cleared level: next replay starts fresh
                 Achievements.LevelCleared(level);
+                VictoryState.RememberPendingMapReveal(level);
                 VictoryState.Level = level;
                 VictoryState.NextScene = nextScene;
                 StartCoroutine(LeaveLevel(level));
@@ -352,6 +358,7 @@ namespace EcoQuest
             complete = true;
             LevelProgress.Clear(gameObject.scene.name);
             Achievements.LevelCleared(4);
+            VictoryState.RememberPendingMapReveal(4);
             VictoryState.Level = 4;
             VictoryState.NextScene = nextScene;
             StartCoroutine(LeaveLevel(4));
@@ -496,8 +503,44 @@ namespace EcoQuest
         void OpenSavePrompt()
         {
             if (LoadingScreen.Busy || savePromptOpen) return;
-            LevelSavePrompt.Begin(gameObject.scene.name, sorted, inventory.Items);
+            LevelSavePrompt.Begin(gameObject.scene.name, sorted, inventory.Items,
+                CaptureCratePositions(), Achievements.WrongSortHappened, Achievements.RespawnedHappened);
             savePromptOpen = true;
+        }
+
+        string pendingCratePositions;
+
+        string CaptureCratePositions()
+        {
+            var parts = new List<string>();
+            foreach (var crate in FindObjectsOfType<FloatingCrate>(true))
+            {
+                if (crate == null) continue;
+                Vector2 p = crate.CurrentPosition;
+                parts.Add(crate.name + "|" +
+                    p.x.ToString("R", CultureInfo.InvariantCulture) + "|" +
+                    p.y.ToString("R", CultureInfo.InvariantCulture));
+            }
+            return string.Join("\n", parts);
+        }
+
+        void RestoreCratePositions(string data)
+        {
+            if (string.IsNullOrEmpty(data)) return;
+            var crates = FindObjectsOfType<FloatingCrate>(true);
+            foreach (string entry in data.Split('\n'))
+            {
+                string[] parts = entry.Split('|');
+                if (parts.Length != 3) continue;
+                if (!float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)) continue;
+                if (!float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)) continue;
+                foreach (var crate in crates)
+                {
+                    if (crate == null || crate.name != parts[0]) continue;
+                    crate.RestorePosition(new Vector2(x, y));
+                    break;
+                }
+            }
         }
 
         public void SetSettingsOpen(bool open)

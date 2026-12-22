@@ -92,6 +92,7 @@ namespace EcoQuest
                 pending.Add(s);
             }
             if (pending.Count == 0) return;
+            UiUnlockSound.Play();
             foreach (var s in pending) p.achievementSeenMask |= Bit(s.level, s.kind);
             p.Save();
             StopUnlockEffect();

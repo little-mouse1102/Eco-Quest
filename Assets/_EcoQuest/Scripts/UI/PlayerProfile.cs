@@ -44,15 +44,13 @@ namespace EcoQuest
 
         public string DisplayName
         {
-            // The in-game name is independent from the login name: new players are "player"
-            // until they edit and save their profile. Old profiles saved with the login name as
-            // their display name also fall back to "player" so the login name is never shown.
+            // The in-game name is independent from the login name: new players start as "player"
+            // until they edit and save their profile. After that, whatever they choose is kept,
+            // including a name that happens to match their login name.
             get
             {
                 if (string.IsNullOrWhiteSpace(displayName)) return DefaultDisplayName;
-                string trimmed = displayName.Trim();
-                return string.Equals(trimmed, AccountName, StringComparison.OrdinalIgnoreCase)
-                    ? DefaultDisplayName : trimmed;
+                return displayName.Trim();
             }
         }
 
@@ -61,6 +59,28 @@ namespace EcoQuest
             string safe = account;
             foreach (char c in Path.GetInvalidFileNameChars()) safe = safe.Replace(c, '_');
             return Path.Combine(Application.persistentDataPath, "profile_" + safe + ".json");
+        }
+
+        // A brand-new account always starts with a clean profile file, even if an old/orphan
+        // profile_<name>.json was left behind from earlier test data.
+        public static void CreateNew(string account)
+        {
+            current = new PlayerProfile();
+            currentFor = account;
+            current.Save();
+        }
+
+        public static bool Exists(string account)
+        {
+            try { return File.Exists(PathFor(account)); }
+            catch (Exception) { return false; }
+        }
+
+        // Drop the in-memory profile when logging out; the next account loads its own file.
+        public static void Unload()
+        {
+            current = null;
+            currentFor = null;
         }
 
         public static void Load(string account)
@@ -103,10 +123,7 @@ namespace EcoQuest
                     if (File.Exists(f))
                     {
                         var o = JsonUtility.FromJson<PlayerProfile>(File.ReadAllText(f));
-                        // A legacy profile whose display name is still just its login name is
-                        // showing the default "player", so it does not reserve that name.
-                        if (o != null && !string.IsNullOrWhiteSpace(o.displayName) &&
-                            !string.Equals(o.displayName.Trim(), acc, StringComparison.OrdinalIgnoreCase))
+                        if (o != null && !string.IsNullOrWhiteSpace(o.displayName))
                             shown = o.displayName.Trim();
                     }
                 }

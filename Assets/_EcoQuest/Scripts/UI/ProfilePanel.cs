@@ -46,6 +46,8 @@ namespace EcoQuest
         string editAvatar, editGender;
         int editAge;
         float closeAt = -1f;
+        CanvasGroup rootGroup;
+        bool busy;
 
         public Sprite GetAvatar(string id)
         {
@@ -82,6 +84,8 @@ namespace EcoQuest
             askBox.SetActive(false);
             NameHint(null); ResetAvatarTitle(); HideToast();
             closeAt = -1f;
+            busy = false;
+            if (rootGroup != null) rootGroup.interactable = true;
             root.transform.SetAsLastSibling();
             root.SetActive(true);
             Refresh();
@@ -90,7 +94,9 @@ namespace EcoQuest
 
         public void Close()
         {
-            closeAt = -1f; HideToast();
+            closeAt = -1f; busy = false;
+            if (rootGroup != null) rootGroup.interactable = true;
+            HideToast();
             StopUnlockEffect();
             if (root != null) root.SetActive(false);
         }
@@ -105,6 +111,7 @@ namespace EcoQuest
             int seen = Mathf.Clamp(p.avatarUnlockSeen, 0, 4);
             int cleared = Mathf.Clamp(p.levelsCleared, 0, 4);
             if (cleared <= seen) return;
+            UiUnlockSound.Play();
             var tiers = new List<int>();
             for (int t = seen + 1; t <= cleared; t++) tiers.Add(t);
             p.avatarUnlockSeen = cleared;       // show it once: remember even if the panel is closed early
@@ -206,6 +213,7 @@ namespace EcoQuest
         // ---------- actions ----------
         void Save()
         {
+            if (busy || closeAt > 0f) return;         // already saving / about to close
             string n = nameInput.text == null ? "" : nameInput.text.Trim();
             if (n.Length == 0) { NameHint("Please type a name."); return; }
             if (PlayerProfile.IsNameTaken(n)) { NameHint("Someone already uses this name. Try another one."); return; }
@@ -216,6 +224,8 @@ namespace EcoQuest
             p.age = editAge;
             p.profileSaved = true;
             p.Save();
+            busy = true;
+            if (rootGroup != null) rootGroup.interactable = false;
             ShowToast("Saved!");
             if (Saved != null) Saved();
             closeAt = Time.unscaledTime + 0.9f;
@@ -249,10 +259,15 @@ namespace EcoQuest
             return n != startName || editAvatar != startAvatar || editGender != startGender || editAge != startAge;
         }
 
-        // Close, Esc and clicking outside: ask first if something changed
+        // Close or Esc: ask first if something changed. Clicking outside the panel does nothing.
         void RequestClose()
         {
-            if (closeAt > 0f) return;               // already showing a message and closing
+            if (busy || closeAt > 0f) return;         // Save / closing in progress: ignore every click/Esc
+            // Close always shows the original "Unsaved!" message, then returns Home. It does not
+            // save the profile, and the page cannot be clicked again while the message is showing.
+            if (askBox != null) askBox.SetActive(false);
+            busy = true;
+            if (rootGroup != null) rootGroup.interactable = false;
             ShowToast("Unsaved!");
             closeAt = Time.unscaledTime + 0.9f;
         }
@@ -312,11 +327,11 @@ namespace EcoQuest
             root = new GameObject("ProfilePanel", typeof(RectTransform));
             root.transform.SetParent(transform, false);
             Stretch(root.GetComponent<RectTransform>());
+            rootGroup = root.AddComponent<CanvasGroup>();
 
             var dim = Img(root.transform, "Dim", null, new Color(0f, 0f, 0f, 0.5f), Vector2.zero, Vector2.zero);
             Stretch(dim.rectTransform);
-            dim.raycastTarget = true;
-            dim.gameObject.AddComponent<Button>().onClick.AddListener(RequestClose);
+            dim.raycastTarget = true;    // swallow clicks outside the panel; do not close or save
 
             var panel = Img(root.transform, "Panel", panelSprite, Color.white, Vector2.zero, new Vector2(1090f, 994f));
             panel.raycastTarget = true;
@@ -390,9 +405,10 @@ namespace EcoQuest
             shade.raycastTarget = true;
             var q = Img(askBox.transform, "Box", goldSprite, Color.white, new Vector2(0f, 60f), new Vector2(560f, 190f));
             Bubble(Label(q.transform, "Text", "Unsaved!", 60, Navy, TextAnchor.MiddleCenter, new Vector2(0f, 4f), new Vector2(520f, 80f)), 3.5f);
-            var qs = MakeButton(askBox.transform, "SaveNow", "", new Vector2(-150f, -95f), new Vector2(270f, 86f), Color.white, Navy, 38, saveSprite);
+            // Clear text buttons here so the Save option can never be a blank/missing icon.
+            var qs = MakeButton(askBox.transform, "SaveNow", "Save", new Vector2(-150f, -95f), new Vector2(270f, 86f), Color.white, Navy, 38, null);
             qs.onClick.AddListener(() => { askBox.SetActive(false); Save(); });
-            var qc = MakeButton(askBox.transform, "CloseAnyway", "", new Vector2(150f, -95f), new Vector2(270f, 86f), Color.white, Navy, 38, closeBtnSprite);
+            var qc = MakeButton(askBox.transform, "CloseAnyway", "Close", new Vector2(150f, -95f), new Vector2(270f, 86f), Color.white, Navy, 38, null);
             qc.onClick.AddListener(() => { askBox.SetActive(false); Close(); });
             askBox.SetActive(false);
 

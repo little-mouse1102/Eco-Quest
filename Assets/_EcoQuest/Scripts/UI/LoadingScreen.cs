@@ -205,6 +205,17 @@ namespace EcoQuest
             {
                 // the Saving artwork must not become the cached Loading artwork for later No transitions
                 cached = null;
+                // The Saving page destroys itself right after the transition. Stop listening for
+                // sceneUnloaded first: otherwise the queued HidePage callback can run after this
+                // object/presentation has already been destroyed (MissingReferenceException).
+                SceneManager.sceneUnloaded -= HidePage;
+                // Keep this camera/page alive until the target scene is actually active. Destroying
+                // it right when allowSceneActivation was set leaves a frame with no camera, which
+                // makes Unity's Game view show "Display 1 No cameras rendering".
+                while (SceneManager.GetActiveScene().name != target) yield return null;
+                yield return null;
+                if (meadowAudio != null) meadowAudio.Stop();
+                if (presentation != null) presentation.SetActive(false);
                 Destroy(gameObject);
             }
         }
@@ -213,6 +224,15 @@ namespace EcoQuest
         {
             float start = Time.realtimeSinceStartup;
             StopOtherSceneAudio();
+            // Start the Loading music as soon as the transition begins, at its normal volume.
+            // This avoids waiting for the old scene to be hidden / the progress bar to animate,
+            // and avoids a noticeable slow fade-in on first entry or slower machines.
+            if (meadowAudio != null)
+            {
+                meadowAudio.time = 0f;
+                meadowAudio.volume = 0.40f;
+                meadowAudio.Play();
+            }
             // Capture every loaded scene before the target starts loading; the Victory page is
             // additive, so hiding only the active scene would leave it visible on the Loading page.
             Scene[] oldScenes = SceneManager.GetAllScenes();
@@ -236,11 +256,6 @@ namespace EcoQuest
                 shown = 0f;
                 lastTayinStep = -1;
                 presentation.SetActive(true);
-                if (meadowAudio != null)
-                {
-                    meadowAudio.volume = 0f;
-                    meadowAudio.Play();
-                }
                 if (earth != null) earth.rotation = earthStart;
                 tipsRoutine = StartCoroutine(Tips());
                 while (shown < 1f)
@@ -274,7 +289,7 @@ namespace EcoQuest
             SceneManager.sceneUnloaded -= HidePage;
             if (footstepAudio != null) footstepAudio.Stop();
             if (meadowAudio != null) meadowAudio.Stop();
-            presentation.SetActive(false);
+            if (presentation != null) presentation.SetActive(false);
         }
 
         void Update()

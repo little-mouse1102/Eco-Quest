@@ -8,8 +8,9 @@ namespace EcoQuest
     // Login / Register buttons, the settings gear and the "?" button (ButtonJuice).
     // A small scanner stays alive across scenes and adds ButtonJuice to buttons that do not have it yet
     // (this also catches buttons in panels that are built at run time, like Profile / Garbage Book / Help).
-    // Decorative blocker buttons (Dim / Shade / the big panel backgrounds) and the Victory page's
-    // animated buttons are left alone.
+    // Decorative blocker buttons (Dim / Shade / the big panel backgrounds) are left alone.
+    // The Victory page's animated buttons get their hover enlargement after the intro finishes,
+    // so the hover scale cannot fight the intro scale animation.
     public static class ButtonHoverBoot
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -49,7 +50,8 @@ namespace EcoQuest
                 }
                 if (b.targetGraphic == null) continue;
                 if (b.transition == Selectable.Transition.None) continue;      // click blocker / decorative layer
-                if (b.GetComponentInParent<VictoryScene>() != null) continue;  // its buttons have their own intro animation
+                var victory = b.GetComponentInParent<VictoryScene>();
+                if (victory != null && !victory.ButtonsReady) continue;        // wait for its intro scale animation
                 string n = b.name.ToLowerInvariant();
                 if (n == "dim" || n == "shade" || n == "panel" || n == "card" || n == "background" || n == "blocker") continue;
                 var rt = b.transform as RectTransform;

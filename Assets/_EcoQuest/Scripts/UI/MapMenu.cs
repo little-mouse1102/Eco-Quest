@@ -73,8 +73,7 @@ namespace EcoQuest
             Time.timeScale = 1f;
             var p = PlayerProfile.Current;
             cleared = p != null ? Mathf.Clamp(p.levelsCleared, 0, 4) : 0;
-            victoryReveal = VictoryState.PendingMapReveal;
-            VictoryState.PendingMapReveal = 0;
+            victoryReveal = VictoryState.TakePendingMapReveal();
             if (victoryReveal < 1 || victoryReveal > cleared) victoryReveal = 0;
             int opened = Mathf.Min(4, cleared + 1);
             zoneGroups = new CanvasGroup[4];

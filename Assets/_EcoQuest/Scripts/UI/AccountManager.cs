@@ -82,7 +82,8 @@ namespace EcoQuest
             data.accounts.Add(new Account { name = name, salt = salt, hash = Hash(salt, password) });
             data.lastUser = name;
             CurrentUser = name;
-            PlayerProfile.Load(name);   // make sure the new account starts with its own empty profile
+            PlayerProfile.CreateNew(name);   // a new account always gets a clean profile, even with orphan files
+            ClearAccountScopedData();
             Save();
             return true;
         }
@@ -95,7 +96,7 @@ namespace EcoQuest
             if (a == null || a.hash != Hash(a.salt, password)) return false;
             data.lastUser = a.name;
             CurrentUser = a.name;
-            PlayerProfile.Load(a.name);   // switch avatar / achievement / progress state with the account
+            LoadOrCreateProfile(a.name);   // switch avatar / achievement / progress state with the account
             Save();
             return true;
         }
@@ -141,7 +142,7 @@ namespace EcoQuest
             if (a == null || !IsRemembered(a.name)) return false;
             CurrentUser = a.name;
             data.lastUser = a.name;
-            PlayerProfile.Load(a.name);
+            LoadOrCreateProfile(a.name);
             Save();
             return true;
         }
@@ -152,7 +153,7 @@ namespace EcoQuest
             Load();
             if (!data.autoLogin || !IsRemembered(data.lastUser) || Find(data.lastUser) == null) return false;
             CurrentUser = Find(data.lastUser).name;
-            PlayerProfile.Load(CurrentUser);
+            LoadOrCreateProfile(CurrentUser);
             return true;
         }
 
@@ -161,8 +162,37 @@ namespace EcoQuest
         {
             Load();
             CurrentUser = null;
+            PlayerProfile.Unload();
+            LevelSavePrompt.Clear();
+            Achievements.RestoreAttempt(false, false);
+            VictoryState.PendingMapReveal = 0;
+            Level1Game.ResetTransient();
             data.autoLogin = false;
             Save();
+        }
+
+        // A first-time login may find old PlayerPrefs keys left behind by a recycled name; make
+        // sure the account truly starts fresh. Existing profiles keep their own progress.
+        static void LoadOrCreateProfile(string accountName)
+        {
+            if (PlayerProfile.Exists(accountName))
+            {
+                PlayerProfile.Load(accountName);
+                return;
+            }
+            PlayerProfile.CreateNew(accountName);
+            ClearAccountScopedData();
+        }
+
+        // Clear only per-account state, never settings or accounts.
+        static void ClearAccountScopedData()
+        {
+            TrashCodex.Reset();
+            LevelProgress.ClearAll();
+            Level1Game.ResetForAccount();
+            LevelSavePrompt.Clear();
+            Achievements.RestoreAttempt(false, false);
+            VictoryState.ClearPendingMapReveal();
         }
 
         static string Hash(string salt, string password)

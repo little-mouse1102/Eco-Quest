@@ -18,6 +18,20 @@ namespace EcoQuest
             LockHorizontal(true);
         }
 
+        // Used by mid-level Save: remember where the crate was left, including floating in water.
+        public Vector2 CurrentPosition => body != null ? body.position : (Vector2)transform.position;
+
+        public void RestorePosition(Vector2 position)
+        {
+            if (body == null) body = GetComponent<Rigidbody2D>();
+            body.position = position;
+            transform.position = new Vector3(position.x, position.y, transform.position.z);
+            body.velocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            LockHorizontal(true);
+            body.WakeUp();
+        }
+
         public override string GetPrompt() => "E   Grab or release crate";
 
         public override void Interact(GameObject interactor)

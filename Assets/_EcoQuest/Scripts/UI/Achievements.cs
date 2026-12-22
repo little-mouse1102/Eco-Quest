@@ -34,6 +34,15 @@ namespace EcoQuest
         public static void WrongSort() { wrongSort = true; }
         public static void Respawned() { respawned = true; }
 
+        // Snapshot/restore the current attempt's mistakes when the player saves mid-level.
+        public static bool WrongSortHappened => wrongSort;
+        public static bool RespawnedHappened => respawned;
+        public static void RestoreAttempt(bool hadWrongSort, bool hadRespawned)
+        {
+            wrongSort = hadWrongSort;
+            respawned = hadRespawned;
+        }
+
         public static void LevelCleared(int level)
         {
             if (level < 1 || level > Levels) return;

@@ -10,8 +10,36 @@ namespace EcoQuest
     {
         public static int Level = 1;
         public static string NextScene = "Level2_WaterwayCleanup";
-        // set when "Next Level" is pressed: the Map plays the clearing animation for this level
+        // Set when a level is cleared; the Map plays the clearing animation once, no matter whether
+        // the player goes there via "Next Level" or goes Home first (and even after a restart).
         public static int PendingMapReveal;
+
+        static string PendingMapRevealKey => "EcoQuest.MapReveal." + PlayerProfile.AccountName;
+
+        public static void RememberPendingMapReveal(int level)
+        {
+            PendingMapReveal = level;
+            PlayerPrefs.SetInt(PendingMapRevealKey, level);
+            PlayerPrefs.Save();
+        }
+
+        public static int TakePendingMapReveal()
+        {
+            int level = PendingMapReveal;
+            int saved = PlayerPrefs.GetInt(PendingMapRevealKey, 0);
+            if (saved > level) level = saved;
+            PendingMapReveal = 0;
+            PlayerPrefs.DeleteKey(PendingMapRevealKey);
+            PlayerPrefs.Save();
+            return level;
+        }
+
+        public static void ClearPendingMapReveal()
+        {
+            PendingMapReveal = 0;
+            PlayerPrefs.DeleteKey(PendingMapRevealKey);
+            PlayerPrefs.Save();
+        }
     }
 
     // The shared victory page (Scenes/Victory.unity). It is a standalone UI page: this script fills in the
@@ -52,6 +80,7 @@ namespace EcoQuest
         readonly List<Anim> anims = new List<Anim>();
         float animTime;
         bool introStarted;
+        public bool ButtonsReady { get; private set; }
         AudioSource celebrationAudio;
         AudioSource drumAudio;
         bool drumStarted;
@@ -138,7 +167,7 @@ namespace EcoQuest
                 {
                     // every level (including the last one) goes back to the Map first;
                     // after level 4 the Map shows its bottom-right Next button, which leads to Ending.
-                    VictoryState.PendingMapReveal = level;
+                    VictoryState.RememberPendingMapReveal(level);
                     LoadingScreen.Go("Map");
                 });
                 var label = nextButton.GetComponentInChildren<Text>();
@@ -255,6 +284,7 @@ namespace EcoQuest
             if (finished)
             {
                 introStarted = false;
+                ButtonsReady = true;
             }
         }
 
@@ -298,6 +328,7 @@ namespace EcoQuest
             Add(homeButton != null ? homeButton.gameObject : null, t + 0.35f, 0.35f, fade: true, fromScale: 0.7f, scale: true, isButton: true);
 
             introStarted = true;
+            ButtonsReady = false;
             animTime = 0f;
         }
 
