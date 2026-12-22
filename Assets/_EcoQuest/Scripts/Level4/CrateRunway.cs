@@ -10,6 +10,8 @@ namespace EcoQuest
         [SerializeField] private Collider2D rightWall;
         [SerializeField] private Collider2D crateShape;
 
+        internal Collider2D SupportWall => rightWall;
+
         private void Awake()
         {
             // Keep the only step to the summit on its terrace. End the runway at the stone wall.

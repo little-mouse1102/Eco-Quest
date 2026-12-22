@@ -35,7 +35,7 @@ namespace EcoQuest
         {
             if (celebrating) return;
             if (pushingPose == null || playerSprite == null) return;
-            if (playerController.IsPushing)
+            if (playerController.IsPushing && playerController.IsGrounded)
             {
                 if (!showingPushPose) standingPose = playerSprite.sprite;
                 showingPushPose = true;
