@@ -41,6 +41,8 @@ namespace EcoQuest
         private const float CrateEdgeGrace = .08f;
         private readonly List<Collider2D> edgesBeingCleared = new List<Collider2D>(2);
         private FloatingCrate crate;
+        private float runwayAirborneGripTime;
+        private const float RunwayAirborneGripSeconds = .4f;
         private Collider2D LadderTop => secondLadder != null && nearbyLadder == secondLadder
             ? secondLadderTop : levelLadderTop;
         public bool IsPushing => crate != null;
@@ -50,6 +52,7 @@ namespace EcoQuest
             if (crate == value) { ReleaseCrate(); return; }
             if (!isGrounded || isOnLadder || !value.CanPushFrom(bodyCollider)) return;
             crate = value;
+            runwayAirborneGripTime = 0f;
             SetFacingDirection(value.SideFrom(rb.position.x) > 0f);
         }
 
@@ -57,6 +60,20 @@ namespace EcoQuest
         {
             if (crate != null) crate.Push(0f);
             crate = null;
+            runwayAirborneGripTime = 0f;
+        }
+
+        private void UpdateCrateGrip()
+        {
+            if (crate == null) return;
+            if (!crate.CanPushFrom(bodyCollider)) { ReleaseCrate(); return; }
+            if (isGrounded) { runwayAirborneGripTime = 0f; return; }
+            // Keep an existing grip across a short step down beside the L4 runway crate.
+            // Jumping and climbing still release through their normal input paths.
+            if (isOnLadder || rb.velocity.y > .1f || !crate.TryGetComponent<CrateRunway>(out _))
+            { ReleaseCrate(); return; }
+            runwayAirborneGripTime += Time.fixedDeltaTime;
+            if (runwayAirborneGripTime > RunwayAirborneGripSeconds) ReleaseCrate();
         }
 
         private void IgnoreLadderTop(Collider2D top)
@@ -265,6 +282,33 @@ namespace EcoQuest
             }
         }
 
+        private readonly ContactPoint2D[] runwaySupportContacts = new ContactPoint2D[16];
+
+        private bool HasRunwayWallSupport()
+        {
+            if (isOnLadder || rb.velocity.y > .1f || cratePlatform == null ||
+                cratePlatform.attachedRigidbody == null ||
+                !cratePlatform.attachedRigidbody.TryGetComponent<CrateRunway>(out var runway))
+                return false;
+            Collider2D wall = runway.SupportWall;
+            if (wall == null || !wall.enabled || !wall.gameObject.activeInHierarchy ||
+                Physics2D.GetIgnoreCollision(bodyCollider, wall)) return false;
+            Bounds playerBounds = bodyCollider.bounds, deck = wall.bounds;
+            float overlap = Mathf.Min(playerBounds.max.x, deck.max.x) -
+                Mathf.Max(playerBounds.min.x, deck.min.x);
+            // Actual upward wall contact establishes support; centre/width cutoffs can strand the player.
+            if (overlap <= 0f ||
+                playerBounds.min.y < deck.max.y - .045f ||
+                playerBounds.min.y > deck.max.y + .04f) return false;
+            int count = rb.GetContacts(runwaySupportContacts);
+            for (int i = 0; i < count; i++)
+            {
+                var contact = runwaySupportContacts[i];
+                if ((contact.collider == wall || contact.otherCollider == wall) &&
+                    contact.normal.y >= .55f) return true;
+            }
+            return false;
+        }
         private void FixedUpdate()
         {
             float horizontalEdgeSlide = 0f;
@@ -388,6 +432,12 @@ namespace EcoQuest
                 }
             }
 
+            if (!isGrounded && HasRunwayWallSupport())
+            {
+                isGrounded = true;
+                horizontalEdgeSlide = 0f;
+            }
+
             float targetVerticalSpeed = isOnLadder ? verticalInput * climbSpeed : rb.velocity.y;
             float targetHorizontalSpeed = horizontalInput * moveSpeed;
             if (Mathf.Abs(horizontalInput) < .01f && !isOnLadder && crate == null)
@@ -412,11 +462,11 @@ namespace EcoQuest
                 }
             }
             if (isOnLadder) targetHorizontalSpeed = 0f;   // fix by tester:prevent horizontal movement while climbing ladder
-            if (crate != null && (!isGrounded || !crate.CanPushFrom(bodyCollider))) ReleaseCrate();
+            UpdateCrateGrip();
             if (crate != null)
             {
                 targetHorizontalSpeed = horizontalInput * CrateSpeed;
-                crate.Push(targetHorizontalSpeed);
+                crate.Push(isGrounded ? targetHorizontalSpeed : 0f);
             }
             rb.velocity = new Vector2(targetHorizontalSpeed, targetVerticalSpeed);
         }
