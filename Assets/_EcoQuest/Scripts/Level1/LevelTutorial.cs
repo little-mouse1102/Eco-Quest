@@ -24,6 +24,7 @@ namespace EcoQuest
         private TrashData paper;
         private float started;
         private int directions;
+        private bool tutorialPaperCardRequested;
         private Lesson preview;
         private static string restartingScene;
         private bool IsPreview => lesson == Lesson.Basics || lesson == Lesson.Crate ||
@@ -68,7 +69,26 @@ namespace EcoQuest
             }
             else if (restarting || PlayerPrefs.GetInt(PreviewKey) == 1) lesson = Lesson.None;
             started = Time.unscaledTime;
-            if (lesson != Lesson.None) ToggleOverlay(false, false);
+            if (lesson != Lesson.None)
+            {
+                ToggleOverlay(false, false);
+                // The normal first-pick card only appears if this account has never found this item.
+                // The initial tutorial must always show it, so listen for the newspaper pickup too.
+                if (inventory != null) inventory.InventoryChanged += TutorialInventoryChanged;
+            }
+        }
+
+        private void TutorialInventoryChanged()
+        {
+            if (lesson != Lesson.Collect || paper == null || tutorialPaperCardRequested) return;
+            bool hasPaper = false;
+            for (int i = 0; i < inventory.Count; i++)
+                if (inventory.Items[i] == paper) { hasPaper = true; break; }
+            if (!hasPaper) return;
+
+            tutorialPaperCardRequested = true;
+            if (unlockItem == paper || unlockQueue.Contains(paper)) return;
+            QueueUnlockCard(paper);
         }
 
         private Sprite WalkPose(float time)
@@ -110,6 +130,7 @@ namespace EcoQuest
             if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) directions |= 8;
             if (directions == 15)
             {
+                // keep the original follow-up guide (pick up the newspaper, open the bag, throw it in the bin)
                 lesson = Lesson.Collect;
                 interactor.LessonTarget = () => inventory.Items.Contains(paper)
                     ? (IInteractable)paperBin : newspaper;
@@ -173,6 +194,10 @@ namespace EcoQuest
                 Panel(new Rect(391, 341, 746, 367), Cream);
 
             DrawMovementDemo(Clock, 457, 603, 132, true);
+
+            // caption under the console screen (on its white bezel)
+            GuideText(new Rect(285f, 705f, 957f, 80f), "Try using the keyboard", 40,
+                Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3.2f);
         }
 
         // The keyboard lesson and its replay share one stride. A leg travels at
@@ -216,8 +241,7 @@ namespace EcoQuest
             bool carrying = inventory.Items.Contains(paper);
             if (carrying && selected != paper)
             {
-                // Home-style: show the bag in colour, dim everything else; the paper's slot is the target
-                DimAll();
+                // no full-screen dim here: keep the whole level at its normal bright colours
                 if (backpackFrame != null) DrawWorldRenderer(backpackFrame);
                 for (int i = 0; i < inventory.Count; i++)
                 {
@@ -231,13 +255,18 @@ namespace EcoQuest
                 return;
             }
 
+            if (carrying ? paperBin == null : newspaper == null) return;
             Collider2D target = carrying ? paperBin.GetComponent<Collider2D>() : newspaper.GetComponent<Collider2D>();
+            if (target == null) return;
             Rect destination = ScreenBox(target.bounds);
-            // keep the newspaper / bin in its original colours and dim the rest (no rectangular outline)
-            DimAll();
-            // The bin artwork is a sibling of its interaction collider.
-            if (carrying) DrawWorldRenderer(paperBinArt);
-            else DrawWorldRenderer(newspaper.GetComponentInChildren<SpriteRenderer>());
+            // no full-screen dim here: the level keeps its normal bright colours; the arrows/key
+            // hints still guide the player to the newspaper or bin
+            if (carrying) { if (paperBinArt != null) DrawWorldRenderer(paperBinArt); }
+            else
+            {
+                var newspaperArt = newspaper.GetComponentInChildren<SpriteRenderer>();
+                if (newspaperArt != null) DrawWorldRenderer(newspaperArt);
+            }
             Rect player = ScreenBox(playerBody.bounds);
             bool near = interactor.CurrentTarget == (carrying ? (IInteractable)paperBin : newspaper);
             if (near)

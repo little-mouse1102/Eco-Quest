@@ -50,6 +50,17 @@ namespace EcoQuest
             cached.StartCoroutine(cached.Transition(sceneName, true));
         }
 
+        // Save? -> Yes: go through the Saving page (saving word artwork), then into sceneName.
+        // The Saving page's own LoadingScreen cleans itself up after the transition, so later
+        // No / Loading transitions still get the normal Loading page.
+        public static void GoSaving(string sceneName)
+        {
+            if (Busy) return;
+            Time.timeScale = 1f;
+            nextScene = sceneName;
+            pending = SceneManager.LoadSceneAsync("Saving");
+        }
+
         [Header("World")]
         public Transform earth;               // turns; rubbish and plants are its children
         public SpriteRenderer earthClean;     // fades in over the dirty one
@@ -172,6 +183,7 @@ namespace EcoQuest
                 }
             }
 
+            string pageSceneName = gameObject.scene.name;
             cached = this;
             presentation = new GameObject("Loading presentation");
             foreach (var root in gameObject.scene.GetRootGameObjects())
@@ -182,6 +194,12 @@ namespace EcoQuest
             string target = nextScene;
             nextScene = null;
             yield return Transition(target, true);
+            if (pageSceneName == "Saving")
+            {
+                // the Saving artwork must not become the cached Loading artwork for later No transitions
+                cached = null;
+                Destroy(gameObject);
+            }
         }
 
         private IEnumerator Transition(string targetScene, bool full)

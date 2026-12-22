@@ -20,7 +20,6 @@ namespace EcoQuest
         public int achievementSeenMask;     // 12 bits: achievements whose unlock effect has already been shown
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
         public bool seenHomeTutorial;       // for the new-player tutorial later
-        public bool seenTrophyGuide;
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
 
         public const int MaxLevel = 4;

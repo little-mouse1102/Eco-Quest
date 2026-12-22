@@ -36,6 +36,18 @@ namespace EcoQuest
             return true;
         }
 
+        // Put saved carried trash back without firing pickup notifications / new-entry cards.
+        public void Restore(IEnumerable<TrashData> saved)
+        {
+            if (saved == null) return;
+            foreach (var item in saved)
+            {
+                if (item == null || items.Count >= capacity) continue;
+                items.Add(item);
+            }
+            InventoryChanged?.Invoke();
+        }
+
         public bool TryRemove(TrashData item)
         {
             if (item == null || !items.Remove(item)) return false;

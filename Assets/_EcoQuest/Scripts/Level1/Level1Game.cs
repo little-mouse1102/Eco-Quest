@@ -63,6 +63,11 @@ namespace EcoQuest
         private Texture2D pauseContinuePic, pauseRestartPic, pauseHomePic;
         private float pauseContinueScale = 1f, pauseRestartScale = 1f, pauseHomeScale = 1f;
         private bool pauseContinueDown, pauseRestartDown, pauseHomeDown;
+        // Save? confirmation on the Pause page (same blue card / Yes / No pictures as Log out)
+        private bool savePromptOpen;
+        private Texture2D savePanelBlue, saveYesPic, saveNoPic;
+        private float saveYesScale = 1f, saveNoScale = 1f;
+        private bool saveYesDown, saveNoDown;
         // tutorial / rules preview: new game-console frame and check button picture
         private Texture2D rulesFramePic, rulesCheckPic;
         private float rulesCheckScale = 1f;
@@ -106,6 +111,7 @@ namespace EcoQuest
             PlaceBackpackBottomCenter();
             inventory = Player.GetComponent<Inventory>();
 	    HookUnlockCards(); 
+            RestoreLevelProgress();
             interactor = Player.GetComponent<PlayerInteractor>();
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
@@ -118,12 +124,69 @@ namespace EcoQuest
             pauseContinuePic = Resources.Load<Texture2D>("Settings/PauseContinue");
             pauseRestartPic = Resources.Load<Texture2D>("Settings/PauseRestart");
             pauseHomePic = Resources.Load<Texture2D>("Settings/PauseHome");
+            savePanelBlue = Resources.Load<Texture2D>("Settings/Panel_Blue");
+            saveYesPic = Resources.Load<Texture2D>("Settings/Btn_Green");
+            saveNoPic = Resources.Load<Texture2D>("Settings/Btn_Blue");
             rulesFramePic = Resources.Load<Texture2D>("Settings/RulesFrame");
             rulesCheckPic = Resources.Load<Texture2D>("Settings/RulesCheck");
         }
 
+        private void RestoreLevelProgress()
+        {
+            if (config == null || inventory == null) return;
+            if (!LevelProgress.Load(gameObject.scene.name, out List<string> sortedNames, out List<string> carriedNames))
+                return;
+
+            var savedNames = new HashSet<string>();
+            foreach (string name in sortedNames)
+            {
+                var data = FindPlaced(name);
+                if (data != null && sorted.Add(data)) savedNames.Add(name);
+            }
+            var carry = new List<TrashData>();
+            foreach (string name in carriedNames)
+            {
+                var data = FindPlaced(name);
+                if (data == null || sorted.Contains(data)) continue;
+                bool duplicate = false;
+                for (int i = 0; i < carry.Count; i++) if (carry[i] == data) { duplicate = true; break; }
+                if (duplicate) continue;
+                carry.Add(data);
+                savedNames.Add(name);
+            }
+            if (carry.Count > 0) inventory.Restore(carry);
+
+            // Hide the world copies of everything already sorted or carried; the remaining trash
+            // objects stay in place. Hidden trash revealed by bushes/crates must also stay hidden.
+            var hide = new HashSet<GameObject>();
+            foreach (var item in FindObjectsOfType<TrashItem>(true))
+            {
+                if (item == null || item.Data == null) continue;
+                if (!savedNames.Contains(LevelProgress.Normalize(item.Data))) continue;
+                item.gameObject.SetActive(false);
+                hide.Add(item.gameObject);
+            }
+            foreach (var bush in FindObjectsOfType<SearchBush>(true))
+                if (bush != null && bush.HiddenTrash != null && hide.Contains(bush.HiddenTrash))
+                    bush.gameObject.SetActive(false);
+            foreach (var covered in FindObjectsOfType<CrateCoveredTrash>(true))
+                if (covered != null && covered.Trash != null && hide.Contains(covered.Trash))
+                    covered.enabled = false;
+
+            if (gate != null && ExitUnlocked) gate.sprite = gateOpen;
+            displayedProgress = config.totalTrashCount > 0 ? (float)SortedCount / config.totalTrashCount : 0f;
+        }
+
+        TrashData FindPlaced(string normalizedName)
+        {
+            foreach (var data in config.placedTrash)
+                if (data != null && LevelProgress.Normalize(data) == normalizedName) return data;
+            return null;
+        }
+
         private void OnDestroy()
         {
+            if (inventory != null) inventory.InventoryChanged -= TutorialInventoryChanged;
             if (paused || guideOpen || complete || LessonPaused) Time.timeScale = 1f;
         }
 
@@ -136,6 +199,11 @@ namespace EcoQuest
                 Time.unscaledDeltaTime * .8f);
 
             if (settingsOpen || LoadingScreen.Busy) return;
+            if (savePromptOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) { savePromptOpen = false; LevelSavePrompt.Clear(); }
+                return;
+            }
             if (IsPreview)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) ClosePreview();
@@ -220,6 +288,7 @@ namespace EcoQuest
             if (sceneName.StartsWith("Level") && sceneName.Length > 5 && char.IsDigit(sceneName[5]))
             {
                 int level = sceneName[5] - '0';
+                LevelProgress.Clear(sceneName);   // cleared level: next replay starts fresh
                 Achievements.LevelCleared(level);
                 VictoryState.Level = level;
                 VictoryState.NextScene = nextScene;
@@ -238,6 +307,7 @@ namespace EcoQuest
         {
             if (complete) return;
             complete = true;
+            LevelProgress.Clear(gameObject.scene.name);
             Achievements.LevelCleared(4);
             VictoryState.Level = 4;
             VictoryState.NextScene = nextScene;
@@ -378,6 +448,15 @@ namespace EcoQuest
             Time.timeScale = frozen ? 0f : 1f;
         }
 
+        // Take a snapshot of the current level and show the Save? card over the Pause page.
+        // Yes commits it and goes through the Saving page; No discards it and goes through Loading.
+        void OpenSavePrompt()
+        {
+            if (LoadingScreen.Busy || savePromptOpen) return;
+            LevelSavePrompt.Begin(gameObject.scene.name, sorted, inventory.Items);
+            savePromptOpen = true;
+        }
+
         public void SetSettingsOpen(bool open)
         {
             settingsOpen = open;
@@ -386,6 +465,7 @@ namespace EcoQuest
 
         private void Restart()
         {
+            LevelProgress.Clear(gameObject.scene.name);
             restartingScene = gameObject.scene.name;
             LoadingScreen.Go(gameObject.scene.name);
         }
@@ -412,12 +492,16 @@ namespace EcoQuest
             DrawHUD();
             if (!settingsOpen)
             {
-                DrawUnlockCard();
+                // draw the gear before the tutorial / pause / guide dim layer, so the settings
+                // button is dimmed together with the rest of the HUD behind those pages
+                DrawGearButton();
                 if (paused || guideOpen) DrawOverlay();
                 else if (lesson != Lesson.None) DrawLesson();
                 else if (guidingToExit && !complete) DrawExitGuide();
-                DrawGearButton();
+                // First-pick cards must be on top of the tutorial/guide layer, not behind it.
+                if (!paused && !guideOpen) DrawUnlockCard();
             }
+            if (savePromptOpen) DrawSavePrompt();
             // The world SpriteRenderer draws the player; nearby HUD buttons already fade.
             GUI.matrix = oldMatrix;
         }
@@ -494,7 +578,7 @@ namespace EcoQuest
 
         private void TrySelectInventorySlot(int index, Rect slot, Event input)
         {
-            if (settingsOpen || paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
+            if (settingsOpen || savePromptOpen || paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
             Select(index);
         }
 
@@ -598,7 +682,9 @@ namespace EcoQuest
                 (!LessonPaused || lesson == Lesson.Board), alpha, brightness,
                 ref toolbarBoardScale, ref toolbarBoardDown))
                 ToggleOverlay(false, true);
-            bool showTutorial = HasTutorial && (alwaysShowTutorial || lesson == Lesson.None);
+            // Keep the tutorial icon in the top-left row all the time; it only goes dim / non-clickable
+            // while a tutorial or page is open.
+            bool showTutorial = HasTutorial;
             if (showTutorial && ToolbarButton(TutorialButton, tutorialIcon,
                 available && !paused && lesson == Lesson.None, alpha, brightness,
                 ref toolbarTutorialScale, ref toolbarTutorialDown))
@@ -641,11 +727,61 @@ namespace EcoQuest
             return clicked;
         }
 
+        // The same blue Log out confirmation card, shown over the Pause page.
+        private void DrawSavePrompt()
+        {
+            if (savePanelBlue == null) return;
+            Color old = GUI.color;
+            GUI.color = Color.white;
+
+            // darken the pause page a little more, like the Log out confirm backdrop
+            Fill(new Rect(0, 0, Width, Height), new Color(0f, 0f, 0f, 0.35f));
+
+            float cw = 560f;
+            float ch = cw * savePanelBlue.height / savePanelBlue.width;
+            // sit slightly below centre so the Paused heading above stays fully visible
+            Rect card = new Rect((Width - cw) * 0.5f, (Height - ch) * 0.5f + 32f, cw, ch);
+            GUI.DrawTexture(card, savePanelBlue, ScaleMode.StretchToFill, true);
+
+            GuideText(new Rect(card.x, card.center.y - 55f - 40f, card.width, 80f), "Save?", 50,
+                Color.white, new Color(0.34f, 0.53f, 0.74f), TextAnchor.MiddleCenter, 3f);
+
+            float y = card.center.y + 75f;
+            float yesW = 210f, noW = 210f;
+            float yesH = saveYesPic != null ? yesW * saveYesPic.height / saveYesPic.width : 80f;
+            float noH = saveNoPic != null ? noW * saveNoPic.height / saveNoPic.width : 93f;
+            Rect yes = new Rect(card.center.x - 125f - yesW * 0.5f, y - yesH * 0.5f, yesW, yesH);
+            Rect no = new Rect(card.center.x + 125f - noW * 0.5f, y - noH * 0.5f, noW, noH);
+
+            bool yesClicked = PictureButton(yes, saveYesPic, ref saveYesScale, ref saveYesDown);
+            Rect yesDraw = new Rect(yes.center - yes.size * (saveYesScale * 0.5f), yes.size * saveYesScale);
+            GuideText(new Rect(yesDraw.x, yesDraw.y - 4f, yesDraw.width, yesDraw.height), "Yes", 44,
+                Color.white, new Color(0.43f, 0.65f, 0.33f), TextAnchor.MiddleCenter, 3f);
+
+            bool noClicked = PictureButton(no, saveNoPic, ref saveNoScale, ref saveNoDown);
+            Rect noDraw = new Rect(no.center - no.size * (saveNoScale * 0.5f), no.size * saveNoScale);
+            GuideText(new Rect(noDraw.x, noDraw.y - 4f, noDraw.width, noDraw.height), "No", 44,
+                Color.white, new Color(0.25f, 0.45f, 0.67f), TextAnchor.MiddleCenter, 3f);
+
+            GUI.color = old;
+            if (yesClicked)
+            {
+                savePromptOpen = false;
+                LevelSavePrompt.CommitAndSaving();
+            }
+            else if (noClicked)
+            {
+                savePromptOpen = false;
+                LevelSavePrompt.DiscardAndLoading();
+            }
+        }
+
         private void DrawGearButton()
         {
             if (gearIcon == null) return;
             Rect rect = new Rect(Width - 100f, 22f, 78f, 78f * gearIcon.height / gearIcon.width);
-            bool enabled = !complete && !LoadingScreen.Busy;
+            bool enabled = !complete && !LoadingScreen.Busy && !savePromptOpen &&
+                lesson == Lesson.None && !paused && !guideOpen;
             if (!ToolbarButton(rect, gearIcon, enabled, progressAlpha, 1f, ref gearButtonScale, ref gearButtonDown)) return;
             if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
             if (gearPanel != null) gearPanel.Open();
@@ -659,7 +795,7 @@ namespace EcoQuest
             // progress counter sits next to the progress bar, on the same horizontal centre line;
             // it uses its own style so hover / click can never tint the number
             DrawProgressCounter(progressAlpha * dim);
-            bool available = !settingsOpen && !guideOpen && !complete && !IsPreview;
+            bool available = !settingsOpen && !guideOpen && !complete && !IsPreview && !savePromptOpen;
             DrawToolbar(available, hudAlpha, dim, settingsOpen);
 
             Color oldInventoryColor = GUI.color;
@@ -748,6 +884,14 @@ namespace EcoQuest
                 GuideText(new Rect(panel.x, panel.y + 74f, panel.width, 140f), "Paused", 96,
                     Color.white, new Color(0.36f, 0.62f, 0.22f), TextAnchor.MiddleCenter, 3.8f);
 
+                if (savePromptOpen)
+                {
+                    // The Save? card replaces the Pause buttons while it is up, but the green Paused
+                    // page and its heading stay visible behind it.
+                    GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
+                    return;
+                }
+
                 const float bw = 330f;
                 float ch = pauseContinuePic != null ? bw * pauseContinuePic.height / pauseContinuePic.width : 117f;
                 float rh = pauseRestartPic != null ? bw * pauseRestartPic.height / pauseRestartPic.width : 118f;
@@ -757,9 +901,10 @@ namespace EcoQuest
                 Rect restart = new Rect(panel.center.x - bw * 0.5f, panel.y + 369f, bw, rh);
                 Rect resume = new Rect(panel.center.x - bw * 0.5f, panel.y + 506f, bw, ch);
                 bool tutorialPause = lesson == Lesson.Pause;
-                bool toHome = PictureButton(home, pauseHomePic, ref pauseHomeScale, ref pauseHomeDown, !tutorialPause);
-                bool retry = PictureButton(restart, pauseRestartPic, ref pauseRestartScale, ref pauseRestartDown, !tutorialPause);
-                bool again = PictureButton(resume, pauseContinuePic, ref pauseContinueScale, ref pauseContinueDown);
+                bool canUsePause = !savePromptOpen;
+                bool toHome = PictureButton(home, pauseHomePic, ref pauseHomeScale, ref pauseHomeDown, !tutorialPause && canUsePause);
+                bool retry = PictureButton(restart, pauseRestartPic, ref pauseRestartScale, ref pauseRestartDown, !tutorialPause && canUsePause);
+                bool again = PictureButton(resume, pauseContinuePic, ref pauseContinueScale, ref pauseContinueDown, canUsePause);
                 if (lesson == Lesson.Pause)
                 {
                     // Home-style tutorial highlight: dim the rest of the pause page and keep only
@@ -773,7 +918,7 @@ namespace EcoQuest
                 GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
                 if (again) ToggleOverlay(false, false);
                 if (retry) Restart();
-                if (toHome) LoadingScreen.Go("Home");
+                if (toHome) OpenSavePrompt();
             }
         }
 

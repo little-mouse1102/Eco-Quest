@@ -39,8 +39,10 @@ namespace EcoQuest
         Font font;
         Sprite panel, panelBlue, close, gear, green, blue, fill, track, knob, music, volume;
         GameObject dim, confirm;
+        Image settingsCard;
+        bool confirmFromLevel;
         Text confirmText;
-        UnityAction confirmYes;
+        UnityAction confirmYes, confirmNo;
         CanvasGroup gearGroup;
         RectTransform gearRect;
         Canvas gearCanvas;
@@ -122,7 +124,13 @@ namespace EcoQuest
         {
             if (dim != null && dim.activeSelf && Input.GetKeyDown(KeyCode.Escape))
             {
-                if (confirm.activeSelf) confirm.SetActive(false); else Close();
+                if (confirmFromLevel)
+                {
+                    if (confirm.activeSelf) confirm.SetActive(false);
+                    EndLevelConfirm();
+                    LevelSavePrompt.Clear();   // Escape cancels the pending save and stays on Home
+                }
+                else if (confirm.activeSelf) confirm.SetActive(false); else Close();
             }
             UpdateGearPosition();
         }
@@ -158,6 +166,9 @@ namespace EcoQuest
             var level = FindObjectOfType<Level1Game>();
             if (level != null && level.IsComplete) return;
             if (level != null) level.SetSettingsOpen(true);
+            confirmFromLevel = false;
+            confirmNo = null;
+            if (settingsCard != null) settingsCard.gameObject.SetActive(true);
             dim.SetActive(true);
             confirm.SetActive(false);
         }
@@ -181,6 +192,7 @@ namespace EcoQuest
             dimBtn.onClick.AddListener(Close);
 
             var card = Img(dim.transform, "Panel", panel, Color.white);
+            settingsCard = card;
             card.raycastTarget = true; card.preserveAspect = true;
             card.rectTransform.sizeDelta = new Vector2(740f, 740f * panel.rect.height / panel.rect.width);
             card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // clicks on the panel do not close it
@@ -215,14 +227,49 @@ namespace EcoQuest
             card.raycastTarget = true; card.preserveAspect = true;
             card.rectTransform.sizeDelta = new Vector2(560f, 560f * panelBlue.rect.height / panelBlue.rect.width);
             confirmText = HeadingBlue(card.transform, "", new Vector2(0f, 55f), 50);
-            MakeButton(card.transform, green, "Yes", LabelGreen, new Vector2(-125f, -75f), 210f, () => { bool go = confirmYes != null; confirm.SetActive(false); if (go) confirmYes(); });
-            MakeButton(card.transform, blue, "No", LabelBlue, new Vector2(125f, -75f), 210f, () => confirm.SetActive(false));
+            MakeButton(card.transform, green, "Yes", LabelGreen, new Vector2(-125f, -75f), 210f, () =>
+            {
+                bool go = confirmYes != null;
+                bool fromLevel = confirmFromLevel;
+                confirm.SetActive(false);
+                if (fromLevel) EndLevelConfirm();
+                if (go) confirmYes();
+            });
+            MakeButton(card.transform, blue, "No", LabelBlue, new Vector2(125f, -75f), 210f, () =>
+            {
+                bool fromLevel = confirmFromLevel;
+                var no = confirmNo;
+                confirm.SetActive(false);
+                if (fromLevel) EndLevelConfirm();
+                if (fromLevel && no != null) no();
+            });
             confirm.SetActive(false);
         }
 
-        void Ask(string question, UnityAction yes)
+        void Ask(string question, UnityAction yes, bool fromLevel = false, UnityAction no = null)
         {
-            confirmText.text = question; confirmYes = yes; confirm.SetActive(true);
+            confirmFromLevel = fromLevel;
+            confirmYes = yes;
+            confirmNo = no;
+            confirmText.text = question; confirm.SetActive(true);
+        }
+
+        // Same blue confirmation card as Log out, but titled Save?; shown over Home.
+        public void AskSave(UnityAction yes, UnityAction no)
+        {
+            if (dim == null) return;
+            if (settingsCard != null) settingsCard.gameObject.SetActive(false);
+            dim.SetActive(true);
+            Ask("Save?", yes, true, no);
+        }
+
+        void EndLevelConfirm()
+        {
+            confirmFromLevel = false;
+            confirmNo = null;
+            if (settingsCard != null) settingsCard.gameObject.SetActive(true);
+            dim.SetActive(false);
+            PlayerPrefs.Save();
         }
 
         void LogOut()

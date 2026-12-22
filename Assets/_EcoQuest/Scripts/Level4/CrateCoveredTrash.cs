@@ -7,6 +7,8 @@ namespace EcoQuest
         [SerializeField] private Collider2D crate;
         [SerializeField] private GameObject trash;
         [SerializeField] private float clearDistance = .88f;
+
+        public GameObject Trash => trash;
         private Vector2 start;
 
         private void Awake() => start = crate.bounds.center;

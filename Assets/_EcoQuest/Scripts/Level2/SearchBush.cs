@@ -8,6 +8,8 @@ namespace EcoQuest
 
         [SerializeField] private string objectLabel = "bush";
 
+        public GameObject HiddenTrash => hiddenTrash;
+
         public override string GetPrompt() => $"E   Search {objectLabel}";
 
         public override void Interact(GameObject interactor)
