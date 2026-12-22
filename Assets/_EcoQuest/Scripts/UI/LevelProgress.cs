@@ -116,6 +116,7 @@ namespace EcoQuest
         public static void CommitAndSaving()
         {
             if (HasPending) LevelProgress.Save(level, Split(sorted), Split(carried), crates, wrongSort, respawned);
+            TrashCodex.CommitAttempt();
             Clear();
             Time.timeScale = 1f;
             LoadingScreen.GoSaving("Home");
@@ -123,6 +124,7 @@ namespace EcoQuest
 
         public static void DiscardAndLoading()
         {
+            TrashCodex.RollbackAttempt();
             Clear();
             Time.timeScale = 1f;
             LoadingScreen.Go("Home");

@@ -130,6 +130,7 @@ namespace EcoQuest
             if (inventory != null) inventory.FullPickupAttempted += OnBackpackFull;
 	    HookUnlockCards(); 
             RestoreLevelProgress();
+            TrashCodex.BeginAttempt();
             interactor = Player.GetComponent<PlayerInteractor>();
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
@@ -332,6 +333,7 @@ namespace EcoQuest
                 return false;
             }
             complete = true;
+            TrashCodex.CommitAttempt();
             string sceneName = gameObject.scene.name;
             if (sceneName.StartsWith("Level") && sceneName.Length > 5 && char.IsDigit(sceneName[5]))
             {
@@ -356,6 +358,7 @@ namespace EcoQuest
         {
             if (complete) return;
             complete = true;
+            TrashCodex.CommitAttempt();
             LevelProgress.Clear(gameObject.scene.name);
             Achievements.LevelCleared(4);
             VictoryState.RememberPendingMapReveal(4);

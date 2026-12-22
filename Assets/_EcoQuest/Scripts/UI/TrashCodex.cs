@@ -13,6 +13,8 @@ namespace EcoQuest
         static readonly HashSet<string> notified = new HashSet<string>();
         static bool loaded;
         static string account;
+        static string attemptSeen, attemptNotified, attemptAccount;
+        static bool hasAttempt;
 
         // the Garbage Book belongs to one account, not to the whole computer
         static string Who => string.IsNullOrEmpty(AccountManager.CurrentUser) ? "Guest" : AccountManager.CurrentUser;
@@ -77,6 +79,41 @@ namespace EcoQuest
             }
         }
 
+        public static void BeginAttempt()
+        {
+            EnsureLoaded();
+            attemptSeen = string.Join("|", seen);
+            attemptNotified = string.Join("|", notified);
+            attemptAccount = Who;
+            hasAttempt = true;
+        }
+
+        public static void CommitAttempt()
+        {
+            hasAttempt = false;
+            attemptSeen = null;
+            attemptNotified = null;
+            attemptAccount = null;
+        }
+
+        public static void RollbackAttempt()
+        {
+            if (!hasAttempt) return;
+            if (attemptAccount != Who)
+            {
+                CommitAttempt();
+                return;
+            }
+            EnsureLoaded();
+            seen.Clear();
+            notified.Clear();
+            LoadSet(attemptSeen, seen);
+            LoadSet(attemptNotified, notified);
+            Save();
+            SaveNotified();
+            CommitAttempt();
+        }
+
         static void Save()
         {
             if (!Persist) return;
@@ -128,6 +165,7 @@ namespace EcoQuest
         {
             seen.Clear();
             notified.Clear();
+            CommitAttempt();
             loaded = true;
             account = Who;
             PlayerPrefs.DeleteKey(PrefsKey);
