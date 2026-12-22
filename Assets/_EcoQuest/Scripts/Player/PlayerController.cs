@@ -255,9 +255,10 @@ namespace EcoQuest
                     bool backAboveDeck = playerBounds.min.y >= deck.max.y &&
                         playerBounds.center.x >= deck.min.x && playerBounds.center.x <= deck.max.x;
                     bool clear = playerBounds.min.x > deck.max.x || playerBounds.max.x < deck.min.x ||
-                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f ||
-                        playerBounds.min.y < deck.max.y - .12f;
-                    if (!force && !backAboveDeck && !clear) continue;
+                        playerBounds.max.y < deck.min.y || playerBounds.min.y > deck.max.y + .09f;
+                    // Re-enabling a fixed platform while the bodies still overlap can catch the player on its lip.
+                    bool clearedCrateEdge = edge == cratePlatform && playerBounds.min.y < deck.max.y - .12f;
+                    if (!force && !backAboveDeck && !clear && !clearedCrateEdge) continue;
                     Physics2D.IgnoreCollision(bodyCollider, edge, false);
                 }
                 edgesBeingCleared.RemoveAt(i);
@@ -266,6 +267,7 @@ namespace EcoQuest
 
         private void FixedUpdate()
         {
+            float horizontalEdgeSlide = 0f;
             if (!isOnLadder && ignoredLadderTop != null)
             {
                 Bounds landing = ignoredLadderTop.bounds;
@@ -346,12 +348,33 @@ namespace EcoQuest
                         int probes = Physics2D.OverlapBox(probeCenter, probeSize, 0f, filter, footHits);
                         for (int i = 0; i < probes; i++)
                         {
-                            Bounds b = footHits[i].bounds;
-                            if (b.max.y >= playerBounds.min.y - .10f && b.max.y <= playerBounds.min.y + .04f)
+                            Collider2D floor = footHits[i];
+                            Bounds deck = floor.bounds;
+                            if (deck.max.y < playerBounds.min.y - .10f ||
+                                deck.max.y > playerBounds.min.y + .04f) continue;
+
+                            // Release the last bit of box contact when the player's centre leaves a fixed deck.
+                            // Moving platforms and the crate landing retain their existing support rules.
+                            Rigidbody2D deckBody = floor.attachedRigidbody;
+                            bool fixedPlatform = floor is BoxCollider2D &&
+                                (deckBody == null || deckBody.bodyType == RigidbodyType2D.Static);
+                            bool beyondEdge = playerBounds.center.x < deck.min.x ||
+                                playerBounds.center.x > deck.max.x;
+                            if (fixedPlatform && beyondEdge && !isOnLadder &&
+                                floor != cratePlatform && floor != ignoredLadderTop)
                             {
-                                isGrounded = true;
-                                break;
+                                if (Mathf.Abs(horizontalInput) < .01f &&
+                                    playerBounds.min.y >= deck.max.y - .045f)
+                                {
+                                    // Slide off the lip with collision still enabled.
+                                    // Inward input remains under player control.
+                                    horizontalEdgeSlide = playerBounds.center.x < deck.min.x ? -moveSpeed : moveSpeed;
+                                }
+                                continue;
                             }
+
+                            isGrounded = true;
+                            break;
                         }
                     }
                     crateEdgeSupportTime = supportedByCratePlatform ? CrateEdgeGrace :
@@ -367,6 +390,8 @@ namespace EcoQuest
 
             float targetVerticalSpeed = isOnLadder ? verticalInput * climbSpeed : rb.velocity.y;
             float targetHorizontalSpeed = horizontalInput * moveSpeed;
+            if (Mathf.Abs(horizontalInput) < .01f && !isOnLadder && crate == null)
+                targetHorizontalSpeed = horizontalEdgeSlide;
             if (isOnLadder && levelLadderTop != null && nearbyLadder != null)
             {
                 float feet = bodyCollider.bounds.min.y;

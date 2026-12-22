@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // Settings: a gear button (left of the "?" button) that opens a panel with Volume, Music, Log out and Quit Game.
-    // It installs itself on every page except the Loading page, so no scene needs to be rebuilt.
+    // It installs itself on every page except the Loading and Saving pages, so no scene needs to be rebuilt.
     // Pictures come from Resources/Settings (Gear.png can be replaced by a new picture with the same name).
     public sealed class SettingsPanel : MonoBehaviour
     {
@@ -20,7 +20,7 @@ namespace EcoQuest
             GameSettings.Apply();
             SceneManager.sceneLoaded += (s, m) =>
             {
-                if (s.name == "Loading") return;          // every page except the loading page
+                if (s.name == "Loading" || s.name == "Saving") return;
                 if (FindObjectOfType<SettingsPanel>() != null) return;
                 if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
                     new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
@@ -42,6 +42,10 @@ namespace EcoQuest
         Text confirmText;
         UnityAction confirmYes;
         CanvasGroup gearGroup;
+        RectTransform gearRect;
+        Canvas gearCanvas;
+        float gearBaseX;
+        float gearBaseY;
 
         void Awake()
         {
@@ -64,6 +68,7 @@ namespace EcoQuest
             sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             sc.referenceResolution = new Vector2(1920f, 1080f); sc.matchWidthOrHeight = 1f;
             gameObject.AddComponent<GraphicRaycaster>();
+            gearCanvas = cv;
 
             // gear button: top-right, left of the "?" button.
             // Built the same way as the "?" button (Button + ButtonJuice on a root, picture on a child "Art"),
@@ -77,7 +82,10 @@ namespace EcoQuest
             string sceneName = gameObject.scene.name;
             if (string.IsNullOrEmpty(sceneName)) sceneName = SceneManager.GetActiveScene().name;
             bool hasHelp = sceneName == "Login" || sceneName == "Ending";
-            grt.anchoredPosition = new Vector2(hasHelp ? -118f : -22f, -22f);
+            gearBaseX = hasHelp ? -118f : -22f;
+            gearBaseY = -22f;
+            grt.anchoredPosition = new Vector2(gearBaseX, gearBaseY);
+            gearRect = grt;
             grt.sizeDelta = new Vector2(78f, gear != null ? 78f * gear.rect.height / gear.rect.width : 78f);
 
             var g = Img(gb.transform, "Art", gear, Color.white);
@@ -98,6 +106,7 @@ namespace EcoQuest
             var juice = gb.AddComponent<ButtonJuice>();
             juice.art = g.rectTransform;
             gearGroup = gb.AddComponent<CanvasGroup>();
+            if (FindObjectOfType<Level1Game>() != null) gb.SetActive(false);
 
             BuildPanel();
         }
@@ -115,9 +124,35 @@ namespace EcoQuest
             {
                 if (confirm.activeSelf) confirm.SetActive(false); else Close();
             }
+            UpdateGearPosition();
         }
 
-        void Open()
+        void UpdateGearPosition()
+        {
+            if (gearRect == null) return;
+            Level1Game level = FindObjectOfType<Level1Game>();
+            bool showCanvasGear = level == null || level.VictoryOpen;
+            if (gearRect.gameObject.activeSelf != showCanvasGear)
+                gearRect.gameObject.SetActive(showCanvasGear);
+            float r = 1f;
+            float rightBar = 0f;
+            float topBar = 0f;
+            float sf = gearCanvas != null ? gearCanvas.scaleFactor : 1f;
+            if (level != null && level.levelCamera != null && sf > 0f)
+            {
+                Rect v = level.levelCamera.pixelRect;
+                if (v.width > 0f && v.height > 0f)
+                {
+                    r = (v.width / 1528f) / sf;
+                    rightBar = (Screen.width - v.x - v.width) / sf;
+                    topBar = (Screen.height - v.y - v.height) / sf;
+                }
+            }
+            gearRect.localScale = new Vector3(r, r, 1f);
+            gearRect.anchoredPosition = new Vector2(gearBaseX * r - rightBar, gearBaseY * r - topBar);
+        }
+
+        public void Open()
         {
             if (LoadingScreen.Busy) return;
             var level = FindObjectOfType<Level1Game>();

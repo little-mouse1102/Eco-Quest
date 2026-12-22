@@ -11,8 +11,7 @@ namespace EcoQuest
 
         private float hudAlpha = 1f;
         private float progressAlpha = 1f;
-        private const float TopHudBand = 180f;   // logical pixels from the top where the HUD buttons fade
-        private SettingsPanel gearPanel;
+        private const float TopHudBand = 180f;
 
         private float StepAlpha(float alpha, bool near)
         {
@@ -25,27 +24,31 @@ namespace EcoQuest
             if (victoryOpen)
             {
                 hudAlpha = 1f;
-                if (gearPanel != null) gearPanel.SetGearAlpha(1f);
+                progressAlpha = 1f;
+                if (progressFrame != null)
+                {
+                    var full = progressFrame.color;
+                    full.a = 1f;
+                    progressFrame.color = full;
+                }
                 return;
             }
             Bounds near = playerBody.bounds;
-            Bounds raw = playerBody.bounds;
             near.Expand(fadeMargin * 2f);
-            Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, TutorialButton.xMax, PauseButton.yMax);
-            // fade all top HUD buttons once the girl reaches the upper part of the level,
-            // as well as when she is directly close to the top-left toolbar
-            bool topNear = ScreenBox(raw).yMin < TopHudBand;
-            hudAlpha = StepAlpha(hudAlpha, topNear || toolbar.Overlaps(ScreenBox(near)));
+            Rect nearBox = ScreenBox(near);
+            Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, HasTutorial ? TutorialButton.xMax : BoardButton.xMax, PauseButton.yMax);
+            hudAlpha = StepAlpha(hudAlpha, toolbar.Overlaps(nearBox));
 
-            // keep the top-right settings gear in sync with the top-left buttons
-            if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
-            if (gearPanel != null) gearPanel.SetGearAlpha(hudAlpha);
+            bool gearNear = new Rect(Width - 100f, 22f, 78f, 78f).Overlaps(nearBox);
+            bool progressNear = false;
+            if (progressFrame != null)
+                progressNear = nearBox.Overlaps(ScreenBox(progressFrame.bounds)) ||
+                    nearBox.Overlaps(progressCountRect);
 
+            progressAlpha = StepAlpha(progressAlpha, gearNear || progressNear);
             if (progressFrame == null) return;
-            // the progress bar and its counter always stay fully visible (never fade near the girl)
-            progressAlpha = 1f;
             var color = progressFrame.color;
-            color.a = 1f;
+            color.a = progressAlpha;
             progressFrame.color = color;
         }
     }

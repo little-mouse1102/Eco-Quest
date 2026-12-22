@@ -24,11 +24,11 @@ namespace EcoQuest
             SceneManager.sceneLoaded += OnScene;
         }
 
-        // A new attempt starts when the player comes back from Home / Loading / Login.
+        // A new attempt starts when the player comes back from Home / Loading / Saving / Login.
         // Retrying a level (reloading its scene) keeps the flags, so a retry cannot hide a mistake.
         static void OnScene(Scene s, LoadSceneMode m)
         {
-            if (s.name == "Home" || s.name == "Loading" || s.name == "Login") { wrongSort = false; respawned = false; }
+            if (s.name == "Home" || s.name == "Loading" || s.name == "Saving" || s.name == "Login") { wrongSort = false; respawned = false; }
         }
 
         public static void WrongSort() { wrongSort = true; }

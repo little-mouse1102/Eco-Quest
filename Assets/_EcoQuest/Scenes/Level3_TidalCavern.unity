@@ -16821,6 +16821,19 @@ MonoBehaviour:
   nextScene: Level4_Stoneworks
   splashSfx: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   lesson: 3
+  previewWalkFrames:
+  - {fileID: 21300000, guid: 426594799b76c5740a247644f9c77332, type: 3}
+  - {fileID: 21300000, guid: 9dac282dedfb36642b1f29a867e10635, type: 3}
+  - {fileID: 21300000, guid: b7ab00a8c78738c43b044603a97ff6a8, type: 3}
+  - {fileID: 21300000, guid: 2537b69959369574c9e3d1d537797a87, type: 3}
+  - {fileID: 21300000, guid: a577e099f83029c41bb37fe5689aef01, type: 3}
+  - {fileID: 21300000, guid: 6afe26f9f143c114c9a966e461554ef7, type: 3}
+  - {fileID: 21300000, guid: 1a21d398ab9852743b2437948e102492, type: 3}
+  - {fileID: 21300000, guid: 44ffc8427834e084abb616812fa6a535, type: 3}
+  - {fileID: 21300000, guid: 54df226eed8dd564d96ca28946d0c709, type: 3}
+  - {fileID: 21300000, guid: 1c8721bc6d2ce5947a53c9baa6491701, type: 3}
+  - {fileID: 21300000, guid: ad1555e99c2952242ac7389fdf3ca7b1, type: 3}
+  - {fileID: 21300000, guid: 4fcb43f0a05887540b9f96feecd765e6, type: 3}
   newspaper: {fileID: 0}
   paperBin: {fileID: 0}
   climbing: {fileID: 0}
@@ -23314,8 +23327,8 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 2.17, y: 0.44}
-  m_EdgeRadius: 0
+  m_Size: {x: 2.13, y: 0.4}
+  m_EdgeRadius: 0.02
 --- !u!1 &1853
 GameObject:
   m_ObjectHideFlags: 0

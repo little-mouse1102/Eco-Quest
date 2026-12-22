@@ -1443,6 +1443,9 @@ MonoBehaviour:
   tipTime: 3.5
   minTime: 2.5
   demoTime: 3
+  grassStep: {fileID: 8300000, guid: a423ff48317a4f9098a6945a1a5e9c4c, type: 3}
+  alternateGrassStep: {fileID: 8300000, guid: 70b2f75f871a463291e15838900772c8, type: 3}
+  meadow: {fileID: 8300000, guid: 8b61a06d1c194cee819303f11b0eab52, type: 3}
   edgeSoft: 0.5
   wipeWave: 0.35
   dirtyShrink: 0.995

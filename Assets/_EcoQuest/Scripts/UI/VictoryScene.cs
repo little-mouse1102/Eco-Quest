@@ -31,6 +31,7 @@ namespace EcoQuest
         public Sprite[] ashiAvatars = new Sprite[5];
         [Tooltip("How many achievement trophies each level shows: index 0 = Level 1 ... index 3 = Level 4. Values 1-3. The shown trophies are centred automatically.")]
         public int[] achievementCountPerLevel = { 3, 3, 3, 3 };
+        public AudioClip victoryChime, trophyChime, sparkle;
 
         static readonly string[] LevelNames = { "A Fresh Beginning", "The Forgotten Park", "The Plastic Tide", "The Heart of Nature" };
 
@@ -45,12 +46,14 @@ namespace EcoQuest
             public float start, dur;
             public float fromScale = 1f;
             public bool fade, scale, slideIn, isButton;
-            public bool done;
+            public bool done, playTrophyChime;
         }
 
         readonly List<Anim> anims = new List<Anim>();
         float animTime;
         bool introStarted;
+        bool showTrophyGuide;
+        AudioSource celebrationAudio;
 
         struct Piece
         {
@@ -95,9 +98,11 @@ namespace EcoQuest
             if (ashiAvatar != null) ashiAvatar.gameObject.SetActive(ashiAvatar.sprite != null);
 
             Achievements.Kind[] kinds = { Achievements.Kind.Clear, Achievements.Kind.PerfectSort, Achievements.Kind.NoRespawn };
+            var earnedTrophies = new bool[kinds.Length];
             for (int i = 0; i < 3; i++)
             {
                 bool got = Achievements.Has(kinds[i], level);
+                earnedTrophies[i] = got;
                 if (achievementIcons != null && i < achievementIcons.Length && achievementIcons[i] != null)
                     achievementIcons[i].color = got ? Color.white : new Color(0.42f, 0.42f, 0.42f, 0.65f);
                 if (achievementNames != null && i < achievementNames.Length && achievementNames[i] != null)
@@ -144,8 +149,33 @@ namespace EcoQuest
                 var r = (RectTransform)nextButton.transform; var p = r.anchoredPosition; p.x = 0f; r.anchoredPosition = p;
             }
 
+            showTrophyGuide = !PlayerProfile.Current.seenTrophyGuide;
+            if (showTrophyGuide)
+            {
+                nextButton.interactable = false;
+                homeButton.interactable = false;
+            }
             BuildConfetti();
-            SetupIntro();
+            SetupIntro(earnedTrophies);
+
+            if (victoryChime != null || trophyChime != null)
+            {
+                celebrationAudio = gameObject.AddComponent<AudioSource>();
+                celebrationAudio.playOnAwake = false;
+                celebrationAudio.spatialBlend = 0f;
+                if (victoryChime != null) celebrationAudio.PlayOneShot(victoryChime, 0.48f);
+            }
+
+            if (sparkle != null)
+            {
+                var sparkleAudio = gameObject.AddComponent<AudioSource>();
+                sparkleAudio.playOnAwake = false;
+                sparkleAudio.spatialBlend = 0f;
+                sparkleAudio.clip = sparkle;
+                sparkleAudio.volume = 0.32f;
+                sparkleAudio.loop = false;
+                sparkleAudio.Play();
+            }
         }
 
         void Update()
@@ -175,11 +205,18 @@ namespace EcoQuest
 
             if (!introStarted || anims.Count == 0) return;
             animTime += dt;
+            bool finished = true;
             for (int i = 0; i < anims.Count; i++)
             {
                 var a = anims[i];
                 if (a.done) continue;
+                if (a.playTrophyChime && animTime >= a.start)
+                {
+                    a.playTrophyChime = false;
+                    if (trophyChime != null) celebrationAudio.PlayOneShot(trophyChime, 0.38f);
+                }
                 float k = Mathf.Clamp01((animTime - a.start) / a.dur);
+                if (k < 1f) finished = false;
                 if (a.fade && a.cg != null) a.cg.alpha = EaseOutCubic(k);
                 if (a.scale && a.rt != null)
                     a.rt.localScale = a.baseScale * Mathf.Lerp(a.fromScale, 1f, EaseOutBack(k));
@@ -192,11 +229,84 @@ namespace EcoQuest
                     a.done = true;
                 }
             }
+            if (finished)
+            {
+                introStarted = false;
+                if (showTrophyGuide) ShowTrophyGuide();
+            }
+        }
+
+        // Use the Victory artwork and all three rules, including unearned trophies.
+        void ShowTrophyGuide()
+        {
+            var panel = FindDeep(transform, "Panel").GetComponent<Image>();
+            var guide = GuideImage(transform, "TrophyGuide", panel.sprite, Vector2.zero, panel.rectTransform.sizeDelta);
+            panel.gameObject.SetActive(false);
+            GuideLabel(guide.transform, "How to earn trophies", 49, 0, 348, 830, 82, true);
+            string[] rules = {
+                "Clear all the trash in the level.",
+                "Sort every item without ever trying the wrong bin.",
+                "Finish the level without respawning."
+            };
+            for (int i = 0; i < rules.Length; i++)
+            {
+                float y = 183f - i * 196f;
+                GuideImage(guide.transform, "Trophy" + i, achievementIcons[i].sprite,
+                    new Vector2(-335, y), new Vector2(120, 138)).preserveAspect = true;
+                GuideLabel(guide.transform, achievementNames[i].text, 39, 85, y + 41, 646, 55, false, true);
+                GuideLabel(guide.transform, rules[i], 33, 85, y - 28, 646, 90, false);
+            }
+
+            var ok = GuideImage(guide.transform, "GotIt", nextButton.image.sprite,
+                new Vector2(0, -371), nextButton.image.rectTransform.sizeDelta);
+            GuideLabel(ok.transform, "Got it", 40, 0, 4, 200, 70, true);
+            var button = ok.gameObject.AddComponent<Button>();
+            button.targetGraphic = ok;
+            button.onClick.AddListener(() =>
+            {
+                var profile = PlayerProfile.Current;
+                profile.seenTrophyGuide = true;
+                profile.Save();
+                Destroy(guide.gameObject);
+                panel.gameObject.SetActive(true);
+                nextButton.interactable = true;
+                homeButton.interactable = true;
+            });
+        }
+
+        static Image GuideImage(Transform parent, string name, Sprite art, Vector2 position, Vector2 size)
+        {
+            var image = new GameObject(name, typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.sprite = art;
+            image.rectTransform.anchoredPosition = position;
+            image.rectTransform.sizeDelta = size;
+            return image;
+        }
+
+        void GuideLabel(Transform parent, string text, int size, float x, float y, float w, float h, bool centered, bool heading = false)
+        {
+            var label = new GameObject("Label", typeof(Text)).GetComponent<Text>();
+            label.transform.SetParent(parent, false);
+            label.rectTransform.anchoredPosition = new Vector2(x, y);
+            label.rectTransform.sizeDelta = new Vector2(w, h);
+            label.font = achievementTitle.font;
+            label.fontSize = size;
+            label.text = text;
+            label.raycastTarget = false;
+            label.alignment = centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            label.color = centered ? Color.white : heading ? new Color32(47, 102, 39, 255) : new Color32(43, 60, 37, 255);
+            if (centered)
+            {
+                var outline = label.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color32(72, 128, 40, 255);
+                outline.effectDistance = new Vector2(3f, -3f);
+            }
         }
 
         // ---------------------------------------------------------------- intro animation
 
-        void SetupIntro()
+        void SetupIntro(bool[] earnedTrophies)
         {
             var panel = transform.Find("Panel");
             Transform root = panel != null ? panel : transform;
@@ -225,7 +335,8 @@ namespace EcoQuest
             {
                 var trophy = FindDeep(root, "Trophy" + i);
                 if (trophy == null || !trophy.gameObject.activeSelf) continue;
-                Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true);
+                Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true,
+                    playTrophyChime: earnedTrophies[i]);
                 t += 0.17f;
             }
             // buttons last
@@ -236,7 +347,8 @@ namespace EcoQuest
             animTime = 0f;
         }
 
-        void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null, bool isButton = false)
+        void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null,
+            bool isButton = false, bool playTrophyChime = false)
         {
             if (go == null || !go.activeSelf) return;
             var rt = go.transform as RectTransform;
@@ -250,6 +362,7 @@ namespace EcoQuest
             a.fromScale = fromScale; a.fade = fade; a.scale = scale;
             a.slideIn = slide.HasValue; a.slide = slide.HasValue ? slide.Value : Vector2.zero;
             a.isButton = isButton;
+            a.playTrophyChime = playTrophyChime;
             if (fade) cg.alpha = 0f;
             if (isButton) cg.blocksRaycasts = false;
             if (scale) rt.localScale = a.baseScale * fromScale;

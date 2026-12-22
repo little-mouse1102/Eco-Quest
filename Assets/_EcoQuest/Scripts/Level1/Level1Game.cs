@@ -70,6 +70,10 @@ namespace EcoQuest
         // top-left toolbar buttons use the same smooth ButtonJuice-style scale as the settings gear
         private float toolbarPauseScale = 1f, toolbarBoardScale = 1f, toolbarTutorialScale = 1f;
         private bool toolbarPauseDown, toolbarBoardDown, toolbarTutorialDown;
+        private Texture2D gearIcon;
+        private float gearButtonScale = 1f;
+        private bool gearButtonDown;
+        private SettingsPanel gearPanel;
         private bool settingsOpen;
         private bool paused;
         private bool guideOpen;
@@ -82,6 +86,7 @@ namespace EcoQuest
         public int SortedCount => sorted.Count;
         public bool ExitUnlocked => SortedCount == config.totalTrashCount;
         public bool IsComplete => complete;
+        public bool VictoryOpen => victoryOpen;
 
         private void Awake()
         {
@@ -94,7 +99,8 @@ namespace EcoQuest
             clear.backgroundColor = levelCamera.backgroundColor;
             clear.cullingMask = 0;
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
-            PlaceProgressBarTopCenter();
+            gearIcon = Resources.Load<Texture2D>("Settings/Gear");
+            LayoutProgressCounter();
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             PlaceBackpackBottomCenter();
@@ -185,13 +191,19 @@ namespace EcoQuest
             sorted.Add(item);
             if (lesson == Lesson.Collect && item == paper)
             {
-                PlayerPrefs.SetInt(TutorialKey, 1);
+                PlayerPrefs.SetInt(TutorialKey, NewspaperSorted);
                 PlayerPrefs.Save();
                 lesson = Lesson.None;
                 interactor.LessonTarget = null;
             }
             selected = null;
-            if (ExitUnlocked) gate.sprite = gateOpen;
+            if (ExitUnlocked)
+            {
+                gate.sprite = gateOpen;
+                // Only the first level has the interactive basics lesson. The clear badge
+                // is saved per account when the player actually uses the gate.
+                guidingToExit = preview == Lesson.Basics && !Achievements.Has(Achievements.Kind.Clear, 1);
+            }
             StartCoroutine(ThrowSticker(item.Icon, binMouth));
             if (sortSound != null) AudioSource.PlayClipAtPoint(sortSound, levelCamera.transform.position, .32f);
             return true;
@@ -403,37 +415,19 @@ namespace EcoQuest
                 DrawUnlockCard();
                 if (paused || guideOpen) DrawOverlay();
                 else if (lesson != Lesson.None) DrawLesson();
+                else if (guidingToExit && !complete) DrawExitGuide();
+                DrawGearButton();
             }
-            // In normal gameplay, when the girl is up near the top HUD, draw her again above the
-            // IMGUI HUD so she passes IN FRONT of the three buttons and the settings gear.
-            if (!settingsOpen && !paused && !guideOpen && !complete && lesson == Lesson.None &&
-                !IsPreview && !waitingForTide)
-                DrawPlayerAboveHud();
+            // The world SpriteRenderer draws the player; nearby HUD buttons already fade.
             GUI.matrix = oldMatrix;
         }
 
-        // Put the leaf progress bar at the top centre of every level, on the same horizontal
-        // centre line as the settings gear (logical y = 22 + 78/2 = 61).
-        private void PlaceProgressBarTopCenter()
+        // Keep the scene-authored bar position and place its counter beside it.
+        private void LayoutProgressCounter()
         {
             if (progressFrame == null || levelCamera == null) return;
-            float viewHeight = 2f * levelCamera.orthographicSize;
-            float viewWidth = viewHeight * Width / Height;
-            Vector3 c = levelCamera.transform.position;
-            Bounds b = progressFrame.bounds;
-            float barWidth = b.size.x / viewWidth * Width;
-            float barHeight = b.size.y / viewHeight * Height;
-            const float centerY = 61f; // matches the settings gear / top HUD row
-            // use true screen centre and move by the bounds centre (works even if pivot / viewport offset)
-            Rect pr = levelCamera.pixelRect;
-            float vx = pr.width > 0f ? Mathf.Clamp01((Screen.width * 0.5f - pr.x) / pr.width) : 0.5f;
-            float worldX = levelCamera.ViewportToWorldPoint(new Vector3(vx, 0.5f, -levelCamera.transform.position.z)).x;
-            float worldY = c.y + viewHeight * 0.5f - centerY / Height * viewHeight;
-            Vector3 delta = new Vector3(worldX - b.center.x, worldY - b.center.y, 0f);
-            progressFrame.transform.position += delta;
-
-            // "0 / 4" sits just to the right of the bar, vertically centred with it
-            progressCountRect = new Rect((Width - barWidth) * 0.5f + barWidth - 30f, centerY - 16f, 120f, 32f);
+            Rect bar = ScreenBox(progressFrame.bounds);
+            progressCountRect = new Rect(bar.xMax - 30f, bar.center.y - 16f, 120f, 32f);
         }
 
         // Put the backpack tray (the four item cells) at the bottom centre of every level.
@@ -604,7 +598,7 @@ namespace EcoQuest
                 (!LessonPaused || lesson == Lesson.Board), alpha, brightness,
                 ref toolbarBoardScale, ref toolbarBoardDown))
                 ToggleOverlay(false, true);
-            bool showTutorial = alwaysShowTutorial || lesson == Lesson.None;
+            bool showTutorial = HasTutorial && (alwaysShowTutorial || lesson == Lesson.None);
             if (showTutorial && ToolbarButton(TutorialButton, tutorialIcon,
                 available && !paused && lesson == Lesson.None, alpha, brightness,
                 ref toolbarTutorialScale, ref toolbarTutorialDown))
@@ -647,9 +641,20 @@ namespace EcoQuest
             return clicked;
         }
 
+        private void DrawGearButton()
+        {
+            if (gearIcon == null) return;
+            Rect rect = new Rect(Width - 100f, 22f, 78f, 78f * gearIcon.height / gearIcon.width);
+            bool enabled = !complete && !LoadingScreen.Busy;
+            if (!ToolbarButton(rect, gearIcon, enabled, progressAlpha, 1f, ref gearButtonScale, ref gearButtonDown)) return;
+            if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
+            if (gearPanel != null) gearPanel.Open();
+        }
+
         private void DrawHUD()
         {
             float dim = settingsOpen ? 0.55f : 1f;   // match the dimmed background behind the Settings page
+            LayoutProgressCounter();
             DrawProgressFill(progressAlpha, dim);
             // progress counter sits next to the progress bar, on the same horizontal centre line;
             // it uses its own style so hover / click can never tint the number
