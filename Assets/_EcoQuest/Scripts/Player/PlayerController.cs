@@ -39,6 +39,7 @@ namespace EcoQuest
         private const float CrateSpeed = 1.45f;
         private float crateEdgeSupportTime;
         private const float CrateEdgeGrace = .08f;
+        private const float DryCrateEdgeSlipSpeed = 1.25f;
         private readonly List<Collider2D> edgesBeingCleared = new List<Collider2D>(2);
         private FloatingCrate crate;
         private float runwayAirborneGripTime;
@@ -261,6 +262,14 @@ namespace EcoQuest
 
         
 
+        private bool IsDryCrateDeck(Collider2D floor, Rigidbody2D deckBody)
+        {
+            if (floor != cratePlatform || deckBody == null ||
+                deckBody.bodyType != RigidbodyType2D.Dynamic) return false;
+            return !(deckBody.TryGetComponent(out FloatingCrate floatingCrate) &&
+                     floatingCrate.IsFloatingSurface(floor));
+        }
+
         private void RestoreClearedEdges(Bounds playerBounds, bool force = false)
         {
             for (int i = edgesBeingCleared.Count - 1; i >= 0; i--)
@@ -329,6 +338,7 @@ namespace EcoQuest
                     int contacts = bodyCollider.Cast(Vector2.down, filter, floorHits, .075f);
                     isGrounded = false;
                     bool supportedByCratePlatform = false;
+                    float dryCrateOverhang = playerBounds.extents.x * .18f;
                     for (int i = 0; i < contacts; i++)
                     {
                         Collider2D floor = floorHits[i].collider;
@@ -341,11 +351,12 @@ namespace EcoQuest
                             continue;
                         }
                         Bounds deck = floor.bounds;
+                        Rigidbody2D deckBody = floor.attachedRigidbody;
+                        bool dryCrateDeck = IsDryCrateDeck(floor, deckBody);
                         if (rb.velocity.y > .1f)
                         {
                             // A floating crate can carry a supported player upward.
                             // Only accept its actual solid top while in contact and not jumping away.
-                            Rigidbody2D deckBody = floor.attachedRigidbody;
                             if (deckBody == null ||
                                 !deckBody.TryGetComponent(out FloatingCrate floatingCrate) ||
                                 !floatingCrate.IsFloatingSurface(floor) ||
@@ -357,14 +368,21 @@ namespace EcoQuest
                         if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
                         {
                             if (floor == cratePlatform && playerBounds.center.x > deck.max.x &&
-                                crateEdgeSupportTime > 0f && playerBounds.min.y >= deck.max.y - .045f)
+                                crateEdgeSupportTime > 0f && playerBounds.min.y >= deck.max.y - .045f &&
+                                (!dryCrateDeck || playerBounds.center.x <= deck.max.x + dryCrateOverhang))
                             {
                                 isGrounded = true;
                                 continue;
                             }
 
                             //fix
-                            if (floor == cratePlatform && playerBounds.min.y >= deck.max.y - .045f)
+                            if (dryCrateDeck)
+                            {
+                                // Keep the crate solid at its edge; the foot probe handles the overhang.
+                                Physics2D.IgnoreCollision(bodyCollider, floor, false);
+                                edgesBeingCleared.Remove(floor);
+                            }
+                            else if (floor == cratePlatform && playerBounds.min.y >= deck.max.y - .045f)
                             {
                                 bool leaving = (playerBounds.center.x > deck.max.x && rb.velocity.x > 0f) || (playerBounds.center.x < deck.min.x && rb.velocity.x < 0f);
                                 if (leaving)
@@ -402,8 +420,12 @@ namespace EcoQuest
                             Rigidbody2D deckBody = floor.attachedRigidbody;
                             bool fixedPlatform = floor is BoxCollider2D &&
                                 (deckBody == null || deckBody.bodyType == RigidbodyType2D.Static);
-                            bool beyondEdge = playerBounds.center.x < deck.min.x ||
-                                playerBounds.center.x > deck.max.x;
+                            bool dryCrateDeck = IsDryCrateDeck(floor, deckBody);
+                            float overhang = Mathf.Max(deck.min.x - playerBounds.center.x,
+                                playerBounds.center.x - deck.max.x);
+                            bool beyondEdge = dryCrateDeck
+                                ? overhang > dryCrateOverhang
+                                : overhang > 0f;
                             if (fixedPlatform && beyondEdge && !isOnLadder &&
                                 floor != cratePlatform && floor != ignoredLadderTop)
                             {
@@ -413,6 +435,18 @@ namespace EcoQuest
                                     // Slide off the lip with collision still enabled.
                                     // Inward input remains under player control.
                                     horizontalEdgeSlide = playerBounds.center.x < deck.min.x ? -moveSpeed : moveSpeed;
+                                }
+                                continue;
+                            }
+                            if (dryCrateDeck && beyondEdge && !isOnLadder && floor != ignoredLadderTop)
+                            {
+                                if (Mathf.Abs(horizontalInput) < .01f &&
+                                    playerBounds.min.y >= deck.max.y - .045f)
+                                {
+                                    // A dry crate corner stays solid; slip off gently instead of
+                                    // snapping sideways or hovering with only the corner touching.
+                                    float side = playerBounds.center.x < deck.min.x ? -1f : 1f;
+                                    horizontalEdgeSlide = side * DryCrateEdgeSlipSpeed;
                                 }
                                 continue;
                             }
