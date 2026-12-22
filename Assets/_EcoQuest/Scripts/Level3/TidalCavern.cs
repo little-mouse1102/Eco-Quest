@@ -21,6 +21,10 @@ namespace EcoQuest
         private bool waiting;
         private AudioSource tideAudio;
 
+        public float Elapsed => elapsed;
+
+        public void RestoreElapsed(float value) => elapsed = Mathf.Max(0f, value);
+
         private void Start()
         {
             playerBody = level.Player.GetComponent<Rigidbody2D>();

@@ -72,6 +72,21 @@ namespace EcoQuest
             SetPose(idle);
         }
 
+        // Save restoration: put Ashi back where the snapshot was taken and let the normal
+        // follow logic continue from there. Timers, barks and poses are transient.
+        public void RestorePosition(Vector2 position)
+        {
+            transform.position = new Vector3(position.x, position.y, startingPosition.z);
+            smoothingVelocity = Vector3.zero;
+            celebrating = false;
+            stillTime = 0f;
+            lastPlayerX = playerCollider.bounds.center.x;
+            lastPosition = playerCollider.bounds.center;
+            followDir = player.IsFacingRight ? 1f : -1f;
+            sticker.flipX = followDir < 0f;
+            SetPose(idle);
+        }
+
         public void Celebrate()
         {
             celebrating = true;

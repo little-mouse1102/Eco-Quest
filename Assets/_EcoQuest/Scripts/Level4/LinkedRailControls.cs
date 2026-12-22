@@ -12,6 +12,17 @@ namespace EcoQuest
         [SerializeField] private Sprite right;
         private bool shifted;
 
+        public bool Shifted => shifted;
+
+        public void RestoreState(bool value)
+        {
+            shifted = value;
+            if (firstLever != null) firstLever.sprite = shifted ? left : right;
+            if (secondLever != null) secondLever.sprite = shifted ? left : right;
+            if (wall != null) wall.SetLowered(shifted);
+            if (platform != null) platform.SetLowered(shifted);
+        }
+
         public override string GetPrompt() => "E   Switch both rails";
 
         public override void Interact(GameObject interactor)

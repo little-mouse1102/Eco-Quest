@@ -39,16 +39,69 @@ namespace EcoQuest
         private const int NewspaperSorted = 2;
         private static string TutorialKey => "EcoQuest.Tutorial.Newspaper." + TutorialUser;
         private string PreviewKey => "EcoQuest.Tutorial." + gameObject.scene.name + "." + TutorialUser;
+        static readonly string[] TutorialScenes =
+        {
+            "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks"
+        };
+        static int[] attemptTutorialFlags;
+        static string attemptTutorialUser;
+        static bool hasTutorialAttempt;
+
+        static int[] CaptureTutorialFlags()
+        {
+            var result = new int[1 + TutorialScenes.Length];
+            result[0] = PlayerPrefs.GetInt(TutorialKey, 0);
+            for (int i = 0; i < TutorialScenes.Length; i++)
+                result[i + 1] = PlayerPrefs.GetInt("EcoQuest.Tutorial." + TutorialScenes[i] + "." + TutorialUser, 0);
+            return result;
+        }
+
+        static void ApplyTutorialFlags(int[] flags)
+        {
+            if (flags == null || flags.Length < 1 + TutorialScenes.Length) return;
+            SetTutorialFlag(TutorialKey, flags[0]);
+            for (int i = 0; i < TutorialScenes.Length; i++)
+                SetTutorialFlag("EcoQuest.Tutorial." + TutorialScenes[i] + "." + TutorialUser, flags[i + 1]);
+            PlayerPrefs.Save();
+        }
+
+        static void SetTutorialFlag(string key, int value)
+        {
+            if (value > 0) PlayerPrefs.SetInt(key, value);
+            else PlayerPrefs.DeleteKey(key);
+        }
+
+        // A level attempt has its own tutorial state. Save commits it; No, Restart and
+        // Logout roll it back together with the codex attempt.
+        public static void BeginTutorialAttempt()
+        {
+            attemptTutorialUser = TutorialUser;
+            attemptTutorialFlags = CaptureTutorialFlags();
+            hasTutorialAttempt = true;
+        }
+
+        public static void CommitTutorialAttempt()
+        {
+            hasTutorialAttempt = false;
+            attemptTutorialFlags = null;
+            attemptTutorialUser = null;
+        }
+
+        public static void RollbackTutorialAttempt()
+        {
+            if (!hasTutorialAttempt) return;
+            if (attemptTutorialUser != TutorialUser) { CommitTutorialAttempt(); return; }
+            ApplyTutorialFlags(attemptTutorialFlags);
+            CommitTutorialAttempt();
+        }
 
         // New account = tutorials start over, even if old PlayerPrefs keys remain from a recycled name.
         public static void ResetForAccount()
         {
             PlayerPrefs.DeleteKey(TutorialKey);
-            foreach (string scene in new[]
-            {
-                "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks"
-            })
+            foreach (string scene in TutorialScenes)
                 PlayerPrefs.DeleteKey("EcoQuest.Tutorial." + scene + "." + TutorialUser);
+            CommitTutorialAttempt();
             PlayerPrefs.Save();
             restartingScene = null;
         }
@@ -72,6 +125,8 @@ namespace EcoQuest
         {
             RestoreCratePositions(pendingCratePositions);
             pendingCratePositions = null;
+            RestoreWorldSnapshot(pendingWorldSnapshot);
+            pendingWorldSnapshot = null;
             bool restarting = restartingScene == gameObject.scene.name;
             restartingScene = null;
             preview = lesson == Lesson.Pause ? Lesson.Basics : lesson;

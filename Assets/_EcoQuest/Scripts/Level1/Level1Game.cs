@@ -131,6 +131,7 @@ namespace EcoQuest
 	    HookUnlockCards(); 
             RestoreLevelProgress();
             TrashCodex.BeginAttempt();
+            BeginTutorialAttempt();
             interactor = Player.GetComponent<PlayerInteractor>();
             body = Player.GetComponent<Rigidbody2D>();
             checkpoint = body.position;
@@ -154,10 +155,11 @@ namespace EcoQuest
         {
             if (config == null || inventory == null) return;
             if (!LevelProgress.Load(gameObject.scene.name, out List<string> sortedNames, out List<string> carriedNames,
-                    out string cratePositions, out bool wrongSortAtSave, out bool respawnedAtSave))
+                    out string cratePositions, out bool wrongSortAtSave, out bool respawnedAtSave, out string worldSnapshot))
                 return;
 
             pendingCratePositions = cratePositions;    // restored in Start, after every object's Awake
+            pendingWorldSnapshot = worldSnapshot;
             Achievements.RestoreAttempt(wrongSortAtSave, respawnedAtSave);
 
             var savedNames = new HashSet<string>();
@@ -334,6 +336,7 @@ namespace EcoQuest
             }
             complete = true;
             TrashCodex.CommitAttempt();
+            CommitTutorialAttempt();
             string sceneName = gameObject.scene.name;
             if (sceneName.StartsWith("Level") && sceneName.Length > 5 && char.IsDigit(sceneName[5]))
             {
@@ -359,6 +362,7 @@ namespace EcoQuest
             if (complete) return;
             complete = true;
             TrashCodex.CommitAttempt();
+            CommitTutorialAttempt();
             LevelProgress.Clear(gameObject.scene.name);
             Achievements.LevelCleared(4);
             VictoryState.RememberPendingMapReveal(4);
@@ -507,7 +511,8 @@ namespace EcoQuest
         {
             if (LoadingScreen.Busy || savePromptOpen) return;
             LevelSavePrompt.Begin(gameObject.scene.name, sorted, inventory.Items,
-                CaptureCratePositions(), Achievements.WrongSortHappened, Achievements.RespawnedHappened);
+                CaptureCratePositions(), Achievements.WrongSortHappened, Achievements.RespawnedHappened,
+                CaptureWorldSnapshot());
             savePromptOpen = true;
         }
 
@@ -554,6 +559,10 @@ namespace EcoQuest
 
         private void Restart()
         {
+            // Restart is not "leave without saving": tutorial progress already earned stays.
+            // Only the level attempt's codex changes are rolled back.
+            TrashCodex.RollbackAttempt();
+            CommitTutorialAttempt();
             LevelProgress.Clear(gameObject.scene.name);
             restartingScene = gameObject.scene.name;
             LoadingScreen.Go(gameObject.scene.name);

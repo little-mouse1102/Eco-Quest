@@ -20,29 +20,31 @@ namespace EcoQuest
         }
 
         public static void Save(string level, IEnumerable<string> sorted, IEnumerable<string> carried,
-                                string crates, bool wrongSort, bool respawned)
+                                string crates, bool wrongSort, bool respawned, string world)
         {
             PlayerPrefs.SetString(Base(level) + ".Sorted", string.Join("|", sorted));
             PlayerPrefs.SetString(Base(level) + ".Carried", string.Join("|", carried));
             PlayerPrefs.SetString(Base(level) + ".Crates", crates ?? string.Empty);
             PlayerPrefs.SetInt(Base(level) + ".WrongSort", wrongSort ? 1 : 0);
             PlayerPrefs.SetInt(Base(level) + ".Respawned", respawned ? 1 : 0);
+            PlayerPrefs.SetString(Base(level) + ".World", world ?? string.Empty);
             PlayerPrefs.Save();
         }
 
         public static bool Load(string level, out List<string> sorted, out List<string> carried,
-                                out string crates, out bool wrongSort, out bool respawned)
+                                out string crates, out bool wrongSort, out bool respawned, out string world)
         {
             sorted = new List<string>();
             carried = new List<string>();
             crates = string.Empty;
             wrongSort = false;
             respawned = false;
+            world = string.Empty;
             string root = Base(level);
             string sk = root + ".Sorted", ck = root + ".Carried", crk = root + ".Crates",
-                   wk = root + ".WrongSort", rk = root + ".Respawned";
+                   wk = root + ".WrongSort", rk = root + ".Respawned", worldKey = root + ".World";
             if (!PlayerPrefs.HasKey(sk) && !PlayerPrefs.HasKey(ck) && !PlayerPrefs.HasKey(crk) &&
-                !PlayerPrefs.HasKey(wk) && !PlayerPrefs.HasKey(rk)) return false;
+                !PlayerPrefs.HasKey(wk) && !PlayerPrefs.HasKey(rk) && !PlayerPrefs.HasKey(worldKey)) return false;
             string s = PlayerPrefs.GetString(sk, string.Empty);
             string c = PlayerPrefs.GetString(ck, string.Empty);
             if (!string.IsNullOrEmpty(s))
@@ -54,7 +56,9 @@ namespace EcoQuest
             crates = PlayerPrefs.GetString(crk, string.Empty);
             wrongSort = PlayerPrefs.GetInt(wk, 0) != 0;
             respawned = PlayerPrefs.GetInt(rk, 0) != 0;
-            return sorted.Count > 0 || carried.Count > 0 || !string.IsNullOrEmpty(crates) || wrongSort || respawned;
+            world = PlayerPrefs.GetString(worldKey, string.Empty);
+            return sorted.Count > 0 || carried.Count > 0 || !string.IsNullOrEmpty(crates) ||
+                   wrongSort || respawned || !string.IsNullOrEmpty(world);
         }
 
         static readonly string[] LevelScenes =
@@ -74,6 +78,7 @@ namespace EcoQuest
             PlayerPrefs.DeleteKey(Base(level) + ".Crates");
             PlayerPrefs.DeleteKey(Base(level) + ".WrongSort");
             PlayerPrefs.DeleteKey(Base(level) + ".Respawned");
+            PlayerPrefs.DeleteKey(Base(level) + ".World");
             PlayerPrefs.Save();
         }
     }
@@ -87,10 +92,11 @@ namespace EcoQuest
         static string sorted;
         static string carried;
         static string crates;
+        static string world;
         static bool wrongSort, respawned;
 
         public static void Begin(string sceneName, IEnumerable<TrashData> sortedItems, IEnumerable<TrashData> carriedItems,
-                                 string crateSnapshot, bool wrongSortAtSave, bool respawnedAtSave)
+                                 string crateSnapshot, bool wrongSortAtSave, bool respawnedAtSave, string worldSnapshot)
         {
             level = sceneName;
             var s = new List<string>();
@@ -110,24 +116,38 @@ namespace EcoQuest
             crates = crateSnapshot ?? string.Empty;
             wrongSort = wrongSortAtSave;
             respawned = respawnedAtSave;
+            world = worldSnapshot ?? string.Empty;
             HasPending = true;
         }
 
         public static void CommitAndSaving()
         {
-            if (HasPending) LevelProgress.Save(level, Split(sorted), Split(carried), crates, wrongSort, respawned);
-            TrashCodex.CommitAttempt();
-            Clear();
+            CommitWithoutLoading();
             Time.timeScale = 1f;
             LoadingScreen.GoSaving("Home");
         }
 
+        // Used by Quit / window close: keep the same snapshot without starting a Loading scene.
+        public static void CommitWithoutLoading()
+        {
+            if (HasPending) LevelProgress.Save(level, Split(sorted), Split(carried), crates, wrongSort, respawned, world);
+            TrashCodex.CommitAttempt();
+            Level1Game.CommitTutorialAttempt();
+            Clear();
+        }
+
         public static void DiscardAndLoading()
         {
-            TrashCodex.RollbackAttempt();
+            RollbackUnsavedAccountProgress();
             Clear();
             Time.timeScale = 1f;
             LoadingScreen.Go("Home");
+        }
+
+        public static void RollbackUnsavedAccountProgress()
+        {
+            TrashCodex.RollbackAttempt();
+            Level1Game.RollbackTutorialAttempt();
         }
 
         public static void Clear()
@@ -135,6 +155,7 @@ namespace EcoQuest
             HasPending = false;
             level = null; sorted = null; carried = null; crates = null;
             wrongSort = false; respawned = false;
+            world = null;
         }
 
         static IEnumerable<string> Split(string value)

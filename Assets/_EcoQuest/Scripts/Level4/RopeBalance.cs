@@ -10,6 +10,21 @@ namespace EcoQuest
         private Rigidbody2D body;
         private BoxCollider2D deck;
 
+        public Vector2 CurrentPosition => body.position;
+        public float CurrentAngle => body.rotation;
+
+        public void RestoreState(Vector2 position, float angle)
+        {
+            if (body == null) body = GetComponent<Rigidbody2D>();
+            body.position = position;
+            body.rotation = angle;
+            transform.position = new Vector3(position.x, position.y, transform.position.z);
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            body.velocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.WakeUp();
+        }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();

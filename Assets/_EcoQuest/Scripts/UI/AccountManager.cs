@@ -161,6 +161,7 @@ namespace EcoQuest
         public static void LogOut()
         {
             Load();
+            LevelSavePrompt.RollbackUnsavedAccountProgress();
             CurrentUser = null;
             PlayerProfile.Unload();
             LevelSavePrompt.Clear();

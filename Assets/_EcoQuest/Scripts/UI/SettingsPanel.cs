@@ -282,6 +282,8 @@ namespace EcoQuest
 
         void Quit()
         {
+            var level = FindObjectOfType<Level1Game>();
+            if (level != null) level.SaveForQuitIfNeeded();
             PlayerPrefs.Save();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

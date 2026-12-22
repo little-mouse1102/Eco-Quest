@@ -14,6 +14,17 @@ namespace EcoQuest
         private bool held;
         private float remaining;
 
+        public bool Held => held;
+
+        public float Remaining => remaining;
+
+        public void RestoreState(bool wasHeld, float remainingTime)
+        {
+            held = wasHeld;
+            remaining = Mathf.Max(0f, remainingTime);
+            if (artwork != null) artwork.sprite = held ? pressed : released;
+        }
+
         private void Awake() => feet = player.GetComponent<Collider2D>();
 
         private void FixedUpdate()

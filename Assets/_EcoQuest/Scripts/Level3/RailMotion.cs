@@ -23,7 +23,23 @@ namespace EcoQuest
 
         public bool AtBottom => (body.position - end).sqrMagnitude < .015f * .015f;
 
+        public bool Lowered => lowered;
+
+        public Vector2 CurrentPosition => body.position;
+
         public void SetLowered(bool value) => lowered = value;
+
+        // Restore the exact position at Save, then let FixedUpdate continue towards the saved target.
+        public void RestoreState(Vector2 position, bool wasLowered)
+        {
+            if (body == null) body = GetComponent<Rigidbody2D>();
+            body.position = position;
+            transform.position = new Vector3(position.x, position.y, transform.position.z);
+            body.velocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            lowered = wasLowered;
+            body.WakeUp();
+        }
 
         private void FixedUpdate()
         {
