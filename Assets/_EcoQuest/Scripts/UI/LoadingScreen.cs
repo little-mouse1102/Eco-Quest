@@ -205,6 +205,9 @@ namespace EcoQuest
         private IEnumerator Transition(string targetScene, bool full)
         {
             float start = Time.realtimeSinceStartup;
+            // Capture every loaded scene before the target starts loading; the Victory page is
+            // additive, so hiding only the active scene would leave it visible on the Loading page.
+            Scene[] oldScenes = SceneManager.GetAllScenes();
             var op = pending = SceneManager.LoadSceneAsync(targetScene);
             op.allowSceneActivation = false;
             if (!full)
@@ -214,8 +217,13 @@ namespace EcoQuest
             }
             if (full || op.progress < .9f)
             {
-                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
-                    root.SetActive(false);
+                // Hide all previously loaded scenes, including additive ones such as Victory.
+                foreach (var oldScene in oldScenes)
+                {
+                    if (!oldScene.isLoaded || oldScene == gameObject.scene || oldScene.name == "DontDestroyOnLoad") continue;
+                    foreach (var root in oldScene.GetRootGameObjects())
+                        root.SetActive(false);
+                }
                 Time.timeScale = 1f;
                 shown = 0f;
                 lastTayinStep = -1;

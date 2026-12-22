@@ -363,6 +363,26 @@ namespace EcoQuest
                 if (frames[i] != null) frames[i].material = breathMat;
         }
 
+        // Freeze the whole Home picnic during the first-login guide: picture loop, blinks, tail and
+        // the shader breathing/nodding must all stay completely still.
+        public void PauseForTutorial()
+        {
+            StopAllCoroutines();
+            enabled = false;
+            if (breathMat != null)
+            {
+                breathMat.SetFloat("_Freeze", 1f);
+                breathMat.SetFloat("_BreathAmp", 0f);
+                breathMat.SetFloat("_Happy", 0f);
+            }
+        }
+
+        public void ResumeAfterTutorial()
+        {
+            if (breathMat != null) breathMat.SetFloat("_Freeze", 0f);
+            enabled = true;     // OnEnable starts the picture loop again
+        }
+
         void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;

@@ -8,15 +8,28 @@ namespace EcoQuest
 {
     // New-player guide on the Home page. A dark layer covers the whole page; the current component
     // (avatar+frame, achievements medal, garbage book, map button) is drawn on top of that layer in its
-    // original colours without a caption.
+    // ORIGINAL colours, and a caption with its name sits next to it. No rectangular cut-outs or frames.
     // Tapping anywhere moves to the next step; finishing the map step calls onFinished.
     public class HomeTutorial : MonoBehaviour
     {
+        static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
+
+        static readonly string[] Captions =
+        {
+            "Click to edit profile",
+            "This is Achievements",
+            "This is the Garbage Book",
+            "Click to enter the map"
+        };
+
         RectTransform[][] targets;
         Action finished;
+        Font font;
         Canvas canvas;
         RectTransform root;
+        Text caption;
         HomeIconMotion iconMotion;
+        PicnicAnim picnic;
         readonly List<GameObject> clones = new List<GameObject>();
         int step;
         bool active;
@@ -26,8 +39,11 @@ namespace EcoQuest
             targets = steps;
             finished = onFinished;
             active = true;
+            font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
             iconMotion = FindObjectOfType<HomeIconMotion>();
             if (iconMotion != null) iconMotion.enabled = false;    // no idle sway while explaining
+            picnic = FindObjectOfType<PicnicAnim>();
+            if (picnic != null) picnic.PauseForTutorial();          // freeze the reading / dog pictures too
             Build();
             // the new Canvas has no layout on its first frame; wait one frame before measuring targets
             canvas.gameObject.SetActive(false);
@@ -88,6 +104,23 @@ namespace EcoQuest
             dim.offsetMin = Vector2.zero; dim.offsetMax = Vector2.zero;
             var dimImg = dgo.GetComponent<Image>();
             dimImg.color = new Color(0f, 0f, 0f, 0.62f); dimImg.raycastTarget = false;
+
+            caption = MakeText();
+        }
+
+        Text MakeText()
+        {
+            var go = new GameObject("Caption", typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(root, false);
+            var t = go.GetComponent<Text>();
+            t.font = font; t.fontSize = 34; t.color = Color.white; t.alignment = TextAnchor.MiddleCenter;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var o = go.AddComponent<Outline>();
+            o.effectColor = Navy; o.effectDistance = new Vector2(3f, -3f);
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            return t;
         }
 
         void ShowStep(int index)
@@ -105,8 +138,52 @@ namespace EcoQuest
             }
             clones.Clear();
 
-            foreach (var target in targets[index])
-                if (target != null) CloneVisual(target);
+            // bounds used to place the caption: the component picture(s) + their own label(s),
+            // but NOT the separate player-name target (that one is part of the avatar highlight only)
+            bool has = false;
+            float xMin = 0f, xMax = 0f, yMin = 0f, yMax = 0f;
+            for (int i = 0; i < targets[index].Length; i++)
+            {
+                var rt = targets[index][i];
+                if (rt == null) continue;
+                CloneVisual(rt);
+                if (rt.GetComponent<Text>() != null) continue;
+                AddBounds(rt, ref has, ref xMin, ref xMax, ref yMin, ref yMax);
+                // the "Achievements" / "Garbage Book" label under an icon belongs to that component too
+                foreach (var label in rt.GetComponentsInChildren<Text>(true))
+                {
+                    if (label == null || !label.gameObject.activeInHierarchy) continue;
+                    AddBounds(label.rectTransform, ref has, ref xMin, ref xMax, ref yMin, ref yMax);
+                }
+            }
+
+            // caption (hidden if nothing could be measured)
+            if (!has) { caption.gameObject.SetActive(false); return; }
+            caption.gameObject.SetActive(true);
+            var rr = root.rect;
+            caption.text = Captions[Mathf.Clamp(index, 0, Captions.Length - 1)];
+            float cw = index == 0 ? 360f : 420f, ch = 80f;
+            Vector2 pos;
+            if (index == 3)
+                pos = new Vector2((xMin + xMax) * 0.5f, yMax + ch * 0.5f);            // just above the Map button
+            else
+                pos = new Vector2((xMin + xMax) * 0.5f, yMin - ch * 0.5f + 8f);        // below the avatar / medal / book
+            pos.x = Mathf.Clamp(pos.x, rr.xMin + cw * 0.5f + 12f, rr.xMax - cw * 0.5f - 12f);
+            pos.y = Mathf.Clamp(pos.y, rr.yMin + ch * 0.5f + 12f, rr.yMax - ch * 0.5f - 12f);
+            caption.rectTransform.anchoredPosition = pos;
+            caption.rectTransform.sizeDelta = new Vector2(cw, ch);
+            caption.transform.SetAsLastSibling();
+        }
+
+        void AddBounds(RectTransform rt, ref bool has, ref float xMin, ref float xMax, ref float yMin, ref float yMax)
+        {
+            Bounds b = RectTransformUtility.CalculateRelativeRectTransformBounds(root, rt);
+            if (!has) { xMin = b.min.x; xMax = b.max.x; yMin = b.min.y; yMax = b.max.y; has = true; }
+            else
+            {
+                xMin = Mathf.Min(xMin, b.min.x); xMax = Mathf.Max(xMax, b.max.x);
+                yMin = Mathf.Min(yMin, b.min.y); yMax = Mathf.Max(yMax, b.max.y);
+            }
         }
 
         // Draw an exact copy of one standalone component above the dim layer, so it keeps its own colours.
@@ -145,6 +222,7 @@ namespace EcoQuest
             if (!active) return;
             active = false;
             if (iconMotion != null) iconMotion.enabled = true;      // resume the medal / book idle motion
+            if (picnic != null) picnic.ResumeAfterTutorial();       // resume the background animation
             if (canvas != null) Destroy(canvas.gameObject);
             if (finished != null) { var f = finished; finished = null; f(); }
         }

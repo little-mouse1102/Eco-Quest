@@ -6,11 +6,13 @@ namespace EcoQuest
     {
         [Header("HUD near fade")]
         [SerializeField] private float fadeAlpha = .25f;
+        [SerializeField] private float unlockFadeAlpha = .4f;   // first-pick card stays a little brighter
         [SerializeField] private float fadeSpeed = 5f;
         [SerializeField] private float fadeMargin = .6f;
 
         private float hudAlpha = 1f;
         private float progressAlpha = 1f;
+        private float unlockAlpha = 1f;
         private const float TopHudBand = 180f;
 
         private float StepAlpha(float alpha, bool near)
@@ -25,6 +27,7 @@ namespace EcoQuest
             {
                 hudAlpha = 1f;
                 progressAlpha = 1f;
+                unlockAlpha = 1f;
                 if (progressFrame != null)
                 {
                     var full = progressFrame.color;
@@ -46,6 +49,11 @@ namespace EcoQuest
                     nearBox.Overlaps(progressCountRect);
 
             progressAlpha = StepAlpha(progressAlpha, gearNear || progressNear);
+
+            // Same rule as the top-left buttons and settings gear: when the girl comes up to the
+            // first-pick card, fade the card back so it does not cover her or the level.
+            unlockAlpha = Mathf.MoveTowards(unlockAlpha,
+                nearBox.Overlaps(UnlockCardRect) ? unlockFadeAlpha : 1f, Time.deltaTime * fadeSpeed);
             if (progressFrame == null) return;
             var color = progressFrame.color;
             color.a = progressAlpha;

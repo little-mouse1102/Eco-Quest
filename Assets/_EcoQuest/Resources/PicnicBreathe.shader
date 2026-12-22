@@ -10,6 +10,7 @@ Shader "EcoQuest/PicnicBreathe"
         _Color ("Tint", Color) = (1,1,1,1)
         _BreathAmp ("Breathing amount", Range(0, 2)) = 1
         _Happy ("Tail wag (0..1)", Range(0, 1)) = 0
+        _Freeze ("Freeze motion (0..1)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -25,7 +26,7 @@ Shader "EcoQuest/PicnicBreathe"
 
             sampler2D _MainTex;
             fixed4 _Color;
-            float _BreathAmp, _Happy;
+            float _BreathAmp, _Happy, _Freeze;
 
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -51,20 +52,21 @@ Shader "EcoQuest/PicnicBreathe"
             {
                 float2 uv = i.uv;
                 float t = _Time.y;
+                float motion = 1.0 - saturate(_Freeze);
 
                 // girl: chest gently rising and falling
                 float2 gc = float2(0.33, 0.42);
-                uv.y += sin(t * 1.6) * 0.0040 * _BreathAmp * SoftMask(uv, gc, 0.22);
+                uv.y += sin(t * 1.6) * 0.0040 * _BreathAmp * motion * SoftMask(uv, gc, 0.22);
 
                 // girl: tiny nod of the head while reading
                 float2 hc = float2(0.33, 0.72);
-                uv.y += sin(t * 1.25 + 0.5) * 0.0022 * SoftMask(uv, hc, 0.16);
+                uv.y += sin(t * 1.25 + 0.5) * 0.0022 * motion * SoftMask(uv, hc, 0.16);
 
                 // dog: breathing, a little out of step with the girl
                 float2 dc = float2(0.69, 0.33);
                 float dm = SoftMask(uv, dc, 0.20);
-                uv.y += sin(t * 1.6 + 1.1) * 0.0045 * _BreathAmp * dm;
-                uv.x += sin(t * 1.6 + 1.1) * 0.0012 * _BreathAmp * dm;
+                uv.y += sin(t * 1.6 + 1.1) * 0.0045 * _BreathAmp * motion * dm;
+                uv.x += sin(t * 1.6 + 1.1) * 0.0012 * _BreathAmp * motion * dm;
 
                 // dog: the tail swings around its base (a hinge at the body) while the happy picture is showing.
                 // The apple and the juice box in front of it are masked out so only the tail really moves.

@@ -19,6 +19,17 @@ namespace EcoQuest
         private Rect progressCountRect = new Rect(344f, 984f, 120f, 32f);
         private GUIStyle progressCountStyle;
         private SpriteRenderer backpackFrame;
+        private Vector3 backpackBasePosition;
+        private bool backpackBasePositionSet;
+        private float backpackShakeLeft;
+        [SerializeField] private float backpackShakeDuration = .34f;
+        [SerializeField] private float backpackShakePixels = 14f;
+        private AudioClip backpackFullClip;
+        private AudioSource backpackFullAudio;
+        private bool triedLoadBackpackFullClip;
+        private AudioClip wrongSortClip;
+        private AudioSource wrongSortAudio;
+        private bool triedLoadWrongSortClip;
         public AudioClip sortSound;
         public AudioClip finishSound;
         public LevelConfig config;
@@ -109,7 +120,13 @@ namespace EcoQuest
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             PlaceBackpackBottomCenter();
+            if (backpackFrame != null)
+            {
+                backpackBasePosition = backpackFrame.transform.position;
+                backpackBasePositionSet = true;
+            }
             inventory = Player.GetComponent<Inventory>();
+            if (inventory != null) inventory.FullPickupAttempted += OnBackpackFull;
 	    HookUnlockCards(); 
             RestoreLevelProgress();
             interactor = Player.GetComponent<PlayerInteractor>();
@@ -186,7 +203,11 @@ namespace EcoQuest
 
         private void OnDestroy()
         {
-            if (inventory != null) inventory.InventoryChanged -= TutorialInventoryChanged;
+            if (inventory != null)
+            {
+                inventory.InventoryChanged -= TutorialInventoryChanged;
+                inventory.FullPickupAttempted -= OnBackpackFull;
+            }
             if (paused || guideOpen || complete || LessonPaused) Time.timeScale = 1f;
         }
 
@@ -195,6 +216,7 @@ namespace EcoQuest
             FitCamera();
 	        UpdateUnlockCard();
             UpdateHudFade();
+            UpdateBackpackShake();
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
@@ -246,12 +268,15 @@ namespace EcoQuest
                 : $"{selected.displayName} goes in {BinName(selected.category)}";
         }
 
-        public bool TrySort(TrashCategory category, Vector2 binMouth)
+        public bool TrySort(TrashCategory category, Vector2 binMouth, Level1Station bin = null)
         {
             TrashData item = selected;
-            if (item == null || item.category != category)
+            if (item == null) return false;
+            if (item.category != category)
             {
-                if (item != null) Achievements.WrongSort();   // wrong bin: no Perfect Sort badge for this level
+                Achievements.WrongSort();   // wrong bin: no Perfect Sort badge for this level
+                if (bin != null) bin.Shake();
+                PlayWrongSortSound();
                 return false;
             }
             if (!config.placedTrash.Contains(item) || sorted.Contains(item)) return false;
@@ -275,6 +300,24 @@ namespace EcoQuest
             StartCoroutine(ThrowSticker(item.Icon, binMouth));
             if (sortSound != null) AudioSource.PlayClipAtPoint(sortSound, levelCamera.transform.position, .32f);
             return true;
+        }
+
+        private void PlayWrongSortSound()
+        {
+            if (wrongSortClip == null && !triedLoadWrongSortClip)
+            {
+                triedLoadWrongSortClip = true;
+                wrongSortClip = Resources.Load<AudioClip>("WrongSort");
+            }
+            if (wrongSortClip == null) return;
+            if (wrongSortAudio == null)
+            {
+                wrongSortAudio = gameObject.AddComponent<AudioSource>();
+                wrongSortAudio.playOnAwake = false;
+                wrongSortAudio.spatialBlend = 0f;
+                wrongSortAudio.volume = .5f;
+            }
+            wrongSortAudio.PlayOneShot(wrongSortClip);
         }
 
         public bool TryFinish()
@@ -531,6 +574,47 @@ namespace EcoQuest
             float worldY = c.y + viewHeight * 0.5f - centerY / Height * viewHeight;
             Vector3 delta = new Vector3(worldX - b.center.x, worldY - b.center.y, 0f);
             backpackFrame.transform.position += delta;
+        }
+
+        private void OnBackpackFull()
+        {
+            backpackShakeLeft = backpackShakeDuration;
+            PlayBackpackFullSound();
+        }
+
+        private void PlayBackpackFullSound()
+        {
+            if (backpackFullClip == null && !triedLoadBackpackFullClip)
+            {
+                triedLoadBackpackFullClip = true;
+                backpackFullClip = Resources.Load<AudioClip>("BackpackFull");
+            }
+            if (backpackFullClip == null) return;
+            if (backpackFullAudio == null)
+            {
+                backpackFullAudio = gameObject.AddComponent<AudioSource>();
+                backpackFullAudio.playOnAwake = false;
+                backpackFullAudio.spatialBlend = 0f;
+                backpackFullAudio.volume = .6f;
+            }
+            backpackFullAudio.PlayOneShot(backpackFullClip);
+        }
+
+        private void UpdateBackpackShake()
+        {
+            if (backpackFrame == null || !backpackBasePositionSet) return;
+            if (backpackShakeLeft > 0f)
+            {
+                backpackShakeLeft = Mathf.Max(0f, backpackShakeLeft - Time.unscaledDeltaTime);
+                float k = backpackShakeLeft / Mathf.Max(.01f, backpackShakeDuration);
+                float worldPerPixel = 2f * levelCamera.orthographicSize / Height;
+                float x = Mathf.Sin(backpackShakeLeft * 75f) * backpackShakePixels * k * worldPerPixel;
+                backpackFrame.transform.position = backpackBasePosition + new Vector3(x, 0f, 0f);
+            }
+            else if (backpackFrame.transform.position != backpackBasePosition)
+            {
+                backpackFrame.transform.position = backpackBasePosition;
+            }
         }
 
         private void DrawProgressFill(float alpha = 1f, float brightness = 1f)

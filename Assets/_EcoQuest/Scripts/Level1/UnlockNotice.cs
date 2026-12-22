@@ -165,6 +165,7 @@ namespace EcoQuest
 
             float k = Mathf.Clamp01((Time.unscaledTime - unlockShownAt) / UnlockCardTime);
             float alpha = Mathf.Clamp01(Mathf.Min(k / UnlockCardFadeIn, (1f - k) / UnlockCardFadeOut));
+            alpha *= unlockAlpha;   // fade with the top HUD when the girl is up near the card
 
             Color previous = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);

@@ -12,6 +12,7 @@ namespace EcoQuest
         public event Action InventoryChanged;
         public event Action<string> NoticeChanged;
         public event Action<TrashData> FirstCollected;
+        public event Action FullPickupAttempted;
         public int Capacity => capacity;
         public int Count => items.Count;
         public IReadOnlyList<TrashData> Items => items;
@@ -26,6 +27,7 @@ namespace EcoQuest
             }
             if (IsFull)
             {
+                FullPickupAttempted?.Invoke();
                 Notify(english ? "The backpack is full." : $"背包已满（{items.Count}/{capacity}）。");
                 return false;
             }
