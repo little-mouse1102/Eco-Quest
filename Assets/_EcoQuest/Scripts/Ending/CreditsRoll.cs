@@ -44,12 +44,14 @@ namespace EcoQuest
         [Header("Sound")]
         public AudioClip popSound;
         AudioSource audioSource;
+        AudioClip poseSparkle;
         float nameScale = 1f;
 
         void Awake()
         {
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
+            poseSparkle = Resources.Load<AudioClip>("CreditsPoseSparkle");
         }
 
         public IEnumerator Play()
@@ -158,7 +160,7 @@ namespace EcoQuest
                     }
                     sr.sprite = front;
                     sr.flipX = false;
-                    Play(popSound);
+                    Play(poseSparkle != null ? poseSparkle : popSound);
                 }
                 float sc = turned ? fs : s;
                 float baseY = turned ? fground.y : ground.y;

@@ -47,7 +47,6 @@ namespace EcoQuest
 
         public void Open()
         {
-            Play();
             transform.SetAsLastSibling();    // draw above every other UI element (e.g. the Map button)
             Pause(true);                     // everything behind the panel stops
             StopAllCoroutines();
@@ -56,7 +55,6 @@ namespace EcoQuest
 
         public void Close()
         {
-            Play();
             Pause(false);                    // and carries on from where it stopped
             StopAllCoroutines();
             StartCoroutine(Pop(false));
@@ -75,7 +73,6 @@ namespace EcoQuest
 
         void SendEmail()
         {
-            Play();
             Application.OpenURL("mailto:" + supportEmail + "?subject=" + Uri.EscapeDataString(emailSubject));
         }
 
@@ -99,9 +96,6 @@ namespace EcoQuest
             if (!opening) SetVisible(false);
         }
 
-        void Play()
-        {
-            if (clickSound != null) audioSource.PlayOneShot(clickSound);
-        }
+
     }
 }

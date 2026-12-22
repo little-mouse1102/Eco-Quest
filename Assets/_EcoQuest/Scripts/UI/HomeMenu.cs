@@ -24,6 +24,10 @@ namespace EcoQuest
 
         void Start()
         {
+            MusicPlayer.EnsureForestAmbience(gameObject);
+            UseMouseClick(profileButton);
+            UseMouseClick(achievementButton);
+            UseMouseClick(codexButton);
             RefreshProfile();
             if (profilePanel != null) profilePanel.Saved += RefreshProfile;
             if (profileButton != null) profileButton.onClick.AddListener(() => { if (profilePanel != null) profilePanel.Open(); });
@@ -33,7 +37,33 @@ namespace EcoQuest
 
             // brand-new player: show the Home guide (avatar -> achievements -> garbage book -> map) once
             var p = PlayerProfile.Current;
-            if (!p.seenHomeTutorial && !p.profileSaved) StartCoroutine(StartTutorial());
+            if (!p.seenHomeTutorial && !p.profileSaved && !LevelSavePrompt.HasPending) StartCoroutine(StartTutorial());
+            if (LevelSavePrompt.HasPending) StartCoroutine(ShowSavePrompt());
+        }
+
+        IEnumerator ShowSavePrompt()
+        {
+            yield return null;       // let the Home UI and SettingsPanel finish waking up
+            var settings = FindObjectOfType<SettingsPanel>();
+            if (settings == null)
+            {
+                yield return null;
+                settings = FindObjectOfType<SettingsPanel>();
+            }
+            if (settings != null)
+                settings.AskSave(LevelSavePrompt.CommitAndSaving, LevelSavePrompt.DiscardAndLoading);
+            else
+            {
+                // extremely unlikely: no settings overlay exists, so do not leave the prompt stuck
+                LevelSavePrompt.DiscardAndLoading();
+            }
+        }
+
+        static void UseMouseClick(Button b)
+        {
+            if (b == null) return;
+            if (b.GetComponent<UiMouseClickSound>() == null)
+                b.gameObject.AddComponent<UiMouseClickSound>();
         }
 
         IEnumerator StartTutorial()

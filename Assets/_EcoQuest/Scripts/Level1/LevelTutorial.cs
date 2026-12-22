@@ -25,6 +25,9 @@ namespace EcoQuest
         private float started;
         private int directions;
         private bool tutorialPaperCardRequested;
+        private AudioClip tutorialClickClip;
+        private AudioSource tutorialClickAudio;
+        private bool triedLoadTutorialClick;
         private Lesson preview;
         private static string restartingScene;
         private bool IsPreview => lesson == Lesson.Basics || lesson == Lesson.Crate ||
@@ -76,6 +79,24 @@ namespace EcoQuest
                 // The initial tutorial must always show it, so listen for the newspaper pickup too.
                 if (inventory != null) inventory.InventoryChanged += TutorialInventoryChanged;
             }
+        }
+
+        private void PlayTutorialClick()
+        {
+            if (tutorialClickClip == null && !triedLoadTutorialClick)
+            {
+                triedLoadTutorialClick = true;
+                tutorialClickClip = Resources.Load<AudioClip>("TutorialClick");
+            }
+            if (tutorialClickClip == null) return;
+            if (tutorialClickAudio == null)
+            {
+                tutorialClickAudio = gameObject.AddComponent<AudioSource>();
+                tutorialClickAudio.playOnAwake = false;
+                tutorialClickAudio.spatialBlend = 0f;
+                tutorialClickAudio.volume = .6f;
+            }
+            tutorialClickAudio.PlayOneShot(tutorialClickClip);
         }
 
         private void TutorialInventoryChanged()
@@ -151,14 +172,14 @@ namespace EcoQuest
                     if (progressFrame != null) DrawWorldRenderer(progressFrame);
                     DrawProgressFill(1f, 1f);
                     DrawProgressCounter(1f, true);   // include the number next to the bar in the highlight
-                    if (Hit(progress)) lesson = Lesson.Bag;
+                    if (Hit(progress)) { PlayTutorialClick(); lesson = Lesson.Bag; }
                     DrawMouseHint(progress);
                     break;
                 case Lesson.Bag:
                     Rect bag = ScreenBox(backpackFrame.bounds);
                     DimAll();
                     if (backpackFrame != null) DrawWorldRenderer(backpackFrame);
-                    if (Hit(bag)) lesson = Lesson.Directions;
+                    if (Hit(bag)) { PlayTutorialClick(); lesson = Lesson.Directions; }
                     for (int i = 0; i < inventory.Capacity; i++)
                     {
                         Rect slot = GetInventorySlot(i);
@@ -358,7 +379,7 @@ namespace EcoQuest
                 Stroke(757, 753, 793, 718, 9);
                 confirmed = Hit(ok);
             }
-            if (confirmed) ClosePreview();
+            if (confirmed) { PlayTutorialClick(); ClosePreview(); }
         }
 
         // The replay draws its own examples. It never changes the live inventory or input targets.

@@ -61,6 +61,8 @@ namespace EcoQuest
         Vector3 tayinFirstScale, ashiFirstScale, ashiFlyScale, tayinFirstLand, ashiFirstLand;
         Vector3 tayinScale, ashiScale, savedPlace, savedScale, thanksPlace, thanksScale;
         AudioSource audioSource;
+        AudioClip portalOutSound;
+        AudioClip stonesGlowSound;
         SpriteRenderer glow, dim, portalDark, portalLight;
         Vector3 lightBase;
         bool pulsing, charging;
@@ -69,6 +71,10 @@ namespace EcoQuest
         {
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
+            portalOutSound = Resources.Load<AudioClip>("EndingPortalOut");
+            stonesGlowSound = Resources.Load<AudioClip>("EndingStonesGlow");
+            var newJump = Resources.Load<AudioClip>("EndingJump");
+            if (newJump != null) jumpSound = newJump;   // replace the old jump clip in the ending
             tayinScale = tayin.transform.localScale;
             ashiScale = ashi.transform.localScale;
             tayinCheer = tayin.sprite; ashiCheer = ashi.sprite;
@@ -97,7 +103,10 @@ namespace EcoQuest
         IEnumerator Run()
         {
             yield return new WaitForSeconds(darkTime);          // the portal is dark and quiet
+            if (stonesGlowSound != null) audioSource.PlayOneShot(stonesGlowSound, 0.08f);
             yield return StartCoroutine(LightUp());              // ...then it lights up
+            // Reverse of Login's pull sound: its whoosh peaks as Tayin is thrown out of the hole.
+            if (portalOutSound != null) Play(portalOutSound);
             yield return StartCoroutine(BuildUp());              // A + C: it charges up, sparkles circle in, the screen shakes
 
             // D + E: Tayin's shadow grows in the portal, a flash, then a big spinning jump out (not cheering yet)

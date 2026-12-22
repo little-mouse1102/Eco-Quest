@@ -106,32 +106,23 @@ namespace EcoQuest
 
         void OnRegister()
         {
-            PlayClick();
             if (registerPanel != null) registerPanel.Open();
         }
 
         void OnLogin()
         {
-            PlayClick();
             if (loginPanel != null) loginPanel.Open();
         }
 
         void OnStart()
         {
-            PlayClick();
             LoadingScreen.Load(nextScene);
         }
 
         void OnSwitch()
         {
-            PlayClick();
             AccountManager.LogOut();
             ShowChoice();
-        }
-
-        void PlayClick()
-        {
-            if (clickSound != null) audioSource.PlayOneShot(clickSound);
         }
     }
 }

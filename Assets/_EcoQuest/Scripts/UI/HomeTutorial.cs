@@ -94,7 +94,7 @@ namespace EcoQuest
             bim.color = new Color(0f, 0f, 0f, 0f); bim.raycastTarget = true;
             var bb = bgo.GetComponent<Button>();
             bb.transition = Selectable.Transition.None; bb.targetGraphic = bim;
-            bb.onClick.AddListener(Advance);
+            bb.onClick.AddListener(() => { UiMouseClickSound.Play(); Advance(); });
 
             // full-page dark layer (everything under it becomes dark, original components are cloned on top)
             var dgo = new GameObject("Dim", typeof(RectTransform), typeof(Image));

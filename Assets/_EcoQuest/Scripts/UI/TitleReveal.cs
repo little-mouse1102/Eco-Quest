@@ -108,8 +108,10 @@ namespace EcoQuest
                 else StartCoroutine(PopIn(i));
             }
 
-            // Burst out from the middle of the title
-            PlaySound(bloomSound);
+            // Burst out from the middle of the title: the old soft magic/chime bloom sound,
+            // played a little lower than before so it feels gentle.
+            AudioClip bloom = Resources.Load<AudioClip>("TitleBloom");
+            PlaySound(bloom != null ? bloom : bloomSound, 0.5f);
             Vector3 middle = (ecoPlace + questPlace) / 2f;
             for (int i = 0; i < decorations.Length; i++)
             {
@@ -296,10 +298,10 @@ namespace EcoQuest
             return 1f + c3 * u * u * u + c1 * u * u;
         }
 
-        void PlaySound(AudioClip clip)
+        void PlaySound(AudioClip clip, float volume = 0.7f)
         {
             if (clip != null && Camera.main != null)
-                AudioSource.PlayClipAtPoint(clip, Camera.main.transform.position, 0.7f);
+                AudioSource.PlayClipAtPoint(clip, Camera.main.transform.position, volume);
         }
     }
 }

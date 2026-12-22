@@ -53,6 +53,9 @@ namespace EcoQuest
         float animTime;
         bool introStarted;
         AudioSource celebrationAudio;
+        AudioSource drumAudio;
+        bool drumStarted;
+        const float DrumStart = 1.25f, DrumFade = 0.8f, DrumVolume = 0.55f;
 
         struct Piece
         {
@@ -68,6 +71,10 @@ namespace EcoQuest
         void Start()
         {
             Time.timeScale = 1f;
+            // Victory is additive over the level; stop the level's looping BGM so the success page
+            // does not keep playing that level's background music.
+            foreach (var music in FindObjectsOfType<MusicPlayer>(true))
+                if (music != null) music.Stop();
             // When Victory is loaded additively over a level, keep the level's camera visible behind it:
             // disable the camera that came with the Victory scene (it would otherwise clear the background).
             if (FindObjectsOfType<Camera>().Length > 1)
@@ -169,6 +176,17 @@ namespace EcoQuest
                 sparkleAudio.loop = false;
                 sparkleAudio.Play();
             }
+
+            AudioClip drums = Resources.Load<AudioClip>("VictoryDrums");
+            if (drums != null)
+            {
+                drumAudio = gameObject.AddComponent<AudioSource>();
+                drumAudio.playOnAwake = false;
+                drumAudio.spatialBlend = 0f;
+                drumAudio.clip = drums;
+                drumAudio.loop = true;    // keep drumming for the whole success page
+                drumAudio.volume = 0f;   // fades in after the avatars appear
+            }
         }
 
         void Update()
@@ -198,6 +216,18 @@ namespace EcoQuest
 
             if (!introStarted || anims.Count == 0) return;
             animTime += dt;
+
+            if (drumAudio != null)
+            {
+                if (!drumStarted && animTime >= DrumStart)
+                {
+                    drumStarted = true;
+                    drumAudio.Play();
+                }
+                if (drumStarted)
+                    drumAudio.volume = Mathf.Clamp01((animTime - DrumStart) / DrumFade) * DrumVolume;
+            }
+
             bool finished = true;
             for (int i = 0; i < anims.Count; i++)
             {

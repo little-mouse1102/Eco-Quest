@@ -27,7 +27,7 @@ public class IntroCutscene : MonoBehaviour
     public float suckAfterSwirl = 0.4f;     // seconds after the swirl starts until she is pulled in
 
     [Header("Audio")]
-    [SerializeField] private AudioClip surpriseSound, portalPullSound;
+    [SerializeField] private AudioClip walkSound, surpriseSound, portalPullSound, rockImpactSound;
 
     private SpriteRenderer sr;
     static Sprite softCircleSprite, squareSprite;
@@ -41,6 +41,18 @@ public class IntroCutscene : MonoBehaviour
             introAudio = gameObject.AddComponent<AudioSource>();
             introAudio.playOnAwake = false;
             introAudio.spatialBlend = 0f;
+        }
+
+        AudioSource walkAudio = null;
+        if (walkSound != null)
+        {
+            walkAudio = gameObject.AddComponent<AudioSource>();
+            walkAudio.playOnAwake = false;
+            walkAudio.spatialBlend = 0f;
+            walkAudio.clip = walkSound;
+            walkAudio.loop = false;
+            walkAudio.volume = .36f;
+            walkAudio.Play();
         }
 
         bool usePictures = walkFrames != null && walkFrames.Length > 0 && standSprite != null;
@@ -70,6 +82,17 @@ public class IntroCutscene : MonoBehaviour
         tayin.position = new Vector3(stop.x, baseY, 0f);
         if (usePictures) sr.sprite = standSprite;
         else tayinAnimator.SetFloat("Speed", 0f);
+        if (walkAudio != null)
+        {
+            // The grass clip is longer than the intro walk; fade it quickly when she stops.
+            float walkVolume = walkAudio.volume;
+            for (float t = 0f; t < .18f; t += Time.deltaTime)
+            {
+                walkAudio.volume = Mathf.Lerp(walkVolume, 0f, t / .18f);
+                yield return null;
+            }
+            walkAudio.Stop();
+        }
         yield return new WaitForSeconds(0.2f);
 
         // 2. Turn around to face the portal
@@ -82,6 +105,12 @@ public class IntroCutscene : MonoBehaviour
         // the portal starts to glow; she is surprised right away and stays surprised while
         // the light changes, then is pulled in as soon as the swirl begins
         Coroutine portal = StartCoroutine(PortalDimming());
+        // The portal sound has a 2.5 s low-drone lead-in, then the reverse-whoosh suction hit.
+        // Start it with the portal effect so the audio builds into the exact moment she is pulled in.
+        if (portalPullSound != null) introAudio.PlayOneShot(portalPullSound, 0.75f);
+        AudioClip impacts = Resources.Load<AudioClip>("MeteorImpact");
+        if (impacts == null) impacts = rockImpactSound;
+        if (impacts != null && introAudio != null) StartCoroutine(MeteorImpact(introAudio, impacts));
         float swirlAt = holdTime + darkenTime;   // seconds from the portal start until the swirl begins
         float seqStart = Time.time;
         yield return new WaitForSeconds(reactionDelay);
@@ -108,7 +137,6 @@ public class IntroCutscene : MonoBehaviour
         yield return new WaitForSeconds(0.1f);
 
         // 4. Sucked in: fly to the heart, spin, shrink and fade out
-        if (portalPullSound != null) introAudio.PlayOneShot(portalPullSound, 0.46f);
         Vector3 from = tayin.position;
         Vector3 startScale = tayin.localScale;
         for (float t = 0f; t < 1f; t += Time.deltaTime / suckTime)
@@ -127,6 +155,14 @@ public class IntroCutscene : MonoBehaviour
 
         // 5. Show the title: words fall in, then the characters and flowers appear
         if (titleReveal != null) titleReveal.Play();
+    }
+
+    // One heavy meteor impact at 1.5 s, with small stones landing after it; the black-hole hit
+    // follows at 2.5 s.
+    IEnumerator MeteorImpact(AudioSource source, AudioClip clip)
+    {
+        yield return new WaitForSeconds(1.50f);
+        if (source != null && clip != null) source.PlayOneShot(clip, 0.92f);
     }
 
     // ---------- portal: bright -> dark (shaking) -> normal ----------

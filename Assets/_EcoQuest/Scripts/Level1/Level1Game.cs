@@ -663,6 +663,10 @@ namespace EcoQuest
         private void TrySelectInventorySlot(int index, Rect slot, Event input)
         {
             if (settingsOpen || savePromptOpen || paused || guideOpen || complete || LessonPaused || !Hit(slot, input)) return;
+            bool tutorialPaperClick = lesson == Lesson.Collect && paper != null &&
+                index >= 0 && index < inventory.Count && inventory.Items[index] == paper;
+            if (tutorialPaperClick) PlayTutorialClick();
+            else UiButtonClickSound.Play();
             Select(index);
         }
 
@@ -759,20 +763,33 @@ namespace EcoQuest
         // keeps the tutorial icon visible (dimmed) while a tutorial page is open.
         private void DrawToolbar(bool available, float alpha, float brightness = 1f, bool alwaysShowTutorial = false)
         {
-            if (ToolbarButton(PauseButton, paused ? resumeIcon : pauseIcon, available, alpha, brightness,
-                ref toolbarPauseScale, ref toolbarPauseDown))
+            bool pauseClicked = ToolbarButton(PauseButton, paused ? resumeIcon : pauseIcon, available, alpha, brightness,
+                ref toolbarPauseScale, ref toolbarPauseDown);
+            if (pauseClicked)
+            {
+                if (lesson == Lesson.Pause && !paused) PlayTutorialClick();
+                else UiButtonClickSound.Play();
                 ToggleOverlay(!paused, false);
-            if (ToolbarButton(BoardButton, recycleIcon, available && !paused &&
+            }
+            bool boardClicked = ToolbarButton(BoardButton, recycleIcon, available && !paused &&
                 (!LessonPaused || lesson == Lesson.Board), alpha, brightness,
-                ref toolbarBoardScale, ref toolbarBoardDown))
+                ref toolbarBoardScale, ref toolbarBoardDown);
+            if (boardClicked)
+            {
+                if (lesson == Lesson.Board) PlayTutorialClick();
+                else UiButtonClickSound.Play();
                 ToggleOverlay(false, true);
+            }
             // Keep the tutorial icon in the top-left row all the time; it only goes dim / non-clickable
             // while a tutorial or page is open.
             bool showTutorial = HasTutorial;
             if (showTutorial && ToolbarButton(TutorialButton, tutorialIcon,
                 available && !paused && lesson == Lesson.None, alpha, brightness,
                 ref toolbarTutorialScale, ref toolbarTutorialDown))
+            {
+                UiButtonClickSound.Play();
                 OpenPreview();
+            }
         }
 
         // IMGUI version of ButtonJuice for the three top-left HUD buttons:
@@ -850,11 +867,13 @@ namespace EcoQuest
             GUI.color = old;
             if (yesClicked)
             {
+                UiButtonClickSound.Play();
                 savePromptOpen = false;
                 LevelSavePrompt.CommitAndSaving();
             }
             else if (noClicked)
             {
+                UiButtonClickSound.Play();
                 savePromptOpen = false;
                 LevelSavePrompt.DiscardAndLoading();
             }
@@ -867,6 +886,7 @@ namespace EcoQuest
             bool enabled = !complete && !LoadingScreen.Busy && !savePromptOpen &&
                 lesson == Lesson.None && !paused && !guideOpen;
             if (!ToolbarButton(rect, gearIcon, enabled, progressAlpha, 1f, ref gearButtonScale, ref gearButtonDown)) return;
+            UiButtonClickSound.Play();
             if (gearPanel == null) gearPanel = FindObjectOfType<SettingsPanel>();
             if (gearPanel != null) gearPanel.Open();
         }
@@ -950,7 +970,12 @@ namespace EcoQuest
                     DrawMouseHint(back);
                 }
                 GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
-                if (clicked) ToggleOverlay(false, false);
+                if (clicked)
+                {
+                    if (lesson == Lesson.Board) PlayTutorialClick();
+                    else UiButtonClickSound.Play();
+                    ToggleOverlay(false, false);
+                }
             }
             else
             {
@@ -1000,9 +1025,14 @@ namespace EcoQuest
                     DrawMouseHint(resume);
                 }
                 GUI.color = oldGuiColor; GUI.contentColor = oldContent; GUI.enabled = oldEnabled;
-                if (again) ToggleOverlay(false, false);
-                if (retry) Restart();
-                if (toHome) OpenSavePrompt();
+                if (again)
+                {
+                    if (lesson == Lesson.Pause) PlayTutorialClick();
+                    else UiButtonClickSound.Play();
+                    ToggleOverlay(false, false);
+                }
+                if (retry) { UiButtonClickSound.Play(); Restart(); }
+                if (toHome) { UiButtonClickSound.Play(); OpenSavePrompt(); }
             }
         }
 

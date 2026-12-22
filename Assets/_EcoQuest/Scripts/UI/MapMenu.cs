@@ -152,6 +152,7 @@ namespace EcoQuest
 
         void Start()
         {
+            MusicPlayer.EnsureForestAmbience(gameObject);
             StartCoroutine(Play());
             if (victoryReveal > 0) StartCoroutine(PlayVictoryReveal());
         }
@@ -197,7 +198,8 @@ namespace EcoQuest
                 var source = gameObject.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
-                source.PlayOneShot(scrollSound, 0.55f);
+                // The map unfolding itself is the main sound here; keep it well above the ambience.
+                source.PlayOneShot(scrollSound, 1f);
             }
             float dur = 1.6f;
             for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
@@ -635,6 +637,8 @@ namespace EcoQuest
         public void OnPointerExit(PointerEventData e) { over = false; }
         public void OnPointerClick(PointerEventData e)
         {
+            // The four map level objects keep their previous click sound.
+            UiButtonClickSound.PlayMapLevel();
             if (open) { if (onClick != null) onClick(); }
             // locked level: stay still (no shake) - the grey map must not move at all
         }

@@ -22,11 +22,14 @@ namespace EcoQuest
         public bool playing;
 
         AudioSource audioSource;
+        AudioClip launchSound, popHitSound;
 
         void Awake()
         {
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
+            launchSound = Resources.Load<AudioClip>("FireworkLaunch");
+            popHitSound = Resources.Load<AudioClip>("FireworkPop");
         }
 
         public void Play()
@@ -74,6 +77,7 @@ namespace EcoQuest
         {
             Vector3 target = new Vector3(UnityEngine.Random.Range(xRange.x, xRange.y), UnityEngine.Random.Range(yRange.x, yRange.y), 0f);
             Vector3 start = new Vector3(target.x, launchFrom, 0f);
+            if (launchSound != null) audioSource.PlayOneShot(launchSound, 0.25f);
             float t = 0f, time = UnityEngine.Random.Range(0.85f, 1.15f), trail = 0f, wob = UnityEngine.Random.Range(0f, 6f);
             var rocket = FlyingPiece.Spawn(Dot(), start, 0.26f, order + 1, transform);
             rocket.enabled = false;                                        // moved by this script, not by itself
@@ -144,7 +148,9 @@ namespace EcoQuest
                 p.fadeFrom = 0.45f;
                 p.twinkle = 0.6f;
             }
-            if (popSound != null) audioSource.PlayOneShot(popSound, popVolume);
+            // Real firework burst; the old magic pop is only a fallback when the real clip is missing.
+            if (popHitSound != null) audioSource.PlayOneShot(popHitSound, popVolume);
+            else if (popSound != null) audioSource.PlayOneShot(popSound, popVolume);
         }
 
         // a drawn firework opens fast from the centre, then droops a little and fades away

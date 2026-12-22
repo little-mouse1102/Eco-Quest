@@ -123,6 +123,13 @@ namespace EcoQuest
             SetupWipe();
             Apply(0f);
 
+            // Loading / Saving play only the classical music: no walking footsteps, and never the
+            // old meadow ambience if a scene still carries the previous references.
+            grassStep = null;
+            alternateGrassStep = null;
+            var classical = Resources.Load<AudioClip>("LoadingClassical");
+            if (classical != null) meadow = classical;
+
             if (grassStep != null)
             {
                 footstepAudio = gameObject.AddComponent<AudioSource>();
@@ -205,6 +212,7 @@ namespace EcoQuest
         private IEnumerator Transition(string targetScene, bool full)
         {
             float start = Time.realtimeSinceStartup;
+            StopOtherSceneAudio();
             // Capture every loaded scene before the target starts loading; the Victory page is
             // additive, so hiding only the active scene would leave it visible on the Loading page.
             Scene[] oldScenes = SceneManager.GetAllScenes();
@@ -250,6 +258,17 @@ namespace EcoQuest
             op.allowSceneActivation = true;
         }
 
+        private void StopOtherSceneAudio()
+        {
+            // Loading is a clean page: anything still sounding from the previous scene is stopped.
+            // The LoadingScreen's own music source lives in DontDestroyOnLoad and is kept.
+            foreach (var audio in FindObjectsOfType<AudioSource>(true))
+            {
+                if (audio == null) continue;
+                if (audio.gameObject.scene != gameObject.scene) audio.Stop();
+            }
+        }
+
         private void HidePage(Scene scene)
         {
             SceneManager.sceneUnloaded -= HidePage;
@@ -264,7 +283,7 @@ namespace EcoQuest
             // Ease the ambience into the loading page and let it trail off as the bar fills.
             if (meadowAudio != null)
             {
-                float targetVolume = 0.23f * Mathf.Clamp01((1f - shown) / 0.13f);
+                float targetVolume = 0.40f * Mathf.Clamp01((1f - shown) / 0.13f);
                 meadowAudio.volume = Mathf.MoveTowards(meadowAudio.volume, targetVolume, 0.9f * Time.unscaledDeltaTime);
             }
             if (earth != null) earth.Rotate(0f, 0f, spinSpeed * Time.deltaTime);

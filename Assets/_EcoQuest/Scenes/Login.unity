@@ -356,8 +356,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b777a48c15b916c40b75988bf44ab4f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  walkSound: {fileID: 8300000, guid: b0e42a0b63854f12b0dec1d8e9bb86e9, type: 3}
   surpriseSound: {fileID: 8300000, guid: 0fc80eb04bfa474a95c4f9ac4bad0ea4, type: 3}
   portalPullSound: {fileID: 8300000, guid: 6a518111e3454dd2bfaf3c7ea378fef4, type: 3}
+  rockImpactSound: {fileID: 8300000, guid: dd73b94c5ca24d0092c82c3f44acc9e1, type: 3}
   tayin: {fileID: 1200356630}
   tayinAnimator: {fileID: 1200356632}
   portalCenter: {fileID: 238494393}

@@ -40,6 +40,7 @@ namespace EcoQuest
             {
                 var b = buttons[i];
                 if (b == null) continue;
+                EnsureClickSound(b);
                 var existing = b.GetComponent<ButtonJuice>();
                 if (existing != null)
                 {
@@ -57,6 +58,18 @@ namespace EcoQuest
                 var juice = b.gameObject.AddComponent<ButtonJuice>();
                 juice.art = PickArt(b);
             }
+        }
+
+        static void EnsureClickSound(Button b)
+        {
+            if (b.GetComponent<UiMouseClickSound>() != null) return;
+            if (b.GetComponent<UiButtonClickSound>() != null) return;
+            if (b.transition == Selectable.Transition.None) return;   // click blocker / panel background
+            string n = b.name.ToLowerInvariant();
+            if (n == "dim" || n == "shade" || n == "panel" || n == "card" || n == "background" || n == "blocker") return;
+            var rt = b.transform as RectTransform;
+            if (rt != null && rt.rect.width >= 900f && rt.rect.height >= 500f) return;   // full-screen tap
+            b.gameObject.AddComponent<UiButtonClickSound>();
         }
 
         static RectTransform PickArt(Button b)

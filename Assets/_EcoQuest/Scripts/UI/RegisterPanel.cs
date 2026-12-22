@@ -75,7 +75,6 @@ namespace EcoQuest
 
         public void Close()
         {
-            Play(clickSound);
             StopAllCoroutines();
             StartCoroutine(Pop(false));
         }
@@ -97,7 +96,6 @@ namespace EcoQuest
 
         void ToggleEye()
         {
-            Play(clickSound);
             showPassword = !showPassword;
             ApplyEye();
         }
@@ -130,7 +128,6 @@ namespace EcoQuest
             }
             AccountManager.SetRemember(rememberToggle != null && rememberToggle.isOn);   // no box = not remembered
 
-            Play(clickSound);
             StopAllCoroutines();
             StartCoroutine(Pop(false));
             Registered?.Invoke(AccountManager.CurrentUser);
@@ -210,7 +207,6 @@ namespace EcoQuest
 
         void PickSaved(string n)
         {
-            Play(clickSound);
             savedName = n;
             nameField.text = n;
             passwordField.text = Filler;
