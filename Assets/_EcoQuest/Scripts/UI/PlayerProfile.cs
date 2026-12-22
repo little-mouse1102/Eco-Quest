@@ -12,6 +12,7 @@ namespace EcoQuest
     public class PlayerProfile
     {
         public string displayName = "";     // shown on Home; the login name never changes
+        public const string DefaultDisplayName = "player";
         public string avatar = "Tayin_0";   // "<Tayin|Ashi>_<0-4>"
         public string gender = "";          // "", "Boy", "Girl", "Secret"
         public int age;                     // 0 = not set
@@ -43,7 +44,16 @@ namespace EcoQuest
 
         public string DisplayName
         {
-            get { return string.IsNullOrWhiteSpace(displayName) ? AccountName : displayName; }
+            // The in-game name is independent from the login name: new players are "player"
+            // until they edit and save their profile. Old profiles saved with the login name as
+            // their display name also fall back to "player" so the login name is never shown.
+            get
+            {
+                if (string.IsNullOrWhiteSpace(displayName)) return DefaultDisplayName;
+                string trimmed = displayName.Trim();
+                return string.Equals(trimmed, AccountName, StringComparison.OrdinalIgnoreCase)
+                    ? DefaultDisplayName : trimmed;
+            }
         }
 
         static string PathFor(string account)
@@ -76,25 +86,32 @@ namespace EcoQuest
             catch (Exception e) { Debug.LogWarning("Could not save profile: " + e.Message); }
         }
 
-        // true if another account already shows this name on Home (case ignored)
+        // true if another account already uses this custom in-game name (case ignored).
+        // Accounts still showing the default "player" do not reserve any name, and the default
+        // itself may be shared by any number of players.
         public static bool IsNameTaken(string name)
         {
             name = (name ?? "").Trim();
+            if (string.Equals(name, DefaultDisplayName, StringComparison.OrdinalIgnoreCase)) return false;
             foreach (string acc in AccountManager.AllNames())
             {
                 if (string.Equals(acc, AccountName, StringComparison.OrdinalIgnoreCase)) continue;
-                string shown = acc;
+                string shown = null;
                 try
                 {
                     string f = PathFor(acc);
                     if (File.Exists(f))
                     {
                         var o = JsonUtility.FromJson<PlayerProfile>(File.ReadAllText(f));
-                        if (o != null && !string.IsNullOrWhiteSpace(o.displayName)) shown = o.displayName;
+                        // A legacy profile whose display name is still just its login name is
+                        // showing the default "player", so it does not reserve that name.
+                        if (o != null && !string.IsNullOrWhiteSpace(o.displayName) &&
+                            !string.Equals(o.displayName.Trim(), acc, StringComparison.OrdinalIgnoreCase))
+                            shown = o.displayName.Trim();
                     }
                 }
                 catch (Exception) { }
-                if (string.Equals(shown.Trim(), name, StringComparison.OrdinalIgnoreCase)) return true;
+                if (shown != null && string.Equals(shown, name, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }
