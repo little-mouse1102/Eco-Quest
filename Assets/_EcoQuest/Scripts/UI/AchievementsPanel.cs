@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace EcoQuest
@@ -19,11 +20,24 @@ namespace EcoQuest
         static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
         static readonly Color Ink = new Color(0.30f, 0.22f, 0.14f);
         static readonly Color Locked = new Color(0.36f, 0.36f, 0.38f, 0.9f);
+        static readonly Color Paper = new Color(0.99f, 0.965f, 0.905f);
+        static readonly Color PaperShade = new Color(0.86f, 0.80f, 0.66f);
 
         struct Slot { public Image badge; public GameObject padlock; public Achievements.Kind kind; public int level; }
 
         GameObject root;
         Text countText;
+        RectTransform levelsRoot, introRoot;
+        RectTransform levelsLeft, levelsRight, introLeft, introRight;
+        CanvasGroup introLeftGroup, introRightGroup, levelsLeftGroup, levelsRightGroup;
+        Button prevBtn, nextBtn;
+        Image flip;
+        GameObject flipCopyA, flipCopyB;
+        CanvasGroup flipGroupA, flipGroupB;
+        int spread;
+        bool busy;
+        Coroutine turnRoutine;
+        Sprite arrowSprite, playSprite;
         readonly List<Slot> slots = new List<Slot>();
         readonly List<GameObject> unlockFx = new List<GameObject>();
         Coroutine unlockRoutine;
@@ -39,15 +53,27 @@ namespace EcoQuest
         public void Open()
         {
             if (root == null) Build();
+            StopTurn();
             root.SetActive(true);
+            spread = 0;             // always open on the new playing illustration page
             Refresh();
-            StartUnlockEffectIfNeeded();
+            PrepareFlipCopies(introRight, levelsLeft);   // ready before any page turn starts
+            ShowSpread();
         }
 
         public void Close()
         {
+            StopTurn();
             StopUnlockEffect();
             if (root != null) root.SetActive(false);
+        }
+
+        void StopTurn()
+        {
+            if (turnRoutine != null) { StopCoroutine(turnRoutine); turnRoutine = null; }
+            busy = false;
+            ClearFlipCopies();
+            if (flip != null) flip.gameObject.SetActive(false);
         }
 
         // ---------------------------------------------------------------- new achievement effect
@@ -162,37 +188,347 @@ namespace EcoQuest
 
             // no close (X) button on the book: tap outside the book or press Esc to close it
 
-            // four level blocks
-            // the page centres measured on the book picture; the blocks stay clear of the ribbon and the corner flowers
-            float[] cx = { -360f, -360f, 337f, 337f };
-            float[] cy = { 152f, -157f, 152f, -157f };
-            for (int i = 0; i < Achievements.Levels; i++) LevelBlock(i + 1, new Vector2(cx[i], cy[i]));
+            // load the new intro-page art from Resources (no Home scene changes needed)
+            if (arrowSprite == null) arrowSprite = LoadSprite("Achievements/Arrow");
+            if (playSprite == null) playSprite = LoadSprite("Achievements/Play");
+
+            // four level blocks live on the second spread, split into left / right page roots
+            var levelsGo = new GameObject("LevelsPage", typeof(RectTransform));
+            levelsGo.transform.SetParent(root.transform, false);
+            levelsRoot = levelsGo.transform as RectTransform;
+            Stretch(levelsRoot);
+            OwnCanvas(levelsGo);
+            levelsLeft = PageRoot("LevelsLeft", levelsRoot, new Vector2(-337f, -10f));
+            levelsRight = PageRoot("LevelsRight", levelsRoot, new Vector2(337f, -10f));
+            levelsLeftGroup = levelsLeft.gameObject.AddComponent<CanvasGroup>();
+            levelsRightGroup = levelsRight.gameObject.AddComponent<CanvasGroup>();
+            LevelBlock(1, new Vector2(-23f, 162f), levelsLeft);
+            LevelBlock(2, new Vector2(-23f, -147f), levelsLeft);
+            LevelBlock(3, new Vector2(0f, 162f), levelsRight);
+            LevelBlock(4, new Vector2(0f, -147f), levelsRight);
+            AddPageNumber(levelsLeft, "3");
+            AddPageNumber(levelsRight, "4");
+
+            // first spread: playing illustration on the left, "How to earn trophies" on the right
+            var introGo = new GameObject("IntroPage", typeof(RectTransform));
+            introGo.transform.SetParent(root.transform, false);
+            introRoot = introGo.transform as RectTransform;
+            Stretch(introRoot);
+            OwnCanvas(introGo);
+            introLeft = PageRoot("IntroLeft", introRoot, new Vector2(-337f, -10f));
+            introRight = PageRoot("IntroRight", introRoot, new Vector2(337f, -10f));
+            introLeftGroup = introLeft.gameObject.AddComponent<CanvasGroup>();
+            introRightGroup = introRight.gameObject.AddComponent<CanvasGroup>();
+            BuildIntroPage(introLeft, introRight);
+            AddPageNumber(introLeft, "1");
+            AddPageNumber(introRight, "2");
+
+            // page-turn sheet, like the Garbage Book
+            flip = Img(root.transform, "Flip", round, Paper);
+            flip.type = Image.Type.Sliced; flip.raycastTarget = false;
+            flip.rectTransform.sizeDelta = new Vector2(668f, 826f);
+            OwnCanvas(flip.gameObject);   // only this small canvas redraws while the page turns
+            flip.gameObject.SetActive(false);
+
+            // page arrows, the same blue left/right arrows as the Garbage Book
+            prevBtn = Arrow("Prev", new Vector2(-150f, -465f), false, PrevPage);
+            nextBtn = Arrow("Next", new Vector2(150f, -465f), true, NextPage);
 
             root.SetActive(false);
         }
 
-        void LevelBlock(int level, Vector2 c)
+        // A nested canvas: moving or fading what is inside it only redraws this part, not the whole
+        // screen, so the page turn stays smooth even with many outlined texts on the book.
+        static void OwnCanvas(GameObject go)
+        {
+            if (go.GetComponent<Canvas>() != null) return;
+            var c = go.AddComponent<Canvas>();
+            c.overrideSorting = false;
+            go.AddComponent<GraphicRaycaster>();
+        }
+
+        RectTransform PageRoot(string name, Transform parent, Vector2 center)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            OwnCanvas(go);       // each page is its own canvas, so hiding/fading one page is cheap
+            var rt = go.transform as RectTransform;
+            Place(rt, center, new Vector2(668f, 826f));
+            return rt;
+        }
+
+        void AddPageNumber(Transform page, string number)
+        {
+            Txt(page, "PageNo", number, 28, new Color(Ink.r, Ink.g, Ink.b, 0.55f),
+                TextAnchor.MiddleCenter, new Vector2(0f, -390f), new Vector2(120f, 40f), false);
+        }
+
+        void BuildIntroPage(Transform left, Transform right)
+        {
+            // ---- left page: Tayin and Ashi playing ----
+            if (playSprite != null)
+            {
+                // no frame: the taller picture has soft, transparent corners baked into the PNG
+                // so its sky, grass and characters melt into the book page
+                var pic = Img(left, "PlayPicture", playSprite, Color.white);
+                // stretch the picture to the full left page and let its soft alpha edge dissolve
+                pic.preserveAspect = false; pic.raycastTarget = false;
+                Place(pic.rectTransform, Vector2.zero, new Vector2(668f, 826f));
+            }
+
+            // ---- right page: text only (no green frame) ----
+            // title centred at the top, then three rows: trophy on the left, name + how-to on the right
+            Vector2 pc = new Vector2(0f, 2f);       // page-local (page centre is 10 px below book centre)
+            Color edgeGreen = new Color(0.36f, 0.62f, 0.22f, 1f);
+            var title = Txt(right, "HowTitle", "How to earn trophies", 56, Color.white,
+                TextAnchor.MiddleCenter, pc + new Vector2(0f, 275f), new Vector2(600f, 84f), true);
+            title.fontStyle = FontStyle.Bold;
+            var titleOutline = title.GetComponent<Outline>();
+            if (titleOutline != null)
+            {
+                titleOutline.effectColor = edgeGreen;
+                titleOutline.effectDistance = new Vector2(3f, -3f);
+            }
+
+            string[] heads = { "Level Clear", "Perfect Sort", "No Respawn" };
+            string[] bodies =
+            {
+                "Clear all the trash in the level.",
+                "Sort every item without ever trying the wrong bin.",
+                "Finish the level without respawning."
+            };
+            Sprite[] pics = { badgeClear, badgePerfect, badgeNoFail };
+            float iconX = pc.x - 207f;      // left column
+            float textX = pc.x + 68f;       // right column centre; left edge clears the trophies
+            for (int i = 0; i < 3; i++)
+            {
+                float ry = pc.y + 115f - i * 164f;
+                if (pics[i] != null)
+                {
+                    var icon = Img(right, "HowIcon" + i, pics[i], Color.white);
+                    icon.preserveAspect = true; icon.raycastTarget = false;
+                    Place(icon.rectTransform, new Vector2(iconX, ry), new Vector2(115f, 115f));
+                }
+                // same style as the Garbage Book item cards: name = 30 / white with navy outline,
+                // description = navy, no outline, wrapping
+                Txt(right, "HowHead" + i, heads[i], 30, Color.white, TextAnchor.MiddleLeft,
+                    new Vector2(textX, ry + 28f), new Vector2(390f, 44f), true);
+
+                var body = Txt(right, "HowBody" + i, bodies[i], 24, Navy, TextAnchor.UpperLeft,
+                    new Vector2(textX, ry - 42f), new Vector2(390f, 78f), false);
+                body.horizontalOverflow = HorizontalWrapMode.Wrap;
+                body.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+        }
+
+        void ShowSpread()
+        {
+            // keep all pages alive at all times (no SetActive hitch during a page turn);
+            // only toggle each page's CanvasGroup / nested canvas
+            bool intro = spread == 0;
+            SetGroup(introLeftGroup, intro);
+            SetGroup(introRightGroup, intro);
+            SetGroup(levelsLeftGroup, !intro);
+            SetGroup(levelsRightGroup, !intro);
+            UpdatePageButtons();
+        }
+
+        static void SetGroup(CanvasGroup group, bool on)
+        {
+            if (group == null) return;
+            group.alpha = on ? 1f : 0f;
+            group.interactable = on;
+            group.blocksRaycasts = on;
+            var c = group.GetComponent<Canvas>();
+            if (c != null) c.enabled = on;   // the hidden spread is not drawn at all
+        }
+
+        void UpdatePageButtons()
+        {
+            if (busy)
+            {
+                if (prevBtn != null) prevBtn.interactable = false;
+                if (nextBtn != null) nextBtn.interactable = false;
+                return;
+            }
+            if (prevBtn != null) prevBtn.interactable = spread > 0;
+            if (nextBtn != null) nextBtn.interactable = spread < 1;
+        }
+
+        void NextPage()
+        {
+            if (busy || spread >= 1) return;
+            turnRoutine = StartCoroutine(Turn(1));
+        }
+
+        void PrevPage()
+        {
+            if (busy || spread <= 0) return;
+            if (unlockRoutine != null) StopUnlockEffect();
+            turnRoutine = StartCoroutine(Turn(-1));
+        }
+
+        void FlipTo(bool rightSide)
+        {
+            if (flip == null) return;
+            flip.rectTransform.pivot = rightSide ? new Vector2(0f, 0.5f) : new Vector2(1f, 0.5f);
+            flip.rectTransform.anchoredPosition = new Vector2(rightSide ? 3f : -3f, -10f);
+            flip.rectTransform.sizeDelta = new Vector2(668f, 826f);
+        }
+
+        void PrepareFlipCopies(RectTransform first, RectTransform second)
+        {
+            ClearFlipCopies();
+            if (flip == null) return;
+            flipCopyA = MakeFlipCopy(first, 1f, out flipGroupA);
+            flipCopyB = MakeFlipCopy(second, 0f, out flipGroupB);
+        }
+
+        GameObject MakeFlipCopy(RectTransform page, float alpha, out CanvasGroup group)
+        {
+            group = null;
+            if (page == null) return null;
+            var go = Instantiate(page.gameObject, flip.transform, false);
+            go.SetActive(true);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(668f, 826f);
+            rt.localScale = Vector3.one;
+            group = go.GetComponent<CanvasGroup>();
+            if (group == null) group = go.AddComponent<CanvasGroup>();
+            var canvas = go.GetComponent<Canvas>();
+            if (canvas != null) canvas.enabled = true;   // the source page may currently be hidden
+            group.alpha = alpha;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            return go;
+        }
+
+        void ClearFlipCopies()
+        {
+            if (flipCopyA != null) { flipCopyA.SetActive(false); Destroy(flipCopyA); flipCopyA = null; }
+            if (flipCopyB != null) { flipCopyB.SetActive(false); Destroy(flipCopyB); flipCopyB = null; }
+            flipGroupA = null; flipGroupB = null;
+        }
+
+        // the Garbage Book page turn: 0.24s fold + 0.24s unfold, with real page content.
+        // Both flip-page copies are built before the animation, and the spread is swapped with
+        // CanvasGroup alpha (no Instantiate / SetActive work in the middle of the turn).
+        IEnumerator Turn(int dir)
+        {
+            busy = true;
+            UpdatePageButtons();
+            if (flip != null)
+            {
+                flip.gameObject.SetActive(true);
+                flip.color = Paper;
+                flip.rectTransform.localScale = Vector3.one;
+            }
+
+            if (flipCopyA == null || flipCopyB == null)
+                PrepareFlipCopies(introRight, levelsLeft);
+
+            bool forward = dir > 0;
+            // While the leaf is turning, the page underneath keeps the OLD left picture (the girl)
+            // until the whole turn has finished; the target left page only exists on the turning leaf.
+            SetGroup(introLeftGroup, true);
+            SetGroup(levelsLeftGroup, false);
+            SetGroup(introRightGroup, false);
+            SetGroup(levelsRightGroup, true);
+
+            // A is the How-to page (right), B is the levels left page; pick the page that folds.
+            if (flipGroupA != null) flipGroupA.alpha = forward ? 1f : 0f;
+            if (flipGroupB != null) flipGroupB.alpha = forward ? 0f : 1f;
+            FlipTo(forward);
+            yield return StartCoroutine(ScalePage(1f, 0f, 0.24f));
+
+            if (flipGroupA != null) flipGroupA.alpha = forward ? 0f : 1f;
+            if (flipGroupB != null) flipGroupB.alpha = forward ? 1f : 0f;
+            FlipTo(!forward);
+            yield return StartCoroutine(ScalePage(0f, 1f, 0.24f));
+
+            if (flip != null) flip.gameObject.SetActive(false);
+            spread += dir;
+            ShowSpread();       // left switches to trophies (or back) only after the turn completes
+            busy = false;
+            turnRoutine = null;
+            UpdatePageButtons();
+            if (spread == 1) StartUnlockEffectIfNeeded();
+        }
+
+        IEnumerator ScalePage(float a, float b, float time)
+        {
+            float e = 0f;
+            while (e < time)
+            {
+                e += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(e / time);
+                k = k * k * (3f - 2f * k);
+                float s = Mathf.Lerp(a, b, k);
+                if (flip != null)
+                {
+                    flip.rectTransform.localScale = new Vector3(Mathf.Max(0.001f, s), 1f, 1f);
+                    flip.color = Color.Lerp(PaperShade, Paper, s);
+                }
+                yield return null;
+            }
+        }
+
+        Button Arrow(string name, Vector2 pos, bool mirror, UnityAction click)
+        {
+            if (arrowSprite == null) return null;
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(root.transform, false);
+            var rt = go.transform as RectTransform;
+            Place(rt, pos, new Vector2(180f, 72f));
+            if (mirror) rt.localScale = new Vector3(-1f, 1f, 1f);   // root mirrors, child Art scales
+
+            var art = Img(go.transform, "Art", arrowSprite, Color.white);
+            art.preserveAspect = true; art.raycastTarget = true;
+            Stretch(art.rectTransform);
+
+            var b = go.AddComponent<Button>();
+            b.targetGraphic = art;
+            var cb = b.colors;
+            cb.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+            b.colors = cb;
+            b.onClick.AddListener(click);
+            var juice = go.AddComponent<ButtonJuice>();
+            juice.art = art.rectTransform;
+            return b;
+        }
+
+        static Sprite LoadSprite(string path)
+        {
+            Texture2D tex = Resources.Load<Texture2D>(path);
+            if (tex == null) return null;
+            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        void LevelBlock(int level, Vector2 c, Transform parent)
         {
             bool fr = frame != null;
-            var back = Img(root.transform, "Block" + level, fr ? frame : round, fr ? Color.white : new Color(1f, 1f, 1f, 0.45f));
+            var back = Img(parent, "Block" + level, fr ? frame : round, fr ? Color.white : new Color(1f, 1f, 1f, 0.45f));
             back.type = Image.Type.Sliced; back.raycastTarget = false;
             Place(back.rectTransform, c, new Vector2(520f, 287f));
             Color tc = fr ? Navy : Color.white;
-            Txt(root.transform, "Level" + level, "Level " + level, 40, Color.white, TextAnchor.MiddleCenter, c + new Vector2(0f, 110f), new Vector2(300f, 50f), true);
+            Txt(parent, "Level" + level, "Level " + level, 40, Color.white, TextAnchor.MiddleCenter, c + new Vector2(0f, 110f), new Vector2(300f, 50f), true);
             string[] names = { "Clear", "Perfect Sort", "No Respawn" };
             Sprite[] pics = { badgeClear, badgePerfect, badgeNoFail };
             for (int k = 0; k < 3; k++)
             {
                 var p = c + new Vector2(-165f + k * 165f, -10f);
-                var b = Badge(p, 160f, pics[k]);
+                var b = Badge(parent, p, 160f, pics[k]);
                 slots.Add(new Slot { badge = b.Key, padlock = b.Value, kind = (Achievements.Kind)k, level = level });
-                Txt(root.transform, "Cap" + level + k, names[k], 22, tc, TextAnchor.MiddleCenter, p + new Vector2(0f, -100f), new Vector2(170f, 30f), !fr);
+                Txt(parent, "Cap" + level + k, names[k], 22, tc, TextAnchor.MiddleCenter, p + new Vector2(0f, -100f), new Vector2(170f, 30f), !fr);
             }
         }
 
-        KeyValuePair<Image, GameObject> Badge(Vector2 pos, float size, Sprite pic)
+        KeyValuePair<Image, GameObject> Badge(Transform parent, Vector2 pos, float size, Sprite pic)
         {
-            var im = Img(root.transform, "Badge", pic, Color.white);
+            var im = Img(parent, "Badge", pic, Color.white);
             im.preserveAspect = true; im.raycastTarget = false;
             Place(im.rectTransform, pos, new Vector2(size, size));
             return new KeyValuePair<Image, GameObject>(im, null);

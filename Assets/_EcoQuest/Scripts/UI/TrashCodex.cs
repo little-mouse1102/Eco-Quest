@@ -6,12 +6,18 @@ namespace EcoQuest
     public static class TrashCodex
     {
         const bool Persist = true;
-        const string PrefsKey = "EcoQuest.TrashCodex.v1";
+        const string LegacyPrefsKey = "EcoQuest.TrashCodex.v1";
+        const string LegacyNotifiedKey = "EcoQuest.TrashCodex.Notified.v1";
 
         static readonly HashSet<string> seen = new HashSet<string>();
         static readonly HashSet<string> notified = new HashSet<string>();
         static bool loaded;
-        const string NotifiedKey = "EcoQuest.TrashCodex.Notified.v1";
+        static string account;
+
+        // the Garbage Book belongs to one account, not to the whole computer
+        static string Who => string.IsNullOrEmpty(AccountManager.CurrentUser) ? "Guest" : AccountManager.CurrentUser;
+        static string PrefsKey => "EcoQuest.TrashCodex.v1." + Who;
+        static string NotifiedKey => "EcoQuest.TrashCodex.Notified.v1." + Who;
 
         public static int Count { get { EnsureLoaded(); return seen.Count; } }
         public static IEnumerable<string> All { get { EnsureLoaded(); return seen; } }
@@ -34,30 +40,40 @@ namespace EcoQuest
 
         static void EnsureLoaded()
         {
-            if (loaded) return;
+            string who = Who;
+            if (loaded && account == who) return;
+
             loaded = true;
+            account = who;
+            seen.Clear();
+            notified.Clear();
             if (!Persist) return;
+
             string saved = PlayerPrefs.GetString(PrefsKey, string.Empty);
-            if (!string.IsNullOrEmpty(saved))
-            {
-                foreach (string key in saved.Split('|'))
-                {
-                    if (string.IsNullOrEmpty(key)) continue;
-                    seen.Add(key);
-                    string current;
-                    if (aliases.TryGetValue(key, out current)) seen.Add(current);
-                }
-            }
             string savedNotified = PlayerPrefs.GetString(NotifiedKey, string.Empty);
-            if (!string.IsNullOrEmpty(savedNotified))
+
+            // Old versions stored one global Garbage Book. Delete those keys rather than copying them
+            // into whoever happens to log in first, so every account starts with its own locked book.
+            if (PlayerPrefs.HasKey(LegacyPrefsKey) || PlayerPrefs.HasKey(LegacyNotifiedKey))
             {
-                foreach (string key in savedNotified.Split('|'))
-                {
-                    if (string.IsNullOrEmpty(key)) continue;
-                    notified.Add(key);
-                    string current;
-                    if (aliases.TryGetValue(key, out current)) notified.Add(current);
-                }
+                PlayerPrefs.DeleteKey(LegacyPrefsKey);
+                PlayerPrefs.DeleteKey(LegacyNotifiedKey);
+                PlayerPrefs.Save();
+            }
+
+            LoadSet(saved, seen);
+            LoadSet(savedNotified, notified);
+        }
+
+        static void LoadSet(string saved, HashSet<string> target)
+        {
+            if (string.IsNullOrEmpty(saved)) return;
+            foreach (string key in saved.Split('|'))
+            {
+                if (string.IsNullOrEmpty(key)) continue;
+                target.Add(key);
+                string current;
+                if (aliases.TryGetValue(key, out current)) target.Add(current);
             }
         }
 
@@ -113,8 +129,12 @@ namespace EcoQuest
             seen.Clear();
             notified.Clear();
             loaded = true;
+            account = Who;
             PlayerPrefs.DeleteKey(PrefsKey);
             PlayerPrefs.DeleteKey(NotifiedKey);
+            // also remove any old global keys, so they can never be migrated into another account
+            PlayerPrefs.DeleteKey(LegacyPrefsKey);
+            PlayerPrefs.DeleteKey(LegacyNotifiedKey);
             PlayerPrefs.Save();
         }
 

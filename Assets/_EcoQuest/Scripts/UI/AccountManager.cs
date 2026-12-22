@@ -82,6 +82,7 @@ namespace EcoQuest
             data.accounts.Add(new Account { name = name, salt = salt, hash = Hash(salt, password) });
             data.lastUser = name;
             CurrentUser = name;
+            PlayerProfile.Load(name);   // make sure the new account starts with its own empty profile
             Save();
             return true;
         }
@@ -94,6 +95,7 @@ namespace EcoQuest
             if (a == null || a.hash != Hash(a.salt, password)) return false;
             data.lastUser = a.name;
             CurrentUser = a.name;
+            PlayerProfile.Load(a.name);   // switch avatar / achievement / progress state with the account
             Save();
             return true;
         }
@@ -139,6 +141,7 @@ namespace EcoQuest
             if (a == null || !IsRemembered(a.name)) return false;
             CurrentUser = a.name;
             data.lastUser = a.name;
+            PlayerProfile.Load(a.name);
             Save();
             return true;
         }
@@ -149,6 +152,7 @@ namespace EcoQuest
             Load();
             if (!data.autoLogin || !IsRemembered(data.lastUser) || Find(data.lastUser) == null) return false;
             CurrentUser = Find(data.lastUser).name;
+            PlayerProfile.Load(CurrentUser);
             return true;
         }
 

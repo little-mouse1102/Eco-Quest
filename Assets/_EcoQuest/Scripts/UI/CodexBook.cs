@@ -265,16 +265,30 @@ namespace EcoQuest
         {
             if (arrowSprite == null)
                 return Btn(name, mirror ? ">" : "<", pos, new Vector2(130f, 76f), new Color(0.5f, 0.76f, 0.97f), click);
-            var im = Img(root.transform, name, arrowSprite, Color.white);
+
+            // root carries the mirror + the button; the child "Art" is what ButtonJuice scales,
+            // so hover scaling no longer overwrites the mirrored left / right arrow direction.
+            var rootGo = new GameObject(name, typeof(RectTransform));
+            // arrows live inside the book panel, so they hide together with the Garbage Book
+            // (not on the Home page underneath it)
+            rootGo.transform.SetParent(root.transform, false);
+            var rt = rootGo.transform as RectTransform;
+            Place(rt, pos, new Vector2(180f, 72f));
+            if (mirror) rt.localScale = new Vector3(-1f, 1f, 1f);
+
+            var im = Img(rootGo.transform, "Art", arrowSprite, Color.white);
             im.preserveAspect = true;
-            Place(im.rectTransform, pos, new Vector2(180f, 72f));
-            if (mirror) im.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
-            var b = im.gameObject.AddComponent<Button>();
+            im.raycastTarget = true;
+            Stretch(im.rectTransform);
+
+            var b = rootGo.AddComponent<Button>();
             b.targetGraphic = im;
             var cb = b.colors;
             cb.disabledColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
             b.colors = cb;
             b.onClick.AddListener(click);
+            var juice = rootGo.AddComponent<ButtonJuice>();
+            juice.art = im.rectTransform;
             return b;
         }
 
