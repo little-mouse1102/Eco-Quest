@@ -48,6 +48,16 @@ namespace EcoQuest
             if (level < 1 || level > Levels) return;
             var p = PlayerProfile.Current;
             int bit = 1 << (level - 1);
+            // The avatar pair for this level unlocks the first time that level is cleared.
+            // A replay (or a clear after a higher level was already cleared) must show the
+            // "already unlocked" wording instead of "New Avatars Unlocked!".
+            VictoryState.AvatarsAlreadyUnlocked = p.levelsCleared >= level;
+            // Remember only the trophies newly earned by this clear. A trophy earned earlier must
+            // not show "New" again on a replay.
+            bool newClear = (p.clearMask & bit) == 0;
+            bool newPerfect = !wrongSort && (p.perfectMask & bit) == 0;
+            bool newNoRespawn = !respawned && (p.noRespawnMask & bit) == 0;
+            VictoryState.NewTrophyMask = (newClear ? 1 : 0) | (newPerfect ? 2 : 0) | (newNoRespawn ? 4 : 0);
             p.clearMask |= bit;
             if (!wrongSort) p.perfectMask |= bit;
             if (!respawned) p.noRespawnMask |= bit;

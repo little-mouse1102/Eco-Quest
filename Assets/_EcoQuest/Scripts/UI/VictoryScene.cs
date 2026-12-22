@@ -13,6 +13,10 @@ namespace EcoQuest
         // Set when a level is cleared; the Map plays the clearing animation once, no matter whether
         // the player goes there via "Next Level" or goes Home first (and even after a restart).
         public static int PendingMapReveal;
+        // Bits 0/1/2 = Clear / Perfect Sort / No Respawn earned for the first time by this clear.
+        public static int NewTrophyMask;
+        // True when this level's avatars were already unlocked by an earlier clear.
+        public static bool AvatarsAlreadyUnlocked;
 
         static string PendingMapRevealKey => "EcoQuest.MapReveal." + PlayerProfile.AccountName;
 
@@ -60,6 +64,7 @@ namespace EcoQuest
         [Tooltip("How many achievement trophies each level shows: index 0 = Level 1 ... index 3 = Level 4. Values 1-3. The shown trophies are centred automatically.")]
         public int[] achievementCountPerLevel = { 3, 3, 3, 3 };
         public AudioClip victoryChime, trophyChime, sparkle;
+        Sprite newBadgeSprite;
 
         static readonly string[] LevelNames = { "A Fresh Beginning", "The Forgotten Park", "The Plastic Tide", "The Heart of Nature" };
 
@@ -100,6 +105,14 @@ namespace EcoQuest
         void Start()
         {
             Time.timeScale = 1f;
+            newBadgeSprite = Resources.Load<Sprite>("NewBadge");
+            if (newBadgeSprite == null)
+            {
+                var badgeTex = Resources.Load<Texture2D>("NewBadge");
+                if (badgeTex != null)
+                    newBadgeSprite = Sprite.Create(badgeTex, new Rect(0f, 0f, badgeTex.width, badgeTex.height),
+                        new Vector2(0.5f, 0.5f), 100f);
+            }
             // Victory is additive over the level; stop the level's looping BGM so the success page
             // does not keep playing that level's background music.
             foreach (var music in FindObjectsOfType<MusicPlayer>(true))
@@ -125,7 +138,10 @@ namespace EcoQuest
             int level = Mathf.Clamp(VictoryState.Level, 1, 4);
             if (title != null) title.color = Color.white;
             if (levelName != null) levelName.text = LevelNames[level - 1];
-            if (rewardTitle != null) rewardTitle.text = "New Avatars Unlocked!";
+            if (rewardTitle != null)
+                rewardTitle.text = VictoryState.AvatarsAlreadyUnlocked
+                    ? "Avatars Already Unlocked!"
+                    : "New Avatars Unlocked!";
 
             if (tayinAvatar != null && tayinAvatars != null && level < tayinAvatars.Length) tayinAvatar.sprite = tayinAvatars[level];
             if (ashiAvatar != null && ashiAvatars != null && level < ashiAvatars.Length) ashiAvatar.sprite = ashiAvatars[level];
@@ -182,6 +198,18 @@ namespace EcoQuest
             {
                 // the single End button sits in the middle
                 var r = (RectTransform)nextButton.transform; var p = r.anchoredPosition; p.x = 0f; r.anchoredPosition = p;
+            }
+            // Make room for the larger New badges above: move both buttons down together.
+            const float buttonDrop = 45f;
+            if (nextButton != null)
+            {
+                var r = (RectTransform)nextButton.transform;
+                var p = r.anchoredPosition; p.y -= buttonDrop; r.anchoredPosition = p;
+            }
+            if (homeButton != null)
+            {
+                var r = (RectTransform)homeButton.transform;
+                var p = r.anchoredPosition; p.y -= buttonDrop; r.anchoredPosition = p;
             }
 
             BuildConfetti();
@@ -319,6 +347,11 @@ namespace EcoQuest
             {
                 var trophy = FindDeep(root, "Trophy" + i);
                 if (trophy == null || !trophy.gameObject.activeSelf) continue;
+                // Lift the trophy row slightly so the larger New badge still fits above the buttons.
+                var trophyRt = trophy.transform as RectTransform;
+                if (trophyRt != null) trophyRt.anchoredPosition += new Vector2(0f, 8f);
+                if (earnedTrophies[i] && (VictoryState.NewTrophyMask & (1 << i)) != 0)
+                    AddNewBadge(trophy.transform);
                 Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true,
                     playTrophyChime: earnedTrophies[i]);
                 t += 0.17f;
@@ -330,6 +363,23 @@ namespace EcoQuest
             introStarted = true;
             ButtonsReady = false;
             animTime = 0f;
+        }
+
+        void AddNewBadge(Transform trophy)
+        {
+            if (newBadgeSprite == null || trophy == null || trophy.Find("NewBadge") != null) return;
+            var go = new GameObject("NewBadge", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(trophy, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = newBadgeSprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, -135f);
+            rt.sizeDelta = new Vector2(150f, 48f);
+            go.transform.SetAsLastSibling();
         }
 
         void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null,
