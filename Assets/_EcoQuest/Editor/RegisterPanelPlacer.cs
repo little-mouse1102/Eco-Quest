@@ -11,8 +11,8 @@ namespace EcoQuest
     // Run it once. If "RegisterUI" is already there it only re-links, and moves nothing.
     public static class RegisterPanelPlacer
     {
-        private const string Art = "Assets/_EcoQuest/Art/UI/Register/";
-        private const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        private const string Art = "Assets/_EcoQuest/Art/UI_Login_HUD/Register/";
+        private const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         private const string Sounds = "Assets/_EcoQuest/Audio/KenneyPlatformer/Sounds/";
         private static readonly Color Ink = new Color(0.14f, 0.16f, 0.24f);      // typed text: dark navy
         private static readonly Color Red = new Color(0.86f, 0.18f, 0.18f);

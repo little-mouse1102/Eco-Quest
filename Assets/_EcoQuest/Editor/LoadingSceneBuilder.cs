@@ -94,7 +94,7 @@ namespace EcoQuest
             var ashi = Character("Ashi", ashiFrames[0], 1.25f, 1.5f, 6);
 
             // UI
-            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf");
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf");
             var canvasGo = new GameObject("LoadingUI");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;

@@ -12,7 +12,7 @@ namespace EcoQuest
     // Run it once. If "LoginUI" is already there it only re-links, and moves nothing.
     public static class LoginButtonsPlacer
     {
-        private const string Folder = "Assets/_EcoQuest/Art/UI/Buttons/";
+        private const string Folder = "Assets/_EcoQuest/Art/UI_Login_HUD/Buttons/";
         private const string ClickSound = "Assets/_EcoQuest/Audio/KenneyPlatformer/Sounds/sfx_select.ogg";
         private const float ButtonWidth = 400f;   // on a 1920 x 1080 screen
 

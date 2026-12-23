@@ -10,7 +10,7 @@ namespace EcoQuest
     // so they fall in together with "Eco" and "Quest". Does not touch the flowers and leaves.
     public static class TitleCharactersPlacer
     {
-        private const string Folder = "Assets/_EcoQuest/Art/UI/Title/";
+        private const string Folder = "Assets/_EcoQuest/Art/UI_Login_HUD/Title/";
 
         [MenuItem("EcoQuest/Place Title Characters")]
         public static void Place()

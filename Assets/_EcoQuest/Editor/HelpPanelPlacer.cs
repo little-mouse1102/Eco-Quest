@@ -11,8 +11,8 @@ namespace EcoQuest
     // Safe to run again: if "HelpUI" is already there it only re-links and resizes the "?" button.
     public static class HelpPanelPlacer
     {
-        private const string BtnArt = "Assets/_EcoQuest/Art/UI/Buttons/";
-        private const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        private const string BtnArt = "Assets/_EcoQuest/Art/UI_Login_HUD/Buttons/";
+        private const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         private static readonly Color Ink = new Color(0.14f, 0.16f, 0.24f);
         private static readonly Color Green = new Color(0.36f, 0.62f, 0.22f);
 

@@ -11,7 +11,7 @@ namespace EcoQuest
     // Run it once. A title that is already there is left as it is.
     public static class PanelTitlesPlacer
     {
-        private const string Art = "Assets/_EcoQuest/Art/UI/Register/";
+        private const string Art = "Assets/_EcoQuest/Art/UI_Login_HUD/Register/";
 
         [MenuItem("EcoQuest/Place Panel Titles")]
         public static void Place()

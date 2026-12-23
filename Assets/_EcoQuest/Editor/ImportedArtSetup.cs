@@ -24,7 +24,7 @@ namespace EcoQuest
                 "Assets/_EcoQuest/Art/Characters/KenneyPlatformer",
                 "Assets/_EcoQuest/Art/Trash",
                 "Assets/_EcoQuest/Art/Props",
-                "Assets/_EcoQuest/Art/UI",
+                "Assets/_EcoQuest/Art/UI_Login_HUD",
                 "Assets/_EcoQuest/Art/Environment/KenneyPlatformer",
                 "Assets/_EcoQuest/Art/SpriteSheets/KenneyPlatformer",
                 "Assets/_EcoQuest/Art/Reference",

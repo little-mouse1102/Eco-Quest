@@ -96,7 +96,7 @@ namespace EcoQuest
                     steps = Steps(i + 1),
                 };
             }
-            cr.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf");
+            cr.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf");
             cr.headingY = 1.25f;               // "Made by" a little lower
             cr.headingSize = 0.14f;            // and bigger
             cr.frameTime = 0.07f;              // 6 pictures per step, like the Login girl

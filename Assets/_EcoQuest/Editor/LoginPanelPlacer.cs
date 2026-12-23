@@ -14,9 +14,9 @@ namespace EcoQuest
     // Run it once. Parts that are already there are only re-linked, not moved.
     public static class LoginPanelPlacer
     {
-        private const string RegArt = "Assets/_EcoQuest/Art/UI/Register/";
-        private const string BtnArt = "Assets/_EcoQuest/Art/UI/Buttons/";
-        private const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        private const string RegArt = "Assets/_EcoQuest/Art/UI_Login_HUD/Register/";
+        private const string BtnArt = "Assets/_EcoQuest/Art/UI_Login_HUD/Buttons/";
+        private const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         private static readonly Color Green = new Color(0.27f, 0.50f, 0.20f);
 
         [MenuItem("EcoQuest/Place Log In Panel")]

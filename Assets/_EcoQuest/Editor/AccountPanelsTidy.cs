@@ -12,7 +12,7 @@ namespace EcoQuest
     // Safe to run again: it sets the same places each time.
     public static class AccountPanelsTidy
     {
-        private const string Art = "Assets/_EcoQuest/Art/UI/Register/";
+        private const string Art = "Assets/_EcoQuest/Art/UI_Login_HUD/Register/";
         private const float Left = -275f;     // left edge of the labels and boxes
 
         [MenuItem("EcoQuest/Tidy Account Panels")]

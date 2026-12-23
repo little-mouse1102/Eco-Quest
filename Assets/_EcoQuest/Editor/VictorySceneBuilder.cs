@@ -14,7 +14,7 @@ namespace EcoQuest
     // The scene is loaded ADDITIVELY over the finished level, so the level stays visible behind it.
     public static class VictorySceneBuilder
     {
-        const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         const string ResVictory = "Assets/_EcoQuest/Resources/Victory/";
         const string ScenePath = "Assets/_EcoQuest/Scenes/Victory.unity";
 

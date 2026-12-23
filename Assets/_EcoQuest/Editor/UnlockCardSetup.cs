@@ -6,8 +6,8 @@ namespace EcoQuest.EditorTools
 {
     public static class UnlockCardSetup
     {
-        const string FramePath = "Assets/_EcoQuest/Art/UI/Cards/UnlockCardFrame.png";
-        const string BadgePath = "Assets/_EcoQuest/Art/UI/Cards/UnlockNewBadge.png";
+        const string FramePath = "Assets/_EcoQuest/Art/UI_Login_HUD/Cards/UnlockCardFrame.png";
+        const string BadgePath = "Assets/_EcoQuest/Art/UI_Login_HUD/Cards/UnlockNewBadge.png";
         const string SfxPath = "Assets/_EcoQuest/Audio/KenneyInterface/confirmation_002.ogg";
 
         static readonly string[] Scenes =
@@ -40,7 +40,7 @@ namespace EcoQuest.EditorTools
             if (frame == null || badge == null)
             {
                 Debug.LogError("[UnlockCardSetup] Put the two PNGs under " +
-                               "Assets/_EcoQuest/Art/UI/Cards/ and set them to Sprite (2D and UI) first.");
+                               "Assets/_EcoQuest/Art/UI_Login_HUD/Cards/ and set them to Sprite (2D and UI) first.");
                 return;
             }
 

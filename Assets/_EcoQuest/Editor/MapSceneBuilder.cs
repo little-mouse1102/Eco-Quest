@@ -19,7 +19,7 @@ namespace EcoQuest
         const string ArtMap = "Assets/_EcoQuest/Art/Map/";
         const string ArtHome = "Assets/_EcoQuest/Art/Home/";
         const string ArtTrash = "Assets/_EcoQuest/Art/Trash/";
-        const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         const string MapPath = "Assets/_EcoQuest/Scenes/Map.unity";
 
         [System.Serializable] class Box { public int x, y, w, h; }

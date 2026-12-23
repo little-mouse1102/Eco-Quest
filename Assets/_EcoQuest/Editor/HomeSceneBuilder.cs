@@ -17,7 +17,7 @@ namespace EcoQuest
         const string Art = "Assets/_EcoQuest/Art/Home/";
         const string HomePath = "Assets/_EcoQuest/Scenes/Home.unity";
         const string LoginPath = "Assets/_EcoQuest/Scenes/Login.unity";
-        const string FontPath = "Assets/_EcoQuest/Art/UI/Fonts/Fredoka-SemiBold.ttf";
+        const string FontPath = "Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf";
         static readonly string[] Pictures = { "Home_Background", "Icon_Achievement", "Icon_Codex", "Btn_Enter", "Avatar_Frame", "Avatar_Default", "Btn_Map", "Codex_Book", "Codex_Ribbon", "Btn_Arrow", "Card_Found", "Card_Unknown", "Codex_Disc", "Ach_Ribbon", "Level_Frame", "Ach_Book", "Ach_Clear", "Ach_PerfectSort", "Ach_NoFail", "Mask_Circle", "Btn_Gold", "Input_Name", "Btn_Plus", "Btn_Minus", "Profile_Panel", "Btn_Save", "Btn_CloseText", "Btn_Gender_Off", "Btn_Gender_On", "Icon_Lock", "Avatar_Cell_On", "Avatar_Cell_Off", "Avatar_Tayin_0_Default", "Avatar_Tayin_1_Wink", "Avatar_Tayin_2_Curious", "Avatar_Tayin_3_Laugh", "Avatar_Tayin_4_Sparkle", "Avatar_Ashi_0_Default", "Avatar_Ashi_1_Wink", "Avatar_Ashi_2_Surprised", "Avatar_Ashi_3_Laugh", "Avatar_Ashi_4_Sparkle", "Home_Picnic_1", "Home_Picnic_2", "Home_Picnic_3", "Home_Picnic_4", "Home_Picnic_Tail", "Icon_Codex_Flip", "Icon_Codex_Curl_1", "Icon_Codex_Curl_2", "Icon_Codex_Curl_3", "Icon_Codex_Curl_4", "Icon_Codex_Curl_5", "Icon_Codex_Curl_6" };
 
         static Sprite S(string n) { return AssetDatabase.LoadAssetAtPath<Sprite>(Art + n + ".png"); }
@@ -166,7 +166,7 @@ namespace EcoQuest
             profilePanel.genderOff = S("Btn_Gender_Off"); profilePanel.genderOn = S("Btn_Gender_On"); profilePanel.lockIcon = S("Icon_Lock");
             profilePanel.inputSprite = S("Input_Name"); profilePanel.goldSprite = S("Btn_Gold"); profilePanel.plusSprite = S("Btn_Plus"); profilePanel.minusSprite = S("Btn_Minus");
             profilePanel.cellOn = S("Avatar_Cell_On"); profilePanel.cellOff = S("Avatar_Cell_Off");
-            profilePanel.closeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/UI/Register/Button_Close.png");
+            profilePanel.closeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/UI_Login_HUD/Register/Button_Close.png");
             string[] tayinNames = { "Default", "Wink", "Curious", "Laugh", "Sparkle" };
             string[] ashiNames = { "Default", "Wink", "Surprised", "Laugh", "Sparkle" };
             for (int i = 0; i < 5; i++)

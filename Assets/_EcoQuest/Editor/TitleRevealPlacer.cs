@@ -10,7 +10,7 @@ namespace EcoQuest
     // adds TitleReveal, and links it to IntroCutscene so it plays after Tayin is pulled in.
     public static class TitleRevealPlacer
     {
-        private const string Folder = "Assets/_EcoQuest/Art/UI/Title/";
+        private const string Folder = "Assets/_EcoQuest/Art/UI_Login_HUD/Title/";
         private const string Sounds = "Assets/_EcoQuest/Audio/KenneyPlatformer/Sounds/";
         private const float DecoSize = 1.6f;   // makes every flower and leaf bigger; change this to resize them all
 
