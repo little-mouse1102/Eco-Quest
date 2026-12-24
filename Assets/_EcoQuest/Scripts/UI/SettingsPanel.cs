@@ -164,7 +164,6 @@ namespace EcoQuest
         {
             if (LoadingScreen.Busy) return;
             var level = FindObjectOfType<Level1Game>();
-            if (level != null && level.IsComplete) return;
             if (level != null) level.SetSettingsOpen(true);
             confirmFromLevel = false;
             confirmNo = null;

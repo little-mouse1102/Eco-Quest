@@ -552,7 +552,9 @@ namespace EcoQuest
         public void SetSettingsOpen(bool open)
         {
             settingsOpen = open;
-            ToggleOverlay(paused, guideOpen);
+            // The settings gear is available on Victory. Do not touch the finished level's
+            // time scale or controls there; completion already keeps the player disabled.
+            if (!complete) ToggleOverlay(paused, guideOpen);
         }
 
         private void Restart()
