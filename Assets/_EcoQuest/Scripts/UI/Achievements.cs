@@ -58,6 +58,10 @@ namespace EcoQuest
             bool newPerfect = !wrongSort && (p.perfectMask & bit) == 0;
             bool newNoRespawn = !respawned && (p.noRespawnMask & bit) == 0;
             VictoryState.NewTrophyMask = (newClear ? 1 : 0) | (newPerfect ? 2 : 0) | (newNoRespawn ? 4 : 0);
+            // Only a first clear that actually unlocks a new next level should make the Map
+            // replay the grey-next-level reveal. Replaying an old level must leave the Map intact.
+            if (newClear && p.levelsCleared < level)
+                VictoryState.RememberPendingMapReveal(level);
             p.clearMask |= bit;
             if (!wrongSort) p.perfectMask |= bit;
             if (!respawned) p.noRespawnMask |= bit;

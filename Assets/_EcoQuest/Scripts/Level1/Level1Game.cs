@@ -343,7 +343,6 @@ namespace EcoQuest
                 int level = sceneName[5] - '0';
                 LevelProgress.Clear(sceneName);   // cleared level: next replay starts fresh
                 Achievements.LevelCleared(level);
-                VictoryState.RememberPendingMapReveal(level);
                 VictoryState.Level = level;
                 VictoryState.NextScene = nextScene;
                 StartCoroutine(LeaveLevel(level));
@@ -365,7 +364,6 @@ namespace EcoQuest
             CommitTutorialAttempt();
             LevelProgress.Clear(gameObject.scene.name);
             Achievements.LevelCleared(4);
-            VictoryState.RememberPendingMapReveal(4);
             VictoryState.Level = 4;
             VictoryState.NextScene = nextScene;
             StartCoroutine(LeaveLevel(4));

@@ -183,7 +183,8 @@ namespace EcoQuest
                 {
                     // every level (including the last one) goes back to the Map first;
                     // after level 4 the Map shows its bottom-right Next button, which leads to Ending.
-                    VictoryState.RememberPendingMapReveal(level);
+                    // The reveal was already recorded at the first clear; do not record it again
+                    // here, or replaying a cleared level would re-run the next-level reveal.
                     LoadingScreen.Go("Map");
                 });
                 var label = nextButton.GetComponentInChildren<Text>();
