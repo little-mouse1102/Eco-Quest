@@ -128,9 +128,11 @@ namespace EcoQuest
             // the director
             var dirGo = new GameObject("LoadingDirector");
             var ls = dirGo.AddComponent<LoadingScreen>();
-            ls.grassStep = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingGrassStep.wav");
-            ls.alternateGrassStep = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingGrassStepAlt.wav");
-            ls.meadow = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/UI/Loading/LoadingMeadow.wav");
+            // Loading/Saving play the classical track from Resources/LoadingClassical at runtime;
+            // the old grass-step and meadow clips have been removed.
+            ls.grassStep = null;
+            ls.alternateGrassStep = null;
+            ls.meadow = null;
             ls.earth = earthRoot.transform;
             ls.earthClean = clean;
             ls.earthDirty = dirty;
