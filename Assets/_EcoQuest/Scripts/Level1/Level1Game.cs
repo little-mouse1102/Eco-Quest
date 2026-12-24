@@ -558,9 +558,11 @@ namespace EcoQuest
         private void Restart()
         {
             // Restart is not "leave without saving": tutorial progress already earned stays.
-            // Only the level attempt's codex changes are rolled back.
+            // The previous attempt's codex changes are rolled back and its achievement failure
+            // flags are cleared, so the restarted run is a fresh attempt.
             TrashCodex.RollbackAttempt();
             CommitTutorialAttempt();
+            Achievements.ResetAttempt();
             LevelProgress.Clear(gameObject.scene.name);
             restartingScene = gameObject.scene.name;
             LoadingScreen.Go(gameObject.scene.name);

@@ -24,8 +24,9 @@ namespace EcoQuest
             SceneManager.sceneLoaded += OnScene;
         }
 
-        // A new attempt starts when the player comes back from Home / Loading / Saving / Login.
-        // Retrying a level (reloading its scene) keeps the flags, so a retry cannot hide a mistake.
+        // A new attempt starts when the player comes back from Home / Loading / Saving / Login,
+        // or when the player explicitly chooses Restart. Restart is a fresh attempt, so its
+        // caller must also call ResetAttempt(); a cached LoadingScreen does not reload "Loading".
         static void OnScene(Scene s, LoadSceneMode m)
         {
             if (s.name == "Home" || s.name == "Loading" || s.name == "Saving" || s.name == "Login") { wrongSort = false; respawned = false; }
@@ -33,6 +34,14 @@ namespace EcoQuest
 
         public static void WrongSort() { wrongSort = true; }
         public static void Respawned() { respawned = true; }
+
+        // Explicit Restart starts a clean attempt. Without this, the cached LoadingScreen
+        // transition keeps the previous run's flags and a perfect restart cannot earn trophies.
+        public static void ResetAttempt()
+        {
+            wrongSort = false;
+            respawned = false;
+        }
 
         // Snapshot/restore the current attempt's mistakes when the player saves mid-level.
         public static bool WrongSortHappened => wrongSort;
