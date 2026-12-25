@@ -80,6 +80,42 @@ namespace EcoQuest.Tests
             Assert.That(landed, Is.True, "Jumping back must regain the platform top");
             yield break;
         }
+        private IEnumerator DryCrateEdgeCase(int side, float overhangFactor, bool shouldFall)
+        {
+            LevelProfile();
+            var crate = MakeCrate();
+            crate.Shape.size = new Vector2(1.22f, 1.22f);
+            fixtureFloor.enabled = false;
+            crate.Body.position = body.position;
+            crate.Body.velocity = Vector2.zero;
+            Write("cratePlatform", crate.Shape);
+            Physics2D.SyncTransforms();
+            float top = crate.Shape.bounds.max.y;
+            float edge = side < 0 ? crate.Shape.bounds.min.x : crate.Shape.bounds.max.x;
+            float halfWidth = shape.bounds.extents.x;
+            SetFeet(edge + side * halfWidth * overhangFactor, top + .01f);
+            body.velocity = Vector2.zero;
+            Physics2D.SyncTransforms();
+            for (int i = 0; i < 55; i++)
+            {
+                Phys();
+                Assert.That(Physics2D.GetIgnoreCollision(shape, crate.Shape), Is.False,
+                    "A dry crate edge must stay solid while the player slips off");
+            }
+            if (shouldFall)
+            {
+                Assert.That(shape.bounds.min.y, Is.LessThan(top - .3f), "Past the dry crate overhang allowance must fall");
+                Assert.That(Grounded, Is.False);
+            }
+            else
+            {
+                Assert.That(Grounded, Is.True, "A small overhang over a dry dynamic crate must remain supported");
+                Assert.That(shape.bounds.min.y, Is.GreaterThanOrEqualTo(top - .05f));
+                Assert.That(shape.bounds.center.x, Is.EqualTo(edge + side * halfWidth * overhangFactor).Within(.05f),
+                    "A small overhang must not be pushed sideways off the crate");
+            }
+            yield break;
+        }
         [UnityTest, Category("PC_FixedEdges")]
         public IEnumerator Edge_JumpBackLeftLands() => FixedEdgeJumpBack(-1);
         [UnityTest, Category("PC_FixedEdges")]
@@ -92,6 +128,14 @@ namespace EcoQuest.Tests
         public IEnumerator Edge_ReverseLeftRemainsSolid() => FixedEdgeReverse(-1);
         [UnityTest, Category("PC_FixedEdges")]
         public IEnumerator Edge_ReverseRightRemainsSolid() => FixedEdgeReverse(1);
+        [UnityTest, Category("PC_FixedEdges")]
+        public IEnumerator Edge_DryCrateLeftSmallOverhangStays() => DryCrateEdgeCase(-1, .1f, false);
+        [UnityTest, Category("PC_FixedEdges")]
+        public IEnumerator Edge_DryCrateRightSmallOverhangStays() => DryCrateEdgeCase(1, .1f, false);
+        [UnityTest, Category("PC_FixedEdges")]
+        public IEnumerator Edge_DryCrateLeftLargeOverhangFalls() => DryCrateEdgeCase(-1, .4f, true);
+        [UnityTest, Category("PC_FixedEdges")]
+        public IEnumerator Edge_DryCrateRightLargeOverhangFalls() => DryCrateEdgeCase(1, .4f, true);
     }
 }
 #endif
