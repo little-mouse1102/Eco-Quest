@@ -4,7 +4,7 @@ This file lists the external visual and audio assets used in Eco Quest, together
 
 | Asset | Type | Creator | Source | Licence | Used for |
 |---|---|---|---|---|---|
-| Fredoka SemiBold (Fredoka-SemiBold.ttf) | Font | Milena Brandão / The Fredoka Project Authors | [fonts.google.com/specimen/Fredoka](https://fonts.google.com/specimen/Fredoka) | SIL OFL 1.1 | UI text, buttons, headings |
+| Fredoka SemiBold (Fredoka-SemiBold.ttf) | Font | Milena Brandão, Hafontia / The Fredoka Project Authors | [fonts.google.com/specimen/Fredoka](https://fonts.google.com/specimen/Fredoka) | SIL OFL 1.1 | UI text, buttons, headings |
 | New Platformer Pack v1.1 — selected sprites, tiles and backgrounds | Visual | Kenney | [kenney.nl/assets/new-platformer-pack](https://kenney.nl/assets/new-platformer-pack) | CC0 1.0 | Level environment and platform art |
 | New Platformer Pack v1.1 — sfx_bump, sfx_gem, sfx_hurt, sfx_magic, sfx_select | Sound | Kenney | [kenney.nl/assets/new-platformer-pack](https://kenney.nl/assets/new-platformer-pack) | CC0 1.0 | Sorting, UI, Login and Ending sounds |
 | Interface Sounds — confirmation_002.ogg, confirmation_004.ogg | Sound | Kenney | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0 | Unlock card; trophy chime |
@@ -40,5 +40,6 @@ This file lists the external visual and audio assets used in Eco Quest, together
 ## Licence notes
 
 - **Mixkit SFX Free** = Mixkit Sound Effects Free License: https://mixkit.co/license/#sfxFree
-- CC-BY 3.0 requires attribution. SIL OFL 1.1 is the SIL Open Font License 1.1. Mixkit (Envato) is the platform-level creator for Mixkit sound effects.
+- “Chill Jungle Ambient” by Tausdei is licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Source: https://opengameart.org/content/chill-jungle-ambient. No changes were made.
+- SIL OFL 1.1 is the SIL Open Font License 1.1. Mixkit (Envato) is the platform-level creator for Mixkit sound effects.
 - Kenney-derived files: BackpackFull.ogg ← sfx_bump.ogg; WrongSort.ogg ← sfx_hurt.ogg; TitleBloom.ogg ← sfx_magic.ogg.
