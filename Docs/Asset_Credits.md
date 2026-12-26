@@ -35,11 +35,10 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | FireworkLaunch.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1689](https://assets.mixkit.co/active_storage/sfx/1689/1689-preview.mp3) | Mixkit SFX Free | Ending firework launch |
 | FireworkPop.wav | Sound | Mixkit (Envato) | [Mixkit SFX #3103](https://assets.mixkit.co/active_storage/sfx/3103/3103-preview.mp3) | Mixkit SFX Free | Ending firework burst |
 | EndingPortalOut.wav | Sound | Mixkit (Envato) | [Mixkit SFX #894](https://assets.mixkit.co/active_storage/sfx/894/894-preview.mp3) | Mixkit SFX Free | Ending portal exit |
-| LoadingClassical.mp3 (“Classical 3”) | Music | Jonny S. | [Mixkit Music #710](https://assets.mixkit.co/music/710/710.mp3) | Mixkit Music Free | Loading / Saving music |
+| LoadingClassical.ogg (excerpt of “Bluebonnet”) | Music | Kistol | [opengameart.org/content/bluebonnet](https://opengameart.org/content/bluebonnet) | CC0 1.0 | Loading / Saving music |
 
 ## Licence notes
 
 - **Mixkit SFX Free** = Mixkit Sound Effects Free License: https://mixkit.co/license/#sfxFree
-- **Mixkit Music Free** = Mixkit Stock Music Free License: https://mixkit.co/license/#musicFree
-- CC-BY 3.0 requires attribution. SIL OFL 1.1 is the SIL Open Font License 1.1. Mixkit (Envato) is the platform-level creator for Mixkit sound effects; “Classical 3” is by Jonny S.
+- CC-BY 3.0 requires attribution. SIL OFL 1.1 is the SIL Open Font License 1.1. Mixkit (Envato) is the platform-level creator for Mixkit sound effects.
 - Kenney-derived files: BackpackFull.ogg ← sfx_bump.ogg; WrongSort.ogg ← sfx_hurt.ogg; TitleBloom.ogg ← sfx_magic.ogg.
