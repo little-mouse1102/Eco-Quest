@@ -92,7 +92,7 @@ Execution rows must identify the expanded variant (e.g. PC-T13-BVA-upper-equal),
 
 ## Draft implementation checkpoint (review requested; not executed)
 
-- Files: `Assets/Tests/PlayMode/PlayerTests.cs` (existing fixture + PM01/PM02) and `PlayerTests.Functions.cs` (same partial PlayerTests class, function-specific test methods).
+- Files: `Assets/Tests/PlayMode/Player/PlayerTests.cs` (existing fixture + PM01/PM02) and `PlayerTests.CoreMechanics.cs` (same partial PlayerTests class, function-specific test methods).
 - 45 UnityTest methods map to the 30 A/I candidate groups. This is a first implementation of core fixture variants, not full completion of all scene/variant requirements. Looped variants are not independent Test Runner entries yet. All statuses remain Not Run; the seven M/E/C groups remain separate pending checks, not dummy passing methods.
 - Independent C# compiler check: exit 0 using installed Unity 2022.3.62f1's Mono/C# compiler, Unity managed references, Unity TestRunner and NUnit assemblies. Output in temporary directory only. No Unity test execution or asset/scene/project-setting edits.
 - Controller SHA-256 verified unchanged: 6939212EE560623D3DC05F48B4B7A9AEE613AA12908920BDD653B7343F3353B5. No Git commit, no replacement of game scripts.
@@ -116,7 +116,7 @@ Execution rows must identify the expanded variant (e.g. PC-T13-BVA-upper-equal),
 
 ## Second implementation checkpoint (review revision; Not Run)
 
-The initial checkpoint above is historical. Added `Assets/Tests/PlayMode/PlayerTests.Revision2.cs`, a supplemental partial PlayerTests class. It adds 26 UnityTest methods; total 71 (2 baseline + 43 first implementation + 26 supplemental). The same 30 A/I groups are represented, with 7 separate M/E/C groups. Method count is not variant count, code coverage, or pass count. All remain Not Run. The prefab fixture is still used; no production script, actual level scene, prefab, or project setting was modified. No new BugLog entries.
+The initial checkpoint above is historical. Added `Assets/Tests/PlayMode/Player/PlayerTests.BoundaryCases.cs`, a supplemental partial PlayerTests class. It adds 26 UnityTest methods; total 71 (2 baseline + 43 first implementation + 26 supplemental). The same 30 A/I groups are represented, with 7 separate M/E/C groups. Method count is not variant count, code coverage, or pass count. All remain Not Run. The prefab fixture is still used; no production script, actual level scene, prefab, or project setting was modified. No new BugLog entries.
 
 | Group | New executable fixture coverage | Remaining / intentionally deferred |
 |---|---|---|
@@ -172,7 +172,7 @@ Changes in PlayerController.cs:
 - Fallback support rejects ladder state, ignored pairs and out-of-deck-center matches; ordinary inboard support and cloud lift special velocity logic retained.
 - Crate corner handling covers both the existing configured deck and actual FloatingCrate solids; considers cast side normals and fallback candidates. Preserves .08 s grace symmetrically, tied to the last actually supported crate deck; no grace when the real collider is horizontally clear.
 - After grace, a stationary or outward-input character without other valid support releases the corner contact; retain inward-input recovery. Restore after corner clearance using the collider's rounded-foot depth, or when back above deck/reset; no gravity, input, prefab, scene, or jump changes. The old fixed .12 lower clearance is now a minimum, with the actual capsule-derived depth used as needed. Coyote and jump buffer values unchanged.
-- Regression additions in PlayerTests.Revision2.cs: T23_ProbeOverhangWithoutBodyOverlap, T25_StopOutsideRegisteredDeck, T25_StopOutsideUnregisteredFloatingCrate (mirrored sides; actual gravity/drop and restoration assertions; fixture frozen movable crate rather than actual moving level crate). Existing T23 and T25 tests retained. Total 74 UnityTest methods, not executed in this revision.
+- Regression additions in PlayerTests.BoundaryCases.cs: T23_ProbeOverhangWithoutBodyOverlap, T25_StopOutsideRegisteredDeck, T25_StopOutsideUnregisteredFloatingCrate (mirrored sides; actual gravity/drop and restoration assertions; fixture frozen movable crate rather than actual moving level crate). Existing T23 and T25 tests retained. Total 74 UnityTest methods, not executed in this revision.
 
 Verification: independent controller and test C# compile exit 0 using Unity 2022.3.62f1 references; controller standalone compiler reported only serialized-field assignment warnings. This is not a Unity import/PlayMode pass. Manual acceptance: in L2/L4 stand on box/platform, move to each edge and stop, verify the player drops naturally once support is lost, can walk off or jump back, and can still push the crate from the side; verify normal ground, ladder entries/exits, L3 lift and respawn. Run T23/T25 first, then all tests. Do not upload until tester confirmation.
 
