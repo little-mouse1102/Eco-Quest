@@ -56,11 +56,13 @@ namespace EcoQuest
         [Header("Sounds")]
         public AudioClip jumpSound;
         public AudioClip landSound;
+        public float musicFadeIn = 2.5f;     // the music starts when Tayin comes out and rises over this time
 
         Sprite tayinCheer, ashiCheer;
         Vector3 tayinFirstScale, ashiFirstScale, ashiFlyScale, tayinFirstLand, ashiFirstLand;
         Vector3 tayinScale, ashiScale, savedPlace, savedScale, thanksPlace, thanksScale;
         AudioSource audioSource;
+        MusicPlayer music;
         AudioClip portalOutSound;
         AudioClip stonesGlowSound;
         SpriteRenderer glow, dim, portalDark, portalLight;
@@ -71,6 +73,9 @@ namespace EcoQuest
         {
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
+            foreach (var m in FindObjectsOfType<MusicPlayer>())   // only this scene's music, not one left from the Map
+                if (m.gameObject.scene == gameObject.scene) music = m;
+            if (music != null) music.Hold();            // quiet while the portal is still dark
             portalOutSound = Resources.Load<AudioClip>("EndingPortalOut");
             stonesGlowSound = Resources.Load<AudioClip>("EndingStonesGlow");
             var newJump = Resources.Load<AudioClip>("EndingJump");
@@ -112,6 +117,7 @@ namespace EcoQuest
             // D + E: Tayin's shadow grows in the portal, a flash, then a big spinning jump out (not cheering yet)
             tayin.sprite = tayinFirst;
             yield return StartCoroutine(Shadow(tayin, tayinFirstScale, 0.75f));
+            if (music != null) music.FadeIn(musicFadeIn);   // the happy music comes in slowly with her
             yield return StartCoroutine(JumpOut(tayin, tayinFirstScale, tayinFirstLand, tayinJumpTime, tayinJumpHeight, 1f, false));
             yield return new WaitForSeconds(0.6f);         // G: she waits for her friend
 
