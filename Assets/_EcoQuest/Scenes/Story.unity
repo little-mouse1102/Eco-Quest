@@ -154,7 +154,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!81 &700000003
 AudioListener:
@@ -246,7 +245,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &700000013
 MonoBehaviour:
@@ -260,6 +258,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b37bfeda9b9244c1bdf67536ada758fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  windClip: {fileID: 8300000, guid: 6c874696f3f099b4cbb99d598ac0f0fb, type: 3}
+  musicClip: {fileID: 8300000, guid: 654a5cafb1602da4eaaa3b31a5a4e30d, type: 3}
+  dizzyClip: {fileID: 8300000, guid: 3e40a1d6b633dfa479fa194e3afc0f6a, type: 3}
+  magicClip: {fileID: 0}
+  windVolume: 1
+  musicVolume: 0.5
+  dizzyVolume: 0.4
+  magicVolume: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

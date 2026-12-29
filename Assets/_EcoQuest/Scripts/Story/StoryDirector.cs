@@ -19,6 +19,34 @@ namespace EcoQuest
     {
         public const string SceneName = "Story";
         const float End = 36.2f;
+        const float WindStart = 1f, WindEnd = 3f;
+        const float MusicStart = 3f, MusicEnd = 30f;
+        const float EndingMusicStart = 31f, EndingMusicEnd = End;
+        const float DizzyStart = 4.75f, DizzyEnd = 6.25f;
+        const float MagicStart = 11.6f, MagicEnd = 14.4f;
+        const float DropStart = 14.4f;
+        const float JunkDropEnd = 15.52f, CardboardDropEnd = 15.00f, CanDropEnd = 15.16f;
+        const float JunkDropOffset = 0.70f, CardboardDropOffset = 1.81f, CanDropOffset = 4.74f;
+        const float SparkStart = 16.7f, SparkEnd = 17.95f;
+        const float TayinFootstepsStart = 19f, TayinFootstepsEnd = 20.5f;
+        const float AshiFootstepsStart = 21.2f, AshiFootstepsEnd = 25f;
+        const float LateFootstepsStart = 27f, LateFootstepsEnd = 28f;
+        const float TayinFootstepsOffset = 0.25f, AshiFootstepsOffset = 0.25f, LateFootstepsOffset = 0.25f;
+        const float BarkStart = 26f, BarkEnd = 27.5f;
+        const float BinDropStart = 25.7f, BinDropEnd = 26f;
+        const float BinDropOffset = 0.09f;
+        const float WindFadeIn = 0.15f, WindFadeOut = 0.3f;
+        const float MusicFadeIn = 0.4f, MusicFadeOut = 1.5f;
+        const float EndingMusicFadeIn = 0.3f, EndingMusicFadeOut = 1f;
+        const float DizzyFadeIn = 0.05f, DizzyFadeOut = 0.2f;
+        const float MagicFadeIn = 0.15f, MagicFadeOut = 0.4f;
+        const float SparkFadeIn = 0.02f, SparkFadeOut = 0.08f;
+        const float DropFadeIn = 0.01f, DropFadeOut = 0.06f;
+        const float FootstepsFadeIn = 0.03f, FootstepsFadeOut = 0.12f;
+        const float BarkFadeIn = 0.01f, BarkFadeOut = 0.12f;
+        const float BinDropFadeIn = 0.005f, BinDropFadeOut = 0.08f;
+        const float MusicDuckVolume = 0.35f;
+        const float MusicDuckIn = 0.15f, MusicDuckOut = 0.25f;
 
         // where Tayin is in the meadow, and her height
         const float TX = 1620f, TY = 1035f, TH = 330f;
@@ -55,11 +83,32 @@ namespace EcoQuest
         readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
         int used;                       // pictures drawn in this frame
         Camera cam;
-        AudioSource sound;
+        AudioClip windClip, musicClip, dizzyClip, magicClip, sparkClip;
+        AudioClip endingMusicClip;
+        AudioClip smallJunkClip, cardboardClip, canClip;
+        AudioClip footstepsClip;
+        AudioClip barkClip;
+        [SerializeField, Range(0f, 1f)] private float windVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float musicVolume = .5f;
+        [SerializeField, Range(0f, 1f)] private float endingMusicVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float dizzyVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float magicVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float sparkVolume = .8f;
+        [SerializeField, Range(0f, 1f)] private float smallJunkVolume = .35f;
+        [SerializeField, Range(0f, 1f)] private float cardboardVolume = .85f;
+        [SerializeField, Range(0f, 1f)] private float canVolume = .22f;
+        [SerializeField, Range(0f, 1f)] private float footstepsVolume = 1f;
+        [SerializeField, Range(0f, 1f)] private float barkVolume = .7f;
+        [SerializeField, Range(0f, 1f)] private float binDropVolume = .25f;
+        AudioSource windSource, musicSource, dizzySource, magicSource, sparkSource;
+        AudioSource endingMusicSource;
+        AudioSource smallJunkSource, cardboardSource, canSource;
+        AudioSource tayinFootstepsSource, ashiFootstepsSource, lateFootstepsSource;
+        AudioSource barkSource;
+        AudioSource binDropSource;
         float clock;
         int frames;
         bool finished;
-
         float cx, cy, zoom, halfW, halfH;          // the camera, in background pixels
         CanvasGroup captionGroup, skipGroup;
         Text captionText, thoughtA, thoughtB;
@@ -67,6 +116,37 @@ namespace EcoQuest
         void Awake()
         {
             Time.timeScale = 1f;
+            GameSettings.Apply();
+            var library = Resources.Load<StoryAudioLibrary>("StoryAudioLibrary");
+            windClip = FindClip(library, "short wind sound");
+            musicClip = FindClip(library, "i_want_to_go_home");
+            endingMusicClip = FindClip(library, "Elevate Inspirate");
+            dizzyClip = FindClip(library, "413390__flood-mix__dizzy");
+            magicClip = FindClip(library, "519415__iridiuss__magical-focus-energy");
+            sparkClip = FindClip(library, "880770__qvantor__cartoon-wink-sparkle");
+            smallJunkClip = FindClip(library, "174631__altfuture__small-junk-dropped");
+            cardboardClip = FindClip(library, "215474__thewavlab__cardboardboxes_02");
+            canClip = FindClip(library, "875198__cb9382__empty-metal-can-falling-on-mic");
+            footstepsClip = FindClip(library, "800337__foleymakers__foley-footsteps-grass-foley-makers");
+            barkClip = FindClip(library, "dog_barking_mono");
+            PrepareClip(windClip);
+            PrepareClip(musicClip);
+            PrepareClip(endingMusicClip);
+            PrepareClip(dizzyClip);
+            PrepareClip(magicClip);
+            PrepareClip(sparkClip);
+            PrepareClip(smallJunkClip);
+            PrepareClip(cardboardClip);
+            PrepareClip(canClip);
+            PrepareClip(footstepsClip);
+            PrepareClip(barkClip);
+#if UNITY_EDITOR
+            Debug.Log("Story audio: master=" + AudioListener.volume.ToString("0.00")
+                + ", clips=" + ClipState(windClip) + "/" + ClipState(musicClip) + "/"
+                + ClipState(dizzyClip) + "/" + ClipState(magicClip) + "/" + ClipState(sparkClip)
+                + "/" + ClipState(smallJunkClip) + "/" + ClipState(cardboardClip) + "/" + ClipState(canClip)
+                + "/" + ClipState(footstepsClip) + "/" + ClipState(barkClip) + "/" + ClipState(endingMusicClip));
+#endif
             foreach (var s in Resources.LoadAll<Sprite>("Story")) pictures[s.name] = s;
             cam = Camera.main;
             if (cam == null) cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
@@ -78,9 +158,62 @@ namespace EcoQuest
             bars.cullingMask = 0;
             bars.clearFlags = CameraClearFlags.SolidColor;
             bars.backgroundColor = Color.black;
-            sound = gameObject.AddComponent<AudioSource>();
-            sound.playOnAwake = false;
-            sound.clip = Resources.Load<AudioClip>("Story/Story_Sound");
+            windSource = gameObject.AddComponent<AudioSource>();
+            windSource.playOnAwake = false;
+            windSource.clip = windClip;
+            windSource.spatialBlend = 0f;
+            musicSource = gameObject.AddComponent<AudioSource>();
+            musicSource.playOnAwake = false;
+            musicSource.clip = musicClip;
+            musicSource.spatialBlend = 0f;
+            endingMusicSource = gameObject.AddComponent<AudioSource>();
+            endingMusicSource.playOnAwake = false;
+            endingMusicSource.clip = endingMusicClip;
+            endingMusicSource.spatialBlend = 0f;
+            dizzySource = gameObject.AddComponent<AudioSource>();
+            dizzySource.playOnAwake = false;
+            dizzySource.clip = dizzyClip;
+            dizzySource.spatialBlend = 0f;
+            magicSource = gameObject.AddComponent<AudioSource>();
+            magicSource.playOnAwake = false;
+            magicSource.clip = magicClip;
+            magicSource.spatialBlend = 0f;
+            sparkSource = gameObject.AddComponent<AudioSource>();
+            sparkSource.playOnAwake = false;
+            sparkSource.clip = sparkClip;
+            sparkSource.spatialBlend = 0f;
+            smallJunkSource = gameObject.AddComponent<AudioSource>();
+            smallJunkSource.playOnAwake = false;
+            smallJunkSource.clip = smallJunkClip;
+            smallJunkSource.spatialBlend = 0f;
+            cardboardSource = gameObject.AddComponent<AudioSource>();
+            cardboardSource.playOnAwake = false;
+            cardboardSource.clip = cardboardClip;
+            cardboardSource.spatialBlend = 0f;
+            canSource = gameObject.AddComponent<AudioSource>();
+            canSource.playOnAwake = false;
+            canSource.clip = canClip;
+            canSource.spatialBlend = 0f;
+            tayinFootstepsSource = gameObject.AddComponent<AudioSource>();
+            tayinFootstepsSource.playOnAwake = false;
+            tayinFootstepsSource.clip = footstepsClip;
+            tayinFootstepsSource.spatialBlend = 0f;
+            ashiFootstepsSource = gameObject.AddComponent<AudioSource>();
+            ashiFootstepsSource.playOnAwake = false;
+            ashiFootstepsSource.clip = footstepsClip;
+            ashiFootstepsSource.spatialBlend = 0f;
+            lateFootstepsSource = gameObject.AddComponent<AudioSource>();
+            lateFootstepsSource.playOnAwake = false;
+            lateFootstepsSource.clip = footstepsClip;
+            lateFootstepsSource.spatialBlend = 0f;
+            barkSource = gameObject.AddComponent<AudioSource>();
+            barkSource.playOnAwake = false;
+            barkSource.clip = barkClip;
+            barkSource.spatialBlend = 0f;
+            binDropSource = gameObject.AddComponent<AudioSource>();
+            binDropSource.playOnAwake = false;
+            binDropSource.clip = canClip;
+            binDropSource.spatialBlend = 0f;
             BuildWords();
             DrawStory(0f);
         }
@@ -89,16 +222,132 @@ namespace EcoQuest
         {
             if (finished)
             {
-                sound.volume = Mathf.MoveTowards(sound.volume, 0f, Time.deltaTime * 3f);      // skipped: the sound fades out too
+                FadeOutSource(windSource);
+                FadeOutSource(musicSource);
+                FadeOutSource(endingMusicSource);
+                FadeOutSource(dizzySource);
+                FadeOutSource(magicSource);
+                FadeOutSource(sparkSource);
+                FadeOutSource(smallJunkSource);
+                FadeOutSource(cardboardSource);
+                FadeOutSource(canSource);
+                FadeOutSource(tayinFootstepsSource);
+                FadeOutSource(ashiFootstepsSource);
+                FadeOutSource(lateFootstepsSource);
+                FadeOutSource(barkSource);
+                FadeOutSource(binDropSource);
                 return;
             }
             frames++;
             if (frames < 3) return;                              // let the scene finish loading first
-            if (frames == 3 && sound.clip != null) sound.Play();
             clock += Mathf.Min(Time.deltaTime, 0.1f);
-            if (sound.isPlaying && Mathf.Abs(sound.time - clock) > 0.12f) clock = sound.time;   // stay with the sound
             if (clock >= End) { Finish(); return; }
+            UpdateStoryAudio();
             DrawStory(clock);
+        }
+
+        void SyncClip(AudioSource source, AudioClip clip, float start, float end, float volume, float fadeIn, float fadeOut, float clipOffset = 0f)
+        {
+            if (source == null) return;
+            if (clip != null && clip.loadState != AudioDataLoadState.Loaded)
+            {
+                if (clip.loadState != AudioDataLoadState.Loading) clip.LoadAudioData();
+                if (source.isPlaying) source.Stop();
+                return;
+            }
+            if (clip == null || clock < start || clock >= end)
+            {
+                if (source.isPlaying) source.Stop();
+                return;
+            }
+            float target = clock - start;
+            if (target < 0f || target >= clip.length - clipOffset)
+            {
+                if (source.isPlaying) source.Stop();
+                return;
+            }
+            source.volume = volume * Mathf.Clamp01(target / fadeIn) * Mathf.Clamp01((end - clock) / fadeOut);
+            float sourceTime = clipOffset + target;
+            if (!source.isPlaying)
+            {
+                source.time = sourceTime;
+                source.Play();
+            }
+            else if (Mathf.Abs(source.time - sourceTime) > 0.15f)
+            {
+                source.time = sourceTime;
+            }
+        }
+
+        static AudioClip FindClip(StoryAudioLibrary library, string name)
+        {
+            if (library != null && library.clips != null)
+            {
+                foreach (var clip in library.clips)
+                    if (clip != null && clip.name == name) return clip;
+            }
+            // Fallback for the moment before the editor has created the generated library.
+#if UNITY_EDITOR
+            foreach (var folder in StoryAudioLibrary.SourceFolders)
+            {
+                foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
+                {
+                    var path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                    if (System.IO.Path.GetFileNameWithoutExtension(path) == name)
+                        return UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                }
+            }
+#endif
+            Debug.LogWarning("Story audio clip missing: " + name);
+            return null;
+        }
+
+        static void PrepareClip(AudioClip clip)
+        {
+            if (clip == null) return;
+            if (clip.loadState == AudioDataLoadState.Unloaded || clip.loadState == AudioDataLoadState.Failed)
+                clip.LoadAudioData();
+        }
+
+        static string ClipState(AudioClip clip)
+        {
+            return clip == null ? "missing" : clip.loadState.ToString();
+        }
+
+        void UpdateStoryAudio()
+        {
+            SyncClip(windSource, windClip, WindStart, WindEnd, windVolume, WindFadeIn, WindFadeOut);
+            float musicGain = musicVolume * GameSettings.Music * MusicGainAt(clock);
+            SyncClip(musicSource, musicClip, MusicStart, MusicEnd, musicGain, MusicFadeIn, MusicFadeOut);
+            float endingMusicGain = endingMusicVolume * GameSettings.Music;
+            SyncClip(endingMusicSource, endingMusicClip, EndingMusicStart, EndingMusicEnd, endingMusicGain, EndingMusicFadeIn, EndingMusicFadeOut);
+            SyncClip(dizzySource, dizzyClip, DizzyStart, DizzyEnd, dizzyVolume, DizzyFadeIn, DizzyFadeOut);
+            SyncClip(magicSource, magicClip, MagicStart, MagicEnd, magicVolume, MagicFadeIn, MagicFadeOut);
+            SyncClip(sparkSource, sparkClip, SparkStart, SparkEnd, sparkVolume, SparkFadeIn, SparkFadeOut);
+            SyncClip(smallJunkSource, smallJunkClip, DropStart, JunkDropEnd, smallJunkVolume, DropFadeIn, DropFadeOut, JunkDropOffset);
+            SyncClip(cardboardSource, cardboardClip, DropStart, CardboardDropEnd, cardboardVolume, DropFadeIn, DropFadeOut, CardboardDropOffset);
+            SyncClip(canSource, canClip, DropStart, CanDropEnd, canVolume, DropFadeIn, DropFadeOut, CanDropOffset);
+            SyncClip(tayinFootstepsSource, footstepsClip, TayinFootstepsStart, TayinFootstepsEnd, footstepsVolume, FootstepsFadeIn, FootstepsFadeOut, TayinFootstepsOffset);
+            SyncClip(ashiFootstepsSource, footstepsClip, AshiFootstepsStart, AshiFootstepsEnd, footstepsVolume, FootstepsFadeIn, FootstepsFadeOut, AshiFootstepsOffset);
+            SyncClip(lateFootstepsSource, footstepsClip, LateFootstepsStart, LateFootstepsEnd, footstepsVolume, FootstepsFadeIn, FootstepsFadeOut, LateFootstepsOffset);
+            SyncClip(barkSource, barkClip, BarkStart, BarkEnd, barkVolume, BarkFadeIn, BarkFadeOut);
+            SyncClip(binDropSource, canClip, BinDropStart, BinDropEnd, binDropVolume, BinDropFadeIn, BinDropFadeOut, BinDropOffset);
+        }
+
+        // lower the music under the dizzy effect, then bring it back up
+        static float MusicGainAt(float time)
+        {
+            float duck = Mathf.Min(
+                Mathf.Clamp01((time - (DizzyStart - MusicDuckIn)) / MusicDuckIn),
+                Mathf.Clamp01((DizzyEnd + MusicDuckOut - time) / MusicDuckOut));
+            return Mathf.Lerp(1f, MusicDuckVolume, Mathf.SmoothStep(0f, 1f, duck));
+        }
+
+        void FadeOutSource(AudioSource source)
+        {
+            if (source == null || !source.isPlaying) return;
+            source.volume = Mathf.MoveTowards(source.volume, 0f, Time.deltaTime * 3f);
+            if (source.volume <= 0f) source.Stop();
         }
 
         // the end of the story, or the player pressed Skip. Both count as seen.
