@@ -16,7 +16,8 @@ namespace EcoQuest
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeGarden : MonoBehaviour
     {
-        const float SwayAngle = 2.6f;      // degrees left / right
+        const float SwayAngle = 2.6f;      // degrees left / right, tulips on the right side
+        const float SwayAngleLeft = 5.5f;  // the tulips on the left side move more
         const float SwaySpeed = 1.3f;      // radians per second
         const float WaitBeforeGrow = 0.7f; // seconds after the page is visible
         const float GrowTime = 0.45f;      // one plant
@@ -280,7 +281,7 @@ namespace EcoQuest
             {
                 // a slow wave runs over the garden from left to right, plus a small movement of its own
                 float wave = Mathf.Sin(t * SwaySpeed - Spots[i].x * 0.012f) * 0.7f + Mathf.Sin(t * 2.1f + i * 1.7f) * 0.3f;
-                plants[i].root.localRotation = Quaternion.Euler(0f, 0f, wave * SwayAngle);
+                plants[i].root.localRotation = Quaternion.Euler(0f, 0f, wave * (Spots[i].x < 0f ? SwayAngleLeft : SwayAngle));
             }
 #if UNITY_EDITOR
             // only for testing inside Unity: F1 = start, F2-F5 = after Level 1-4 (nothing is saved)

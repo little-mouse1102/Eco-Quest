@@ -5,7 +5,7 @@ namespace EcoQuest
 {
     // The notice board on Home: a small wooden sign that hangs from the right edge of the screen, under the gear.
     // A click opens the notice page. It is open for every player from the start.
-    // The extra level is not ready yet, so the page only says "Coming soon".
+    // The page is a big wooden board with a note. The words come later, and the Start button does nothing until LevelScene is filled in.
     // A red dot shows when there is something new. The first click removes it, and this is saved for each account.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
@@ -16,8 +16,13 @@ namespace EcoQuest
         const float SwayAngle = 1.4f;      // degrees up / down
         const float SwaySpeed = 1.2f;      // radians per second
 
-        static readonly Color Green = new Color(0.36f, 0.62f, 0.22f);      // same title edge as the Settings panel
-        static readonly Color Ink = new Color(0.25f, 0.33f, 0.20f);
+        // ---- the words on the board: write them here (empty = nothing is shown) ----
+        const string NoticeTitle = "";
+        const string NoticeText = "";
+        const string LevelScene = "";      // scene name of the extra level; when it is filled in, the Start button opens it
+
+        static readonly Color Red = new Color(0.80f, 0.17f, 0.24f);        // title edge, close to the red envelope
+        static readonly Color Ink = new Color(0.36f, 0.20f, 0.12f);        // dark brown, like the lines of the board
 
         // Add 1 when the board has something new (for example when the extra level is ready):
         // the red dot then comes back once for every account.
@@ -99,25 +104,45 @@ namespace EcoQuest
             drt.offsetMin = Vector2.zero; drt.offsetMax = Vector2.zero;
             AddClick(dim, Close);                                  // a click outside the card closes it
 
-            Sprite panel = Picture("Panel"), cross = Picture("Close");
-            float w = 740f, h = panel != null ? w * panel.rect.height / panel.rect.width : 720f;
-            var card = NewImage(page.transform, "Card", panel, new Vector2(w, h));
-            AddClick(card, null);                                  // a click on the card does nothing
+            var board = Resources.Load<Sprite>("HomeGarden/Notice_Board");
+            if (board == null) Debug.LogWarning("Notice board picture missing");
+            float w = 1440f, h = board != null ? w * board.rect.height / board.rect.width : 839f;
+            var card = NewImage(page.transform, "Board", board, new Vector2(w, h));
+            AddClick(card, null);                                  // a click on the board does nothing
 
-            var title = NewText(card.transform, "Title", "Notice Board", font, 58, Color.white, new Vector2(0f, 260f));
+            // the paper is about 860 x 640, its middle is 10 left and 10 under the middle of the board
+            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-10f, 205f));
             var edge = title.gameObject.AddComponent<Outline>();
-            edge.effectColor = Green; edge.effectDistance = new Vector2(3f, -3f);
-            NewText(card.transform, "Message", "Coming soon!", font, 64, Ink, new Vector2(0f, 40f));
-            NewText(card.transform, "Message2", "A new clean-up task is on its way.", font, 34, Ink, new Vector2(0f, -45f));
+            edge.effectColor = Red; edge.effectDistance = new Vector2(3f, -3f);
+            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(-10f, 25f));
+            message.lineSpacing = 1.25f;
+            BuildStart(card.transform, font);
 
-            var x = NewImage(card.transform, "Close", cross, new Vector2(78f, 78f));
+            var x = NewImage(card.transform, "Close", Picture("Close"), new Vector2(82f, 82f));
             x.preserveAspect = true;
-            x.rectTransform.anchoredPosition = new Vector2(322f, 312f);
+            x.rectTransform.anchoredPosition = new Vector2(w / 2f - 28f, h / 2f - 36f);
             x.raycastTarget = true;
             var closeButton = x.gameObject.AddComponent<Button>();         // a normal button, so it grows and clicks like the Settings one
             closeButton.targetGraphic = x;
             closeButton.onClick.AddListener(Close);
             page.SetActive(false);
+        }
+
+        // the button at the bottom of the paper
+        void BuildStart(Transform board, Font font)
+        {
+            var picture = Picture("Btn_Green");
+            float w = 270f, h = picture != null ? 270f * picture.rect.height / picture.rect.width : 100f;
+            var image = NewImage(board, "Start", picture, new Vector2(w, h));
+            image.rectTransform.anchoredPosition = new Vector2(-10f, -205f);
+            var word = NewText(image.transform, "Label", "Start", font, 46, Color.white, new Vector2(0f, 3f));
+            var edge = word.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color(0.20f, 0.42f, 0.12f);
+            edge.effectDistance = new Vector2(2f, -2f);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(() => { if (LevelScene.Length > 0 && !LoadingScreen.Busy) LoadingScreen.Go(LevelScene); });
         }
 
         void Open()
