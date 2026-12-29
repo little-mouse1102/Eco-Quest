@@ -29,8 +29,11 @@ namespace EcoQuest
         public static void EnsureForestAmbience(GameObject host)
         {
             if (host == null || host.GetComponent<MusicPlayer>() != null) return;
-            var player = host.AddComponent<MusicPlayer>();
-            player.Configure(Resources.Load<AudioClip>("ForestBirdsAmbience"), .32f);
+            var birds = host.AddComponent<MusicPlayer>();
+            birds.Configure(Resources.Load<AudioClip>("ForestBirdsAmbience"), .14f);
+
+            var piano = host.AddComponent<MusicPlayer>();
+            piano.Configure(Resources.Load<AudioClip>("003_Vaporware"), .24f);
         }
 
         // Call from Awake(): the music stays silent until FadeIn() is called (used by the Ending).
