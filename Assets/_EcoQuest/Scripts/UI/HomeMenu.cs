@@ -26,6 +26,8 @@ namespace EcoQuest
         {
             MusicPlayer.EnsureForestAmbience(gameObject);
             HomeGarden.Ensure();        // tulips that grow after every cleared level
+            SetIcon(achievementButton, -545f, 0f);      // the ribbon always touches the top of the screen
+            SetIcon(codexButton, -330f, -60.2f);        // its words stay on one line with "Achievements"
             HomeNotice.Create(codexButton);   // notice board sign on the right edge
             UseMouseClick(profileButton);
             UseMouseClick(achievementButton);
@@ -41,6 +43,20 @@ namespace EcoQuest
             var p = PlayerProfile.Current;
             if (!p.seenHomeTutorial && !p.profileSaved && !LevelSavePrompt.HasPending) StartCoroutine(StartTutorial());
             if (LevelSavePrompt.HasPending) StartCoroutine(ShowSavePrompt());
+        }
+
+        const float IconSize = 0.86f;      // the medal and the book, compared with their size in the scene
+
+        // makes a top-right icon and its words smaller. The size is changed, not the scale,
+        // because the mouse-over effect (ButtonJuice) uses the scale.
+        static void SetIcon(Button icon, float x, float y)
+        {
+            if (icon == null) return;
+            var rt = (RectTransform)icon.transform;            // pivot: top centre
+            rt.sizeDelta *= IconSize;
+            rt.anchoredPosition = new Vector2(x, y);
+            var words = icon.GetComponentInChildren<Text>(true);
+            if (words != null) words.rectTransform.localScale = Vector3.one * 0.88f;
         }
 
         IEnumerator ShowSavePrompt()

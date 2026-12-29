@@ -10,8 +10,8 @@ namespace EcoQuest
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
     {
-        const float SignHeight = 280f;
-        const float FromTop = 300f;        // top of the sign, from the top of the screen
+        const float SignHeight = 240f;
+        const float FromTop = 286f;        // top of the sign, from the top of the screen
         const float HiddenPart = 10f;      // end of the pole that stays outside the screen
         const float SwayAngle = 1.4f;      // degrees up / down
         const float SwaySpeed = 1.2f;      // radians per second
@@ -75,12 +75,12 @@ namespace EcoQuest
                 label.anchorMin = label.anchorMax = new Vector2(0.495f, 0f);  // the middle of the board
                 label.pivot = new Vector2(0.5f, 1f);
                 label.anchoredPosition = new Vector2(0f, -2f);
-                label.localScale = Vector3.one;                               // same size as the other two
+                label.localScale = labelStyle.transform.localScale;           // same size as the other two
             }
 
             if (PlayerProfile.Current.noticeSeen < NoticeVersion)
             {
-                dot = NewImage(sign, "RedDot", Resources.Load<Sprite>("HomeGarden/Notice_Dot"), new Vector2(40f, 40f)).rectTransform;
+                dot = NewImage(sign, "RedDot", Resources.Load<Sprite>("HomeGarden/Notice_Dot"), new Vector2(36f, 36f)).rectTransform;
                 dot.anchorMin = dot.anchorMax = new Vector2(0.84f, 0.69f);    // top right corner of the board
                 dot.anchoredPosition = Vector2.zero;
             }
