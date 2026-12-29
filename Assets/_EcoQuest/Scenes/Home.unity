@@ -489,20 +489,29 @@ MonoBehaviour:
   cardFound: {fileID: 21300000, guid: 787277f0820b85848a6c238c9fac5fa0, type: 3}
   cardUnknown: {fileID: 21300000, guid: 9e67121eada3fcb4db6ecbf0eb9e4422, type: 3}
   discSprite: {fileID: 21300000, guid: f43992111993912428cb2104a5b3ecf7, type: 3}
+  cardBlank: {fileID: 21300000, guid: 42000000000000000000000000000001, type: 3}
+  introGirl: {fileID: 21300000, guid: 82000000000000000000000000000003, type: 3}
+  categoryBins:
+  - {fileID: 21300000, guid: 5f5157d24ecf5db08831b6fae8793c94, type: 3}
+  - {fileID: 21300000, guid: 1316b2466d7d5c6a82aba63990768bcc, type: 3}
+  - {fileID: 21300000, guid: 48cca89beaa25dc5b185ce8633382614, type: 3}
+  - {fileID: 21300000, guid: fe85508d7dc658e7a3f227093562cd4e, type: 3}
+  - {fileID: 21300000, guid: e4e5f2548fce5e74937f5c9ca215385f, type: 3}
+  categoryDescriptions: []
   items:
-  - {fileID: 11400000, guid: cadb536fe52651738843ebe47096974a, type: 2}
-  - {fileID: 11400000, guid: de3f1f8fa2095433947dcd45c1d68637, type: 2}
-  - {fileID: 11400000, guid: 4f3c9241532052e39e8ce63753fb8102, type: 2}
-  - {fileID: 11400000, guid: 69ffc035a703572e86ddae36bc56de65, type: 2}
-  - {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
-  - {fileID: 11400000, guid: f938c245206f5129aadc0492c74a7893, type: 2}
-  - {fileID: 11400000, guid: 565ddaa47bad5492a4a3fdd1cc98c308, type: 2}
-  - {fileID: 11400000, guid: aebcc5d1ecee531c8f0ddfccc2bfc6de, type: 2}
-  - {fileID: 11400000, guid: 669e304c46f15a76a626b4ac975e2656, type: 2}
   - {fileID: 11400000, guid: 90486b706fd35ec08e1ae45c15b5063b, type: 2}
+  - {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
   - {fileID: 11400000, guid: e0f66df4a2765fd2bdd1e2945096e058, type: 2}
-  - {fileID: 11400000, guid: a1cbc55c159c5fc9b7ed39501a20bce0, type: 2}
   - {fileID: 11400000, guid: a8cdd55e64be55d4aae88614f6ee9885, type: 2}
+  - {fileID: 11400000, guid: a1cbc55c159c5fc9b7ed39501a20bce0, type: 2}
+  - {fileID: 11400000, guid: f938c245206f5129aadc0492c74a7893, type: 2}
+  - {fileID: 11400000, guid: cadb536fe52651738843ebe47096974a, type: 2}
+  - {fileID: 11400000, guid: aebcc5d1ecee531c8f0ddfccc2bfc6de, type: 2}
+  - {fileID: 11400000, guid: 69ffc035a703572e86ddae36bc56de65, type: 2}
+  - {fileID: 11400000, guid: de3f1f8fa2095433947dcd45c1d68637, type: 2}
+  - {fileID: 11400000, guid: 565ddaa47bad5492a4a3fdd1cc98c308, type: 2}
+  - {fileID: 11400000, guid: 4f3c9241532052e39e8ce63753fb8102, type: 2}
+  - {fileID: 11400000, guid: 669e304c46f15a76a626b4ac975e2656, type: 2}
 --- !u!1 &272773968
 GameObject:
   m_ObjectHideFlags: 0

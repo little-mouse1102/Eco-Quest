@@ -16,4 +16,5 @@ MonoBehaviour:
   description: 'Fabric. Look for the green bin.'
   category: 2
   icon: {fileID: 21300000, guid: 63ef62d2e2f75124a0971c3bc08cacaa, type: 3}
+  lockedIcon: {fileID: 21300000, guid: 41000000000000000000000000000009, type: 3}
   pickupSfx: {fileID: 8300000, guid: e1dbfbe83b725a5c80ca5c0d2813b505, type: 3}

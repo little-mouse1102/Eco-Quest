@@ -6,27 +6,40 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // Garbage Book: an open book picture. Two pages show 4 garbage items each, and the pages turn with a flip.
-    // Found items are shown on a cream card with their note; items not found yet are a grey "?" card.
+    // Garbage Book: two opening guide pages followed by two garbage cards per page.
+    // Found cards show the item, its bin, material and story; locked cards show the grey locked silhouette.
     public class CodexBook : MonoBehaviour
     {
         public Font font;
         public Sprite round;      // rounded square (sliced), used for the turning page
         public Sprite circle;
         public Sprite bookSprite, ribbonSprite, arrowSprite, cardFound, cardUnknown, discSprite;
+        public Sprite cardBlank;
+        public Sprite introGirl;
+        public Sprite[] categoryBins = new Sprite[0];
+        public string[] categoryDescriptions = new string[0];
         public TrashData[] items = new TrashData[0];
 
-        const int PerPage = 4;
+        const int PerPage = 2;
+        const int IntroPages = 2;
         // page areas measured on Codex_Book.png (shown 1440 x 957, centre y = -30)
         const float BookW = 1440f, BookH = 957f, BookY = -30f;
         const float PageW = 635f, PageH = 800f, PageY = -12f;
-        const float CardW = 230f, CardH = 305f;
+        const float CardW = 540f, CardH = 325f;
         static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
         static readonly Color Paper = new Color(0.99f, 0.965f, 0.905f);
         static readonly Color PaperShade = new Color(0.86f, 0.80f, 0.66f);
         static readonly Color Ink = new Color(0.30f, 0.22f, 0.14f);
         static readonly Color Grey = new Color(0.45f, 0.41f, 0.38f);
         static readonly Color Gold = new Color(1f, 0.84f, 0.18f);
+        static readonly string[] CategoryNames =
+        {
+            "Paper",
+            "Plastic",
+            "Glass, fabric & aluminium",
+            "Food & other",
+            "Hazardous"
+        };
 
         readonly List<GameObject> unlockFx = new List<GameObject>();
         readonly List<RectTransform> fxCards = new List<RectTransform>();
@@ -39,7 +52,7 @@ namespace EcoQuest
         int spread;
         bool busy;
 
-        int PageCount { get { return Mathf.Max(2, Mathf.CeilToInt(items.Length / (float)PerPage)); } }
+        int PageCount { get { return IntroPages + Mathf.CeilToInt(items.Length / (float)PerPage); } }
         int SpreadCount { get { return Mathf.CeilToInt(PageCount / 2f); } }
 
         void Awake() { Build(); }
@@ -333,59 +346,133 @@ namespace EcoQuest
                 Destroy(c.gameObject);
             }
             if (pageIdx >= PageCount) return;
-            for (int k = 0; k < PerPage; k++)
+            if (pageIdx == 0) FillIntroPage(page);
+            else if (pageIdx == 1) FillOverviewPage(page);
+            else
             {
-                int idx = pageIdx * PerPage + k;
-                if (idx >= items.Length) break;
-                Card(page, items[idx], new Vector2(k % 2 == 0 ? -140f : 140f, k / 2 == 0 ? 200f : -150f));
+                int itemPage = pageIdx - IntroPages;
+                for (int k = 0; k < PerPage; k++)
+                {
+                    int idx = itemPage * PerPage + k;
+                    if (idx >= items.Length) break;
+                    Card(page, items[idx], new Vector2(0f, k == 0 ? 187f : -162f));
+                }
             }
             Txt(page, "PageNo", (pageIdx + 1).ToString(), 28, new Color(Ink.r, Ink.g, Ink.b, 0.55f), TextAnchor.MiddleCenter, new Vector2(0f, -PageH / 2f + 30f), new Vector2(120f, 40f), false);
+        }
+
+        void FillIntroPage(RectTransform page)
+        {
+            if (introGirl == null) return;
+            var backdrop = Img(page, "IntroBackdrop", circle != null ? circle : round, new Color(0.87f, 0.92f, 0.82f, 0.9f));
+            backdrop.raycastTarget = false;
+            Place(backdrop.rectTransform, new Vector2(0f, 5f), new Vector2(500f, 500f));
+            var girl = Img(page, "IntroGirl", introGirl, Color.white);
+            girl.preserveAspect = true;
+            girl.raycastTarget = false;
+            Place(girl.rectTransform, new Vector2(0f, -10f), new Vector2(360f, 560f));
+        }
+
+        void FillOverviewPage(RectTransform page)
+        {
+            Txt(page, "OverviewTitle", "Five kinds of trash", 32, Navy, TextAnchor.MiddleCenter, new Vector2(0f, 330f), new Vector2(540f, 50f), false);
+            for (int i = 0; i < 5; i++)
+            {
+                float y = 230f - i * 110f;
+                if (categoryBins != null && i < categoryBins.Length && categoryBins[i] != null)
+                {
+                    var bin = Img(page, "Bin" + i, categoryBins[i], Color.white);
+                    bin.preserveAspect = true;
+                    bin.raycastTarget = false;
+                    Place(bin.rectTransform, new Vector2(-215f, y), new Vector2(76f, 88f));
+                }
+                Txt(page, "CategoryName" + i, CategoryNames[i], 26, Navy, TextAnchor.MiddleLeft, new Vector2(85f, y + 20f), new Vector2(430f, 38f), false);
+                if (categoryDescriptions != null && i < categoryDescriptions.Length && !string.IsNullOrWhiteSpace(categoryDescriptions[i]))
+                {
+                    var desc = Txt(page, "CategoryDesc" + i, categoryDescriptions[i], 18, Ink, TextAnchor.UpperLeft, new Vector2(85f, y - 22f), new Vector2(430f, 50f), false);
+                    desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    desc.verticalOverflow = VerticalWrapMode.Truncate;
+                    FitText(desc, 13, 18);
+                }
+            }
         }
 
         RectTransform Card(RectTransform page, TrashData d, Vector2 pos)
         {
             bool found = TrashCodex.IsUnlocked(d);
-            Sprite pic = found ? cardFound : cardUnknown;
             Image bg;
-            if (pic != null) bg = Img(page, "Card", pic, Color.white);
+            if (cardBlank != null)
+            {
+                bg = Img(page, "Card", cardBlank, found ? new Color(1f, 0.985f, 0.95f, 0.98f) : new Color(0.82f, 0.79f, 0.72f, 0.92f));
+                bg.preserveAspect = true;
+            }
             else
             {
-                bg = Img(page, "Card", round, found ? new Color(1f, 1f, 1f, 0.75f) : new Color(0.82f, 0.78f, 0.68f, 0.55f));
+                bg = Img(page, "Card", round, found ? new Color(1f, 0.985f, 0.95f, 0.98f) : new Color(0.82f, 0.79f, 0.72f, 0.92f));
                 bg.type = Image.Type.Sliced;
             }
             bg.raycastTarget = false;
             Place(bg.rectTransform, pos, new Vector2(CardW, CardH));
             bg.gameObject.AddComponent<CodexCardInfo>().data = d;
             var t = bg.transform;
-            if (found)
+
+            Sprite pic = found ? d.Icon : d.LockedIcon;
+            if (pic != null)
             {
-                if (d.Icon != null)
-                {
-                    var ic = Img(t, "Icon", d.Icon, Color.white);
-                    ic.preserveAspect = true; ic.raycastTarget = false;
-                    Place(ic.rectTransform, new Vector2(0f, 82f), new Vector2(125f, 105f));
-                }
-                // every item name uses the same font size; a name that is too wide simply wraps onto
-                // a second line (e.g. "Green glass" / "bottle") instead of being shrunk
-                var name = Txt(t, "Name", d.displayName, 30, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, -22f), new Vector2(214f, 76f), true);
-                name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                name.verticalOverflow = VerticalWrapMode.Truncate;
-                name.resizeTextForBestFit = false;
-                var note = Txt(t, "Note", TrashCodex.Note(d), 19, Navy, TextAnchor.UpperCenter, new Vector2(0f, -104f), new Vector2(206f, 80f), false);
-                note.horizontalOverflow = HorizontalWrapMode.Wrap;
-                note.verticalOverflow = VerticalWrapMode.Truncate;
-                FitText(note, 13, 19);
+                var im = Img(t, "Icon", pic, Color.white);
+                im.preserveAspect = true;
+                im.raycastTarget = false;
+                Place(im.rectTransform, new Vector2(-185f, 0f), new Vector2(132f, 154f));
             }
-            else
+            else if (!found)
             {
                 var c = Img(t, "Unknown", discSprite != null ? discSprite : circle, discSprite != null ? Color.white : new Color(0.72f, 0.69f, 0.62f));
                 c.raycastTarget = false;
-                Place(c.rectTransform, new Vector2(0f, 60f), new Vector2(115f, 115f));
-                Txt(c.transform, "Q", "?", 72, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 3f), new Vector2(115f, 115f), true);
-                Txt(t, "Name", "???", 28, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -35f), new Vector2(210f, 40f), false);
-                Txt(t, "Note", "Not found yet.", 17, Grey, TextAnchor.MiddleCenter, new Vector2(0f, -85f), new Vector2(210f, 40f), false);
+                Place(c.rectTransform, new Vector2(-185f, 0f), new Vector2(108f, 108f));
+                Txt(c.transform, "Q", "?", 72, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 3f), new Vector2(108f, 108f), true);
+            }
+
+            if (found)
+            {
+                var name = Txt(t, "Name", d.displayName, 30, Color.white, TextAnchor.MiddleLeft, new Vector2(54f, 95f), new Vector2(240f, 74f), true);
+                name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                name.verticalOverflow = VerticalWrapMode.Truncate;
+                name.resizeTextForBestFit = false;
+
+                Sprite binSprite = BinFor(d.category);
+                if (binSprite != null)
+                {
+                    var bin = Img(t, "Bin", binSprite, Color.white);
+                    bin.preserveAspect = true;
+                    bin.raycastTarget = false;
+                    Place(bin.rectTransform, new Vector2(212f, 95f), new Vector2(50f, 58f));
+                }
+
+                Txt(t, "MaterialLabel", "Material", 16, new Color(Navy.r, Navy.g, Navy.b, 0.75f), TextAnchor.MiddleLeft, new Vector2(90f, 36f), new Vector2(300f, 22f), false);
+                var material = Txt(t, "Material", TrashCodex.MaterialNote(d), 18, Ink, TextAnchor.UpperLeft, new Vector2(90f, 7f), new Vector2(300f, 46f), false);
+                material.horizontalOverflow = HorizontalWrapMode.Wrap;
+                material.verticalOverflow = VerticalWrapMode.Truncate;
+                FitText(material, 12, 18);
+
+                Txt(t, "StoryLabel", "Story", 16, new Color(Navy.r, Navy.g, Navy.b, 0.75f), TextAnchor.MiddleLeft, new Vector2(90f, -28f), new Vector2(300f, 22f), false);
+                var note = Txt(t, "Note", TrashCodex.Note(d), 18, Ink, TextAnchor.UpperLeft, new Vector2(90f, -84f), new Vector2(300f, 86f), false);
+                note.horizontalOverflow = HorizontalWrapMode.Wrap;
+                note.verticalOverflow = VerticalWrapMode.Truncate;
+                FitText(note, 12, 18);
+            }
+            else
+            {
+                Txt(t, "UnknownName", "???", 40, Grey, TextAnchor.MiddleCenter, new Vector2(90f, 45f), new Vector2(300f, 64f), false);
+                Txt(t, "UnknownNote", "Not found yet.", 21, Grey, TextAnchor.MiddleCenter, new Vector2(90f, -35f), new Vector2(300f, 44f), false);
             }
             return bg.rectTransform;
+        }
+
+        Sprite BinFor(TrashCategory category)
+        {
+            int i = (int)category;
+            if (categoryBins == null || i < 0 || i >= categoryBins.Length) return null;
+            return categoryBins[i];
         }
 
         static void FitText(Text t, int min, int max)

@@ -19,6 +19,8 @@ namespace EcoQuest
         [Header("资源")]
         [SerializeField] private Sprite icon;
         public Sprite Icon => icon;
+        [SerializeField] private Sprite lockedIcon;
+        public Sprite LockedIcon => lockedIcon;
 
         [Header("音效")]
         public AudioClip pickupSfx;
