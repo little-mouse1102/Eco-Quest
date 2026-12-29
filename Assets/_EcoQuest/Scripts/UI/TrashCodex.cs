@@ -193,11 +193,35 @@ namespace EcoQuest
             { "hazardous container", "The warning label is worn, but a warning is still a warning." },
         };
 
+        static readonly Dictionary<string, string> materialNotes = new Dictionary<string, string>
+        {
+            { "newspaper", "Made of paper." },
+            { "cardboard box", "Made of cardboard." },
+            { "paper bag", "Made of paper." },
+            { "plastic bottle", "Made of PET plastic." },
+            { "plastic bag", "Made of thin plastic film." },
+            { "detergent jug", "Made of rigid plastic." },
+            { "aluminium can", "Made of aluminium." },
+            { "green glass bottle", "Made of glass." },
+            { "blue t-shirt", "Made of cotton fabric." },
+            { "banana peel", "Made of natural plant matter." },
+            { "fish skeleton", "Made of natural bone." },
+            { "battery", "Made of metal and chemical compounds that can leak harmful substances into soil and water." },
+            { "hazardous container", "Made of thick plastic and chemical residue that can harm people and the environment." },
+        };
+
         public static string Note(TrashData data)
         {
             string key = Key(data);
             if (key.Length > 0 && notes.TryGetValue(key, out string text)) return text;
             return data != null ? data.displayName + " — a kind of trash you have not found before." : string.Empty;
+        }
+
+        public static string MaterialNote(TrashData data)
+        {
+            string key = Key(data);
+            if (key.Length > 0 && materialNotes.TryGetValue(key, out string text)) return text;
+            return string.Empty;
         }
     }
 }

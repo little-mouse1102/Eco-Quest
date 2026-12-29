@@ -16,4 +16,5 @@ MonoBehaviour:
   description: 'Paper waste. Look for the blue bin.'
   category: 0
   icon: {fileID: 21300000, guid: 06d8b9d702b4d2a46b482425abde7b82, type: 3}
+  lockedIcon: {fileID: 21300000, guid: 41000000000000000000000000000002, type: 3}
   pickupSfx: {fileID: 8300000, guid: e1dbfbe83b725a5c80ca5c0d2813b505, type: 3}
