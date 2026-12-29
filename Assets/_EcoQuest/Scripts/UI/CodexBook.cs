@@ -25,12 +25,14 @@ namespace EcoQuest
         // page areas measured on Codex_Book.png (shown 1440 x 957, centre y = -30)
         const float BookW = 1440f, BookH = 957f, BookY = -30f;
         const float PageW = 635f, PageH = 800f, PageY = -12f;
-        const float CardW = 540f, CardH = 325f;
+        const float CardW = 560f, CardH = 338f;
         static readonly Color Navy = new Color(0.12f, 0.25f, 0.45f);
         static readonly Color Paper = new Color(0.99f, 0.965f, 0.905f);
         static readonly Color PaperShade = new Color(0.86f, 0.80f, 0.66f);
         static readonly Color Ink = new Color(0.30f, 0.22f, 0.14f);
         static readonly Color Grey = new Color(0.45f, 0.41f, 0.38f);
+        static readonly Color Dark = new Color(0.14f, 0.16f, 0.24f);     // same as the names under "Made by" on Login
+        static readonly Color Green = new Color(0.36f, 0.62f, 0.22f);    // same as the "Made by" title on Login
         static readonly Color Gold = new Color(1f, 0.84f, 0.18f);
         static readonly string[] CategoryNames =
         {
@@ -39,6 +41,15 @@ namespace EcoQuest
             "Glass, fabric & aluminium",
             "Food & other",
             "Hazardous"
+        };
+        // shown when categoryDescriptions is left empty in the Home scene
+        static readonly string[] DefaultDescriptions =
+        {
+            "Newspapers, boxes and paper bags.",
+            "Plastic bottles, bags and jugs.",
+            "Glass bottles, clothes and cans.",
+            "Banana peels and fish bones.",
+            "Batteries and chemical bottles."
         };
 
         readonly List<GameObject> unlockFx = new List<GameObject>();
@@ -363,6 +374,15 @@ namespace EcoQuest
 
         void FillIntroPage(RectTransform page)
         {
+            // full-page picture, same place and size as the one in the Achievements book
+            Sprite picture = IntroPicture();
+            if (picture != null)
+            {
+                var pic = Img(page, "IntroPicture", picture, Color.white);
+                pic.raycastTarget = false;
+                Place(pic.rectTransform, new Vector2(-15.5f, 2f), new Vector2(668f, 826f));
+                return;
+            }
             if (introGirl == null) return;
             var backdrop = Img(page, "IntroBackdrop", circle != null ? circle : round, new Color(0.87f, 0.92f, 0.82f, 0.9f));
             backdrop.raycastTarget = false;
@@ -373,44 +393,61 @@ namespace EcoQuest
             Place(girl.rectTransform, new Vector2(0f, -10f), new Vector2(360f, 560f));
         }
 
+        Sprite introPicture;
+        Sprite IntroPicture()
+        {
+            if (introPicture == null)
+            {
+                var tex = Resources.Load<Texture2D>("Codex/Intro");
+                if (tex != null) introPicture = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            }
+            return introPicture;
+        }
+
+        // same text styles as "How to earn trophies" in the Achievements book
         void FillOverviewPage(RectTransform page)
         {
-            Txt(page, "OverviewTitle", "Five kinds of trash", 32, Navy, TextAnchor.MiddleCenter, new Vector2(0f, 330f), new Vector2(540f, 50f), false);
+            var title = Txt(page, "OverviewTitle", "Five kinds of trash", 54, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 300f), new Vector2(600f, 80f), true);
+            title.fontStyle = FontStyle.Bold;
+            title.GetComponent<Outline>().effectColor = Green;
             for (int i = 0; i < 5; i++)
             {
-                float y = 230f - i * 110f;
+                float y = 192f - i * 122f;
                 if (categoryBins != null && i < categoryBins.Length && categoryBins[i] != null)
                 {
                     var bin = Img(page, "Bin" + i, categoryBins[i], Color.white);
                     bin.preserveAspect = true;
                     bin.raycastTarget = false;
-                    Place(bin.rectTransform, new Vector2(-215f, y), new Vector2(76f, 88f));
+                    Place(bin.rectTransform, new Vector2(-212f, y), new Vector2(66f, 77f));
                 }
-                Txt(page, "CategoryName" + i, CategoryNames[i], 26, Navy, TextAnchor.MiddleLeft, new Vector2(85f, y + 20f), new Vector2(430f, 38f), false);
-                if (categoryDescriptions != null && i < categoryDescriptions.Length && !string.IsNullOrWhiteSpace(categoryDescriptions[i]))
-                {
-                    var desc = Txt(page, "CategoryDesc" + i, categoryDescriptions[i], 18, Ink, TextAnchor.UpperLeft, new Vector2(85f, y - 22f), new Vector2(430f, 50f), false);
-                    desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    desc.verticalOverflow = VerticalWrapMode.Truncate;
-                    FitText(desc, 13, 18);
-                }
+                Txt(page, "CategoryName" + i, CategoryNames[i], 30, Color.white, TextAnchor.MiddleLeft, new Vector2(65f, y + 24f), new Vector2(430f, 44f), true);
+                bool custom = categoryDescriptions != null && i < categoryDescriptions.Length && !string.IsNullOrWhiteSpace(categoryDescriptions[i]);
+                var desc = Txt(page, "CategoryDesc" + i, custom ? categoryDescriptions[i] : DefaultDescriptions[i], 24, Navy, TextAnchor.UpperLeft, new Vector2(65f, y - 32f), new Vector2(430f, 66f), false);
+                desc.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
+        }
+
+        // The green / grey card frames are tall pictures. They are cut into nine parts here, so the
+        // corners and the edge keep their shape on the wide cards.
+        Sprite foundFrame, unknownFrame;
+        static Sprite Frame(Sprite source, ref Sprite cache)
+        {
+            if (cache == null && source != null)
+            {
+                Rect full = new Rect(0f, 0f, source.texture.width, source.texture.height);
+                float b = full.width * 0.15f;
+                cache = Sprite.Create(source.texture, full, new Vector2(0.5f, 0.5f), full.width * 0.425f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+            }
+            return cache;
         }
 
         RectTransform Card(RectTransform page, TrashData d, Vector2 pos)
         {
             bool found = TrashCodex.IsUnlocked(d);
-            Image bg;
-            if (cardBlank != null)
-            {
-                bg = Img(page, "Card", cardBlank, found ? new Color(1f, 0.985f, 0.95f, 0.98f) : new Color(0.82f, 0.79f, 0.72f, 0.92f));
-                bg.preserveAspect = true;
-            }
-            else
-            {
-                bg = Img(page, "Card", round, found ? new Color(1f, 0.985f, 0.95f, 0.98f) : new Color(0.82f, 0.79f, 0.72f, 0.92f));
-                bg.type = Image.Type.Sliced;
-            }
+            Sprite frame = found ? Frame(cardFound, ref foundFrame) : Frame(cardUnknown, ref unknownFrame);
+            Color plain = found ? new Color(1f, 0.985f, 0.95f, 0.98f) : new Color(0.82f, 0.79f, 0.72f, 0.92f);
+            Image bg = Img(page, "Card", frame != null ? frame : round, frame != null ? Color.white : plain);
+            bg.type = Image.Type.Sliced;
             bg.raycastTarget = false;
             Place(bg.rectTransform, pos, new Vector2(CardW, CardH));
             bg.gameObject.AddComponent<CodexCardInfo>().data = d;
@@ -422,50 +459,86 @@ namespace EcoQuest
                 var im = Img(t, "Icon", pic, Color.white);
                 im.preserveAspect = true;
                 im.raycastTarget = false;
-                Place(im.rectTransform, new Vector2(-185f, 0f), new Vector2(132f, 154f));
+                PlacePicture(im.rectTransform, pic, new Vector2(-190f, found ? BodyY : 0f));
             }
             else if (!found)
             {
                 var c = Img(t, "Unknown", discSprite != null ? discSprite : circle, discSprite != null ? Color.white : new Color(0.72f, 0.69f, 0.62f));
                 c.raycastTarget = false;
-                Place(c.rectTransform, new Vector2(-185f, 0f), new Vector2(108f, 108f));
+                Place(c.rectTransform, new Vector2(-190f, 0f), new Vector2(108f, 108f));
                 Txt(c.transform, "Q", "?", 72, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 3f), new Vector2(108f, 108f), true);
             }
 
-            if (found)
+            if (!found)
             {
-                var name = Txt(t, "Name", d.displayName, 30, Color.white, TextAnchor.MiddleLeft, new Vector2(54f, 95f), new Vector2(240f, 74f), true);
-                name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                name.verticalOverflow = VerticalWrapMode.Truncate;
-                name.resizeTextForBestFit = false;
-
-                Sprite binSprite = BinFor(d.category);
-                if (binSprite != null)
-                {
-                    var bin = Img(t, "Bin", binSprite, Color.white);
-                    bin.preserveAspect = true;
-                    bin.raycastTarget = false;
-                    Place(bin.rectTransform, new Vector2(212f, 95f), new Vector2(50f, 58f));
-                }
-
-                Txt(t, "MaterialLabel", "Material", 16, new Color(Navy.r, Navy.g, Navy.b, 0.75f), TextAnchor.MiddleLeft, new Vector2(90f, 36f), new Vector2(300f, 22f), false);
-                var material = Txt(t, "Material", TrashCodex.MaterialNote(d), 18, Ink, TextAnchor.UpperLeft, new Vector2(90f, 7f), new Vector2(300f, 46f), false);
-                material.horizontalOverflow = HorizontalWrapMode.Wrap;
-                material.verticalOverflow = VerticalWrapMode.Truncate;
-                FitText(material, 12, 18);
-
-                Txt(t, "StoryLabel", "Story", 16, new Color(Navy.r, Navy.g, Navy.b, 0.75f), TextAnchor.MiddleLeft, new Vector2(90f, -28f), new Vector2(300f, 22f), false);
-                var note = Txt(t, "Note", TrashCodex.Note(d), 18, Ink, TextAnchor.UpperLeft, new Vector2(90f, -84f), new Vector2(300f, 86f), false);
-                note.horizontalOverflow = HorizontalWrapMode.Wrap;
-                note.verticalOverflow = VerticalWrapMode.Truncate;
-                FitText(note, 12, 18);
+                Txt(t, "UnknownName", "???", 50, Grey, TextAnchor.MiddleCenter, new Vector2(85f, 38f), new Vector2(340f, 70f), false);
+                Txt(t, "UnknownNote", "Not found yet.", 32, Grey, TextAnchor.MiddleCenter, new Vector2(85f, -34f), new Vector2(340f, 50f), false);
+                return bg.rectTransform;
             }
-            else
+
+            // name in the middle at the top like a title, bin in the top right corner,
+            // then Material and Story one under another
+            Txt(t, "Name", d.displayName, 40, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 128f), new Vector2(400f, 54f), true);
+            Sprite binSprite = BinFor(d.category);
+            if (binSprite != null)
             {
-                Txt(t, "UnknownName", "???", 40, Grey, TextAnchor.MiddleCenter, new Vector2(90f, 45f), new Vector2(300f, 64f), false);
-                Txt(t, "UnknownNote", "Not found yet.", 21, Grey, TextAnchor.MiddleCenter, new Vector2(90f, -35f), new Vector2(300f, 44f), false);
+                var bin = Img(t, "Bin", binSprite, Color.white);
+                bin.preserveAspect = true;
+                bin.raycastTarget = false;
+                Place(bin.rectTransform, new Vector2(236f, 116f), new Vector2(66f, 78f));
             }
+            const float labelH = 37f, gap = 8f;
+            var material = CardText(t, "Material", TrashCodex.MaterialNote(d));
+            var story = CardText(t, "Note", TrashCodex.Note(d));
+            float mh = material.preferredHeight, sh = story.preferredHeight;
+            // centred next to the picture, so a short text does not leave a big empty space below it
+            float y = BodyY + (labelH + mh + gap + labelH + sh) / 2f;
+            y = Section(t, "MaterialLabel", "Material", material, mh, labelH, y) - gap;
+            Section(t, "StoryLabel", "Story", story, sh, labelH, y);
             return bg.rectTransform;
+        }
+
+        // Every piece of trash looks about equally big: tall ones (can, bottle) are not larger than
+        // flat ones. Some pictures have empty space around them, so only the drawn part is measured.
+        static void PlacePicture(RectTransform rt, Sprite pic, Vector2 centre)
+        {
+            float w = pic.rect.width, h = pic.rect.height, ppu = pic.pixelsPerUnit;
+            Vector2 min = new Vector2(-w / 2f, -h / 2f), max = new Vector2(w / 2f, h / 2f);
+            Vector2[] mesh = pic.vertices;
+            if (mesh != null && mesh.Length > 2)
+            {
+                min = max = mesh[0];
+                for (int i = 1; i < mesh.Length; i++)
+                {
+                    min = Vector2.Min(min, mesh[i]);
+                    max = Vector2.Max(max, mesh[i]);
+                }
+                // from the pivot of the picture to its centre, in picture pixels
+                Vector2 toCentre = new Vector2(pic.pivot.x - w / 2f, pic.pivot.y - h / 2f);
+                min = min * ppu + toCentre;
+                max = max * ppu + toCentre;
+            }
+            Vector2 drawn = max - min;
+            float k = Mathf.Min(104f / Mathf.Sqrt(drawn.x * drawn.y), Mathf.Min(132f / drawn.x, 122f / drawn.y));
+            Place(rt, centre - (min + max) * (k / 2f), new Vector2(w * k, h * k));
+        }
+
+        const float BodyY = -28f;                    // middle of the card under the name
+        const float TextX = 72.5f, TextW = 355f;     // text column on a card (starts right of the picture)
+
+        Text CardText(Transform card, string name, string words)
+        {
+            var t = Txt(card, name, words, 22, Dark, TextAnchor.UpperLeft, new Vector2(TextX, 0f), new Vector2(TextW, 100f), false);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return t;
+        }
+
+        // green heading with its text under it; returns the bottom of the text
+        float Section(Transform card, string name, string heading, Text body, float bodyH, float labelH, float top)
+        {
+            Txt(card, name, heading, 30, Green, TextAnchor.MiddleLeft, new Vector2(TextX, top - labelH / 2f), new Vector2(TextW, labelH), false);
+            Place(body.rectTransform, new Vector2(TextX, top - labelH - bodyH / 2f), new Vector2(TextW, bodyH));
+            return top - labelH - bodyH;
         }
 
         Sprite BinFor(TrashCategory category)
@@ -473,12 +546,6 @@ namespace EcoQuest
             int i = (int)category;
             if (categoryBins == null || i < 0 || i >= categoryBins.Length) return null;
             return categoryBins[i];
-        }
-
-        static void FitText(Text t, int min, int max)
-        {
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = min; t.resizeTextMaxSize = max;
         }
 
         // ---------- page turn ----------
