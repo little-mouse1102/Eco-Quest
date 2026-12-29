@@ -92,6 +92,28 @@ namespace EcoQuest
             StartCoroutine(Run());
         }
 
+        // the finished title without any animation (after Log out)
+        public void ShowAtOnce()
+        {
+            eco.gameObject.SetActive(true);
+            quest.gameObject.SetActive(true);
+            foreach (Transform c in characters) c.gameObject.SetActive(true);
+            foreach (Transform piece in decorations)
+            {
+                piece.gameObject.SetActive(true);
+                FloatingStone sway = piece.GetComponent<FloatingStone>();
+                if (sway != null) sway.enabled = true;
+            }
+            StartCoroutine(FinishWhenVisible());
+        }
+
+        // the buttons pop out only after the loading page has gone
+        IEnumerator FinishWhenVisible()
+        {
+            while (LoadingScreen.Busy) yield return null;
+            Finished = true;
+        }
+
         IEnumerator Run()
         {
             StartCoroutine(Drop(eco, ecoPlace, ecoSize));

@@ -32,8 +32,32 @@ public class IntroCutscene : MonoBehaviour
     private SpriteRenderer sr;
     static Sprite softCircleSprite, squareSprite;
 
+    // The opening plays only when the game is opened. Coming back to Login later (Log out)
+    // shows the finished title at once, so changing accounts is quick.
+    static bool gameStarted;
+    bool skipIntro;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void NewGame() { gameStarted = false; }
+
+    // runs once, just after the first page of the game has loaded
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void FirstPageLoaded() { gameStarted = true; }
+
+    void Awake()
+    {
+        skipIntro = gameStarted;      // still false while the first page is loading
+    }
+
     IEnumerator Start()
     {
+        if (skipIntro)
+        {
+            tayin.gameObject.SetActive(false);
+            if (titleReveal != null) titleReveal.ShowAtOnce();
+            yield break;
+        }
+
         sr = tayin.GetComponent<SpriteRenderer>();
         AudioSource introAudio = null;
         if (surpriseSound != null || portalPullSound != null)
