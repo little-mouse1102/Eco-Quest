@@ -26,6 +26,7 @@ namespace EcoQuest
         {
             MusicPlayer.EnsureForestAmbience(gameObject);
             HomeGarden.Ensure();        // tulips that grow after every cleared level
+            HomeNotice.Create(codexButton);   // notice board sign on the right edge
             UseMouseClick(profileButton);
             UseMouseClick(achievementButton);
             UseMouseClick(codexButton);

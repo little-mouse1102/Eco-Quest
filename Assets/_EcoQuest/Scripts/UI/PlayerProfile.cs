@@ -19,6 +19,7 @@ namespace EcoQuest
         public int levelsCleared;           // 0-4: highest level finished
         public int avatarUnlockSeen;        // 0-4: highest avatar tier whose unlock effect has already been shown
         public int homeGardenSeen;          // 0-4: garden stage already shown on Home (see HomeGarden.cs)
+        public int noticeSeen;              // newest notice board update already opened (red dot, see HomeNotice.cs)
         public int achievementSeenMask;     // 12 bits: achievements whose unlock effect has already been shown
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
         public bool seenHomeTutorial;       // for the new-player tutorial later

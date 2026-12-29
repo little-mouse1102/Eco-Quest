@@ -42,10 +42,10 @@ namespace EcoQuest
             Add("Purple", -352f, -34f, 54f);
             Add("Yellow", -300f, 6f, 42f);
             // right of Ashi
-            Add("Pink", 338f, 12f, 56f);
-            Add("Purple", 412f, 52f, 52f);
-            Add("Yellow", 390f, -42f, 46f);
-            Add("Pink", 468f, -6f, 42f);
+            Add("Pink", 112f, 62f, 56f);
+            Add("Purple", 206f, 122f, 52f);
+            Add("Yellow", 268f, 48f, 46f);
+            Add("Pink", 352f, 104f, 42f);
         }
 
         void Add(string colour, float x, float y, float width)
