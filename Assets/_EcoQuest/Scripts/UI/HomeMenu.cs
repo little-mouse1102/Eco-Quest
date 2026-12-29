@@ -25,6 +25,7 @@ namespace EcoQuest
         void Start()
         {
             MusicPlayer.EnsureForestAmbience(gameObject);
+            HomeGarden.Ensure();        // tulips that grow after every cleared level
             UseMouseClick(profileButton);
             UseMouseClick(achievementButton);
             UseMouseClick(codexButton);
