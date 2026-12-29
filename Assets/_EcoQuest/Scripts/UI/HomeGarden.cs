@@ -23,17 +23,20 @@ namespace EcoQuest
         const float GrowStep = 0.08f;      // delay between two plants
         const int LastStage = 4;
 
-        // where each plant stands (from the middle of the screen, 1080 units high), back row first
+        // where each plant stands (from the middle of the screen, 1080 units high): 7 on the left,
+        // then 4 around the pinwheels on the right
         static readonly Vector2[] Spots =
         {
-            new Vector2(-588f, -238f), new Vector2(-476f, -226f), new Vector2(-368f, -240f),
-            new Vector2(-538f, -300f), new Vector2(-420f, -292f), new Vector2(-306f, -288f),
-            new Vector2(-584f, -352f), new Vector2(-474f, -362f), new Vector2(-364f, -350f), new Vector2(-258f, -346f),
-            new Vector2(-532f, -424f), new Vector2(-420f, -430f), new Vector2(-312f, -418f)
+            new Vector2(-596f, -240f), new Vector2(-478f, -258f),
+            new Vector2(-548f, -338f), new Vector2(-424f, -348f), new Vector2(-312f, -312f),
+            new Vector2(-490f, -434f), new Vector2(-342f, -432f),
+            new Vector2(606f, -272f), new Vector2(262f, -334f),
+            new Vector2(414f, -456f), new Vector2(548f, -440f)
         };
         static readonly string[] Colours =
         {
-            "Yellow", "Pink", "Purple", "Pink", "Red", "Yellow", "Orange", "Purple", "Blue", "Pink", "Yellow", "Pink", "Blue"
+            "Yellow", "Purple", "Pink", "Red", "Blue", "Orange", "Yellow",
+            "Purple", "Pink", "Blue", "Red"
         };
 
         class Plant
