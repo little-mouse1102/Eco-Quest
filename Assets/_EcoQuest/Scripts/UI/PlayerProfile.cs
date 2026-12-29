@@ -22,6 +22,7 @@ namespace EcoQuest
         public int noticeSeen;              // newest notice board update already opened (red dot, see HomeNotice.cs)
         public int achievementSeenMask;     // 12 bits: achievements whose unlock effect has already been shown
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
+        public bool seenStory;              // the first story scene has been shown (see StoryDirector.cs)
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
 

@@ -116,7 +116,9 @@ namespace EcoQuest
 
         void OnStart()
         {
-            LoadingScreen.Load(nextScene);
+            // a new account sees the story once; it opens Home by itself when it ends
+            if (StoryDirector.ShouldPlay()) SceneManager.LoadScene(StoryDirector.SceneName);
+            else LoadingScreen.Load(nextScene);
         }
 
         void OnSwitch()
