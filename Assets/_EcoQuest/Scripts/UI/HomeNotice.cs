@@ -24,6 +24,8 @@ namespace EcoQuest
         const int NoticeVersion = 1;
 
         RectTransform sign, label, dot;
+        public RectTransform Sign { get { return sign; } }      // for the new-player guide
+        public bool Paused { get; set; }                        // true while the guide is open
         GameObject page;
 
         // bookButton: the Garbage Book button. The sign goes next to it and copies the style of its words.
@@ -137,10 +139,11 @@ namespace EcoQuest
 
         void Update()
         {
+            float move = Paused ? 0f : 1f;
             if (sign != null)
-                sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle);
+                sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle * move);
             if (label != null) label.rotation = transform.rotation;           // the letters stay level
-            if (dot != null) dot.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(Time.unscaledTime * 4f));
+            if (dot != null) dot.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(Time.unscaledTime * 4f) * move);
             if (page != null && page.activeSelf && Input.GetKeyDown(KeyCode.Escape)) Close();
         }
 

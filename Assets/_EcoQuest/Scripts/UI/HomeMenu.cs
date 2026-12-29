@@ -37,7 +37,7 @@ namespace EcoQuest
             if (achievementButton != null) achievementButton.onClick.AddListener(() => { if (achievementsPanel != null) achievementsPanel.Open(); });
             if (mapButton != null) mapButton.onClick.AddListener(OpenMap);
 
-            // brand-new player: show the Home guide (avatar -> achievements -> garbage book -> map) once
+            // brand-new player: show the Home guide (avatar -> achievements -> garbage book -> notice board -> map) once
             var p = PlayerProfile.Current;
             if (!p.seenHomeTutorial && !p.profileSaved && !LevelSavePrompt.HasPending) StartCoroutine(StartTutorial());
             if (LevelSavePrompt.HasPending) StartCoroutine(ShowSavePrompt());
@@ -83,6 +83,8 @@ namespace EcoQuest
 
             RectTransform ach = achievementButton != null ? achievementButton.transform as RectTransform : null;
             RectTransform book = codexButton != null ? codexButton.transform as RectTransform : null;
+            var noticeBoard = FindObjectOfType<HomeNotice>();
+            RectTransform notice = noticeBoard != null ? noticeBoard.Sign : null;
             RectTransform map = mapButton != null ? mapButton.transform as RectTransform : null;
             var tutorial = gameObject.AddComponent<HomeTutorial>();
             tutorial.Begin(new RectTransform[][]
@@ -90,6 +92,7 @@ namespace EcoQuest
                 prof,
                 new[] { ach },
                 new[] { book },
+                new[] { notice },
                 new[] { map }
             }, () =>
             {

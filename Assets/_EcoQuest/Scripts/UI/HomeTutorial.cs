@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // New-player guide on the Home page. A dark layer covers the whole page; the current component
-    // (avatar+frame, achievements medal, garbage book, map button) is drawn on top of that layer in its
+    // (avatar+frame, achievements medal, garbage book, notice board, map button) is drawn on top of that layer in its
     // ORIGINAL colours, and a caption with its name sits next to it. No rectangular cut-outs or frames.
     // Tapping anywhere moves to the next step; finishing the map step calls onFinished.
     public class HomeTutorial : MonoBehaviour
@@ -19,6 +19,7 @@ namespace EcoQuest
             "Click to edit profile",
             "This is Achievements",
             "This is the Garbage Book",
+            "This is the Notice Board",
             "Click to enter the map"
         };
 
@@ -30,6 +31,7 @@ namespace EcoQuest
         Text caption;
         HomeIconMotion iconMotion;
         PicnicAnim picnic;
+        HomeNotice notice;
         readonly List<GameObject> clones = new List<GameObject>();
         int step;
         bool active;
@@ -43,6 +45,8 @@ namespace EcoQuest
             iconMotion = FindObjectOfType<HomeIconMotion>();
             if (iconMotion != null) iconMotion.enabled = false;    // no idle sway while explaining
             picnic = FindObjectOfType<PicnicAnim>();
+            notice = FindObjectOfType<HomeNotice>();
+            if (notice != null) notice.Paused = true;               // the sign stays still too
             if (picnic != null) picnic.PauseForTutorial();          // freeze the reading / dog pictures too
             Build();
             // the new Canvas has no layout on its first frame; wait one frame before measuring targets
@@ -164,7 +168,7 @@ namespace EcoQuest
             caption.text = Captions[Mathf.Clamp(index, 0, Captions.Length - 1)];
             float cw = index == 0 ? 360f : 420f, ch = 80f;
             Vector2 pos;
-            if (index == 3)
+            if (index == Captions.Length - 1)
                 pos = new Vector2((xMin + xMax) * 0.5f, yMax + ch * 0.5f);            // just above the Map button
             else
                 pos = new Vector2((xMin + xMax) * 0.5f, yMin - ch * 0.5f + 8f);        // below the avatar / medal / book
@@ -222,6 +226,7 @@ namespace EcoQuest
             if (!active) return;
             active = false;
             if (iconMotion != null) iconMotion.enabled = true;      // resume the medal / book idle motion
+            if (notice != null) notice.Paused = false;
             if (picnic != null) picnic.ResumeAfterTutorial();       // resume the background animation
             if (canvas != null) Destroy(canvas.gameObject);
             if (finished != null) { var f = finished; finished = null; f(); }
