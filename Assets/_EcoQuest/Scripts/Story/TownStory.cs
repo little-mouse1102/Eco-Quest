@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // Everything that the stories with Tayin and Ashi share: the camera, the pictures, the words, the Skip button and the end.
-    //   ArriveStory.cs   the stories before a level:  TownStoryDirector.cs (Level 1), ParkStoryDirector.cs (2), BeachStoryDirector.cs (3)
-    //   CleanStory.cs    the stories after a level:   TownCleanDirector.cs (Level 1), ParkCleanDirector.cs (2), BeachCleanDirector.cs (3)
+    //   ArriveStory.cs   the stories before a level:  TownStoryDirector.cs (Level 1), ParkStoryDirector.cs (2), BeachStoryDirector.cs (3), PortalStoryDirector.cs (4)
+    //   CleanStory.cs    the stories after a level:   TownCleanDirector.cs (Level 1), ParkCleanDirector.cs (2), BeachCleanDirector.cs (3), PortalCleanDirector.cs (4)
     //
     // How it works: "clock" is the time in seconds. Every frame, DrawStory(clock) places all the pictures for that
     // moment, from back to front. Positions are pixels of the town picture (x to the right, y down), and (x, y) of a
@@ -17,7 +17,7 @@ namespace EcoQuest
         const float Begin = -0.6f;
         protected const float PageW = 1920f, PageH = 1012f;         // size of the town picture
         protected const float Size = 0.64f;                         // how big Tayin and Ashi are in the town (bigger number = bigger)
-        protected const float Ground = 935f;                        // the height of their feet
+        protected float Ground = 935f;                              // the height of their feet
         protected float TX = 915f;                                  // where Tayin stands
         protected float AX { get { return TX + 246f * Size; } }     // where Ashi sits
         protected const float TH = 440f * Size;                     // Tayin's height: a little smaller than a door
@@ -92,8 +92,10 @@ namespace EcoQuest
                 if (leaving >= 0.4f) gone = true;
             }
             DrawStory(clock);
-            if (gone) LoadingScreen.Go(NextPage);
+            if (gone) OpenNext();
         }
+
+        protected virtual void OpenNext() { LoadingScreen.Go(NextPage); }
 
         // the end of the story, or the player pressed Skip. Both count as seen.
         void Leave()
@@ -119,15 +121,17 @@ namespace EcoQuest
 
         // ---------- the garbage ----------
 
-        class Litter { public string picture; public float x, y, w, h, start; public bool swims; }
+        class Litter { public string picture; public float x, y, w, h, start, ground; public bool swims; }
         readonly List<Litter> litter = new List<Litter>();
 
         // the garbage disappears between second start and second end, first near Tayin and then far away
         protected void LoadGarbage(string folder, string name, float start, float end)
         {
             // all the garbage is on one sheet. Each line of the text file is one piece: its place on the sheet
-            // (x, y, width, height) and the place of its top left corner in the town. A 1 at the end: it swims in the water
+            // (x, y, width, height) and the place of its top left corner in the town. Then: 1 = it swims in the water,
+            // and the height of the ground under it
             var sheet = Picture(name);
+            var greySheet = pictures.ContainsKey(name + "_Grey") ? Picture(name + "_Grey") : null;    // the same garbage without colour (only Level 4)
             var places = Resources.Load<TextAsset>(folder + "/" + name + "_Places");
             if (sheet == null || places == null) return;
             foreach (var line in places.text.Split('\n'))
@@ -135,8 +139,10 @@ namespace EcoQuest
                 var n = line.Trim().Split(' ');
                 if (n.Length < 6) continue;
                 float w = int.Parse(n[2]), h = int.Parse(n[3]);
-                var piece = new Litter { picture = "Litter" + litter.Count, w = w, h = h, x = int.Parse(n[4]) + w / 2f, y = int.Parse(n[5]) + h / 2f, swims = n.Length > 6 };
+                var piece = new Litter { picture = "Litter" + litter.Count, w = w, h = h, x = int.Parse(n[4]) + w / 2f, y = int.Parse(n[5]) + h / 2f, swims = n.Length > 6 && n[6] == "1" };
+                piece.ground = n.Length > 7 ? int.Parse(n[7]) : piece.y + h / 2f;
                 pictures[piece.picture] = Sprite.Create(sheet.texture, new Rect(int.Parse(n[0]), sheet.texture.height - int.Parse(n[1]) - h, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                if (greySheet != null) pictures[piece.picture + "_Grey"] = Sprite.Create(greySheet.texture, new Rect(int.Parse(n[0]), greySheet.texture.height - int.Parse(n[1]) - h, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 float dx = (piece.x - TX) / 1000f, dy = (piece.y - Ground) / 420f;
                 piece.start = start + (end - start - 0.6f) * Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
                 litter.Add(piece);
@@ -146,6 +152,8 @@ namespace EcoQuest
         protected void AllGarbage(float t) { AllGarbage(t, Color.white); }
         protected void AllGarbage(float t, Color light) { foreach (var piece in litter) Garbage(piece, t, light); }
 
+        protected float garbageColour = 1f;                         // 0 = grey (needs a grey sheet, see LoadGarbage), 1 = its own colours
+
         // one piece of garbage: a small pop, then it gets smaller, goes up a little and is gone with a star
         void Garbage(Litter g, float t, Color light)
         {
@@ -153,10 +161,14 @@ namespace EcoQuest
             if (u < 1f)
             {
                 float size = 1f + 0.16f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u / 0.4f)), left = 1f - Smooth(Part(u, 0.3f, 1f));
-                var r = Next(g.picture);
                 float swim = g.swims ? Mathf.Sin(t * 1.7f + g.x * 0.05f) : 0f;
-                Place(r, g.x + 2f * swim, g.y + 3f * swim - 26f * (1f - left), g.w * size * left, g.h * size * left, 14f * (1f - left) + 4f * swim);
-                r.color = new Color(light.r, light.g, light.b, Mathf.Min(1f, left * 1.6f));
+                for (int layer = garbageColour < 1f ? 0 : 1; layer < 2; layer++)       // grey, and its colour on top of it
+                {
+                    if (layer == 1 && garbageColour <= 0f) break;
+                    var r = Next(layer == 0 ? g.picture + "_Grey" : g.picture);
+                    Place(r, g.x + 2f * swim, g.y + 3f * swim - 26f * (1f - left), g.w * size * left, g.h * size * left, 14f * (1f - left) + 4f * swim);
+                    r.color = new Color(light.r, light.g, light.b, Mathf.Min(1f, left * 1.6f) * (layer == 0 ? 1f : garbageColour));
+                }
             }
             float s = Part(t, g.start + 0.15f, g.start + 0.8f);
             if (s <= 0f || s >= 1f) return;
@@ -174,6 +186,169 @@ namespace EcoQuest
             var r = Next("Town_Star");
             Place(r, x, y, size * shine, size * shine, turn);
             r.color = new Color(1f, 0.93f, 0.62f, shine);
+        }
+
+        // ---------- the broken portal ----------
+
+        // The stories of Level 4 play at the place of the opening story. Their picture is the middle part of that picture:
+        protected static float FromMeadowX(float x) { return (x - 390f) * 0.7814f; }
+        protected static float FromMeadowY(float y) { return y * 0.7814f; }
+
+        // the same thin smoke over the whole place as in the opening story
+        protected void OpeningSmoke(float t, float alpha)
+        {
+            var r = Next("Story_Smoke");
+            float w = halfW * 2f, whole = w * 2.5f, left = cx - halfW - Mathf.Repeat(t * 17f, 700f) * w / 560f;
+            Place(r, left + whole / 2f, cy, whole, halfH * 2f, 0f);
+            r.color = new Color(0.78f, 0.78f, 0.77f, alpha);
+        }
+
+        // one stone of the portal. colour: 0 = grey, without its power, 1 = as green as in the Ending
+        protected void StonePicture(PortalStones.Stone s, float x, float y, float h, float turn, float colour, Color light)
+        {
+            var picture = Picture(s.picture);
+            if (picture == null) return;
+            float w = h * picture.bounds.size.x / picture.bounds.size.y;
+            if (colour < 1f)
+            {
+                var grey = Next(s.picture + "_Grey");
+                Place(grey, x, y, w, h, turn);
+                grey.color = light;
+            }
+            if (colour <= 0f) return;
+            var r = Next(s.picture);
+            Place(r, x, y, w, h, turn);
+            r.color = new Color(light.r, light.g, light.b, Mathf.Min(1f, colour));
+        }
+
+        protected void StoneOnGround(PortalStones.Stone s, float colour, Color light)
+        {
+            float x = FromMeadowX(s.x), y = FromMeadowY(s.y), h = s.h * 0.7814f;
+            Shadow(x, y, h * 1.1f, 0.6f);
+            StonePicture(s, x, y - h / 2f, h, s.turn, colour, light);
+        }
+
+        // the garbage and the stones lie on the same ground: what is nearer to us is drawn later.
+        // lies: does this stone still lie there?
+        protected void GarbageAndStones(float t, float colour, Color light, System.Func<int, bool> lies)
+        {
+            var stones = PortalStones.FarToNear;
+            int k = 0;
+            foreach (var piece in litter)
+            {
+                for (; k < stones.Length && FromMeadowY(PortalStones.All[stones[k]].y) < piece.ground; k++)
+                    if (lies(stones[k])) StoneOnGround(PortalStones.All[stones[k]], colour, light);
+                Garbage(piece, t, light);
+            }
+            for (; k < stones.Length; k++)
+                if (lies(stones[k])) StoneOnGround(PortalStones.All[stones[k]], colour, light);
+        }
+
+        // the middle of the portal, and one unit of the Ending in pixels of this picture
+        protected const float PX = 961f, PY = 395f, Unit = 78f;
+
+        // a stone in the air, at its place in the portal. It moves like the stones of the Ending
+        protected static Vector3 InTheAir(int i, float t)          // x, y, turn
+        {
+            var s = PortalStones.All[i];
+            float a = t * 1.6f + i * 1.7f;
+            return new Vector3(PX + s.px * Unit + (i == 0 ? 0f : 9f * Mathf.Sin(a * 0.6f)), PY - s.py * Unit - (i == 0 ? 9f : 16f) * Mathf.Sin(a), s.pturn + (i == 0 ? 0f : 10f * Mathf.Sin(a * 0.7f)));
+        }
+
+        // the heart does not fall down: it floats where the portal was
+        protected void HeartInTheAir(float t, float colour, Color light)
+        {
+            var p = InTheAir(0, t);
+            StonePicture(PortalStones.All[0], p.x, p.y, PortalStones.All[0].ph * Unit / 100f, 0f, colour, light);
+        }
+
+        // ---------- the sea of Level 3 ----------
+
+        const float Horizon = 419f;
+        static readonly float[] shoreX = { 141f, 188f, 309f, 525f, 703f, 938f, 1172f, 1500f, 1650f };
+        static readonly float[] shoreY = { 536f, 572f, 609f, 639f, 661f, 677f, 689f, 698f, 702f };
+
+        static float Shore(float x)
+        {
+            for (int i = 1; i < shoreX.Length; i++)
+                if (x < shoreX[i]) return Mathf.Lerp(shoreY[i - 1], shoreY[i], (x - shoreX[i - 1]) / (shoreX[i] - shoreX[i - 1]));
+            return shoreY[shoreY.Length - 1];
+        }
+
+        // the white top of one wave. way: 0 = far away, 1 = at the beach. It runs a little up the sand and goes back.
+        // power: 1 = the big wave. light: its colour. shift: moves the pieces to the side, so that no two waves look the same
+        protected void OneWave(float t, float start, float arrive, float power, float shift, Color light)
+        {
+            if (t < start || t > arrive + 1.4f) return;
+            float way = t < arrive ? Mathf.Pow(Part(t, start, arrive), Mathf.Lerp(1.1f, 1.5f, power)) : 1f + 0.2f * power * Mathf.Sin(Mathf.PI * 0.5f * Part(t, arrive, arrive + 0.45f)) - 0.17f * power * Ease(t, arrive + 0.5f, arrive + 1.4f);
+            float near = 0.22f + 0.78f * Mathf.Min(1f, way), seen = Ease(t, start, start + 0.3f) * (1f - Ease(t, arrive + 0.6f, arrive + 1.4f)) * Mathf.Lerp(0.55f, 1f, power);
+            for (int row = 1; row >= 0; row--)                              // a weaker line behind the big one
+                for (int i = 0; i < 20; i++)
+                {
+                    float x = 130f + i * 92f + 40f * row + shift, shore = Shore(x);
+                    float y = Horizon + (shore - Horizon) * way + (5f * Mathf.Sin(x * 0.013f + t * 1.3f + shift) + 3f * Mathf.Sin(i * 2.9f + shift) - 22f * row) * near;
+                    float left = y < 485f ? 620f : Mathf.Lerp(500f, 150f, (y - 485f) / 50f), right = y < 540f ? 1960f : Mathf.Lerp(1680f, 1500f, (y - 540f) / 150f);
+                    float side = Mathf.Clamp01((x - left) / 90f) * Mathf.Clamp01((right - x) / 90f);
+                    if (side <= 0f) continue;
+                    float slope = Mathf.Atan2(-(Shore(x + 40f) - Shore(x - 40f)) * way, 80f) * Mathf.Rad2Deg;
+                    bool second = i % 3 == 2;
+                    float w = second ? 190f : 236f, h = (second ? 34f : 52f) * power * (0.35f + 0.65f * near) * (1f + 0.12f * Mathf.Sin(t * 4f + i * 2f));
+                    var r = Next(second ? "Beach_Foam1" : "Beach_Foam0");
+                    Place(r, x, y - h * 0.3f, i % 2 == 0 ? w : -w, h, slope);
+                    r.color = new Color(light.r, light.g, light.b, light.a * seen * side * (row == 0 ? 1f : 0.55f));
+                }
+        }
+
+        // the painted water moves too: the waves of the picture go slowly to the beach and back. The sway map says where the water is
+        protected void SeaMoves(Layer beach)
+        {
+            var sway = Picture("Beach_Sway");
+            if (beach.material == null || sway == null) return;
+            beach.material.SetTexture("_SwayTex", sway.texture);
+            beach.material.SetFloat("_Sea", 1f);
+            beach.material.SetFloat("_Wind", 1f);
+        }
+        protected void SeaTime(Layer beach, float t) { if (beach.material != null) beach.material.SetFloat("_WindTime", t); }
+
+        // the beach at the very back, under everything else
+        protected Layer NewBackBeach(string picture)
+        {
+            var layer = NewLayer(picture, "StoryTownClean/StoryTownGrow");
+            if (layer.material != null) layer.material.SetFloat("_Grow", 3f);             // everything is there from the start
+            layer.picture.sortingOrder = -2;
+            SeaMoves(layer);
+            return layer;
+        }
+
+        // the everyday sea: small, slow waves. There are never more than two or three. Each one starts as a short, thin line in
+        // the water, gets longer on its way to the beach, runs a little up the sand and is gone.
+        // from: when the first one starts. until: no new one starts after this second
+        protected void SmallWaves(float t, float from, float until, Color light)
+        {
+            const float between = 2.7f, travel = 4.2f, away = 1.6f;
+            if (light.a <= 0f) return;
+            for (int n = 0; from + n * between < until; n++)
+            {
+                float start = from + n * between + 0.4f * Mathf.Sin(n * 2.4f), u = (t - start) / travel, back = Part(t, start + travel, start + travel + away);
+                if (u <= 0f || back >= 1f) continue;
+                u = Mathf.Min(1f, u);
+                float way = 0.46f + 0.54f * u * (0.6f + 0.4f * u) + 0.07f * Mathf.Sin(Mathf.PI * 0.75f * back);
+                float middle = 640f + (n * 430f) % 900f, half = Mathf.Lerp(230f, 760f, u * u), seen = Smooth(Mathf.Min(1f, u * 2.2f)) * (1f - Smooth(back));
+                for (int i = 0; i < 17; i++)
+                {
+                    float x = 130f + i * 96f + 31f * (n % 3), shore = Shore(x);
+                    float y = Horizon + (shore - Horizon) * way + (7f * Mathf.Sin(x * 0.009f + n * 1.9f + t * 0.5f) + 3f * Mathf.Sin(i * 2.9f + n)) * way;
+                    float left = Mathf.Lerp(500f, 150f, (y - 485f) / 50f), right = Mathf.Lerp(1680f, 1500f, (y - 540f) / 150f);
+                    float side = Mathf.Clamp01((x - left) / 120f) * Mathf.Clamp01((right - x) / 120f) * Smooth(Mathf.Clamp01((half - Mathf.Abs(x - middle)) / 200f));
+                    float thick = 0.62f + 0.38f * Mathf.Sin(i * 1.7f + n * 2.3f);           // some parts are thin, so the line is not even
+                    if (side <= 0f) continue;
+                    float slope = Mathf.Atan2(-(Shore(x + 40f) - Shore(x - 40f)) * way, 80f) * Mathf.Rad2Deg;
+                    float h = Mathf.Lerp(12f, 31f, u) * (0.7f + 0.3f * thick);
+                    var r = Next((i + n) % 3 == 2 ? "Beach_Foam1" : "Beach_Foam0");
+                    Place(r, x, y - h * 0.3f, (i + n) % 2 == 0 ? 230f : -230f, h, slope);
+                    r.color = new Color(light.r, light.g, light.b, light.a * seen * side * thick * Mathf.Lerp(0.75f, 1f, u));
+                }
+            }
         }
 
         // ---------- other pieces that the stories share ----------

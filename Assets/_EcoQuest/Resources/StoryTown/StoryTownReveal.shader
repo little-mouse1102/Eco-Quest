@@ -9,6 +9,9 @@ Shader "EcoQuest/StoryTownReveal"
         _Centre ("Centre (from the bottom left)", Vector) = (915, 200, 0, 0)
         _Radius ("Radius", Float) = 0
         _Edge ("Golden edge", Range(0, 1)) = 0
+        _SwayTex ("Sway map: the sea of Level 3", 2D) = "black" {}
+        _Wind ("Waves", Float) = 0
+        _WindTime ("Time of the waves", Float) = 0
     }
     SubShader
     {
@@ -22,9 +25,9 @@ Shader "EcoQuest/StoryTownReveal"
             #pragma fragment frag
             #include "UnityCG.cginc"
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
-            sampler2D _MainTex;
+            sampler2D _MainTex, _SwayTex;
             float4 _Page, _Centre;
-            float _Radius, _Edge;
+            float _Radius, _Edge, _Wind, _WindTime;
 
             v2f vert (appdata_base v)
             {
@@ -43,7 +46,9 @@ Shader "EcoQuest/StoryTownReveal"
                 float open = smoothstep(0, 110, e);
                 float k = (e - 40) / 70;
                 float rim = exp(-k * k) * 0.65 * _Edge;
-                fixed4 c = tex2D(_MainTex, i.uv);
+                // the sea goes slowly to the beach and back (the same as in StoryTownGrow.shader)
+                float2 sea = float2(6 * sin(_WindTime * 1.1 + p.x * 0.003 + p.y * 0.015), 12 * sin(_WindTime * 1.5 + p.x * 0.004 + p.y * 0.022));
+                fixed4 c = tex2D(_MainTex, i.uv + tex2D(_SwayTex, i.uv).r * _Wind * sea / _Page.xy);
                 float a = max(open, rim);
                 float3 gold = float3(1, 0.88, 0.47);
                 float3 col = 1 - (1 - c.rgb) * (1 - rim * gold);

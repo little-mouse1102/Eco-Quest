@@ -16,7 +16,9 @@ namespace EcoQuest
             "Assets/_EcoQuest/Scenes/Story_Park.unity",
             "Assets/_EcoQuest/Scenes/Story_Park_Clean.unity",
             "Assets/_EcoQuest/Scenes/Story_Beach.unity",
-            "Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity"
+            "Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity",
+            "Assets/_EcoQuest/Scenes/Story_Portal.unity",
+            "Assets/_EcoQuest/Scenes/Story_Portal_Clean.unity"
         };
 
         [InitializeOnLoadMethod]

@@ -148,6 +148,7 @@ namespace EcoQuest
                 + "/" + ClipState(footstepsClip) + "/" + ClipState(barkClip) + "/" + ClipState(endingMusicClip));
 #endif
             foreach (var s in Resources.LoadAll<Sprite>("Story")) pictures[s.name] = s;
+            PortalStones.AddPictures(pictures, "Story_");
             cam = Camera.main;
             if (cam == null) cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             cam.orthographic = true;
@@ -419,6 +420,7 @@ namespace EcoQuest
             float power = Ease(t, 11.2f, 12.2f) * (1f - Part(t, 13.75f, 14.05f));
             if (t > 13.2f && t < 14.05f) power *= Mathf.Sin(t * 46f) > -0.2f ? 1f : 0.45f;
             if (power > 0f) Glow(TX, TY - 150f, 560f, new Color(0.75f, 1f, 0.59f), 0.42f * power);
+            Heart(t);
             Garbage(t, false);
 
             if (t < 9.4f)
@@ -477,6 +479,7 @@ namespace EcoQuest
             float camX = t < 18.7f ? Mathf.Lerp(1660f, x + 130f, Ease(t, 18.4f, 19.4f)) : x + Mathf.Lerp(59f, 130f, Ease(t, 18.7f, 19.4f));
             Background("Meadow", camX, 905f, Mathf.Lerp(1f, 1.2f, Ease(t, 17.6f, 19.4f)), 0f, 0f);
             Smoke(t, 0.22f);
+            Heart(t);
             Garbage(0f, false);
             if (walked <= 0f)
             {
@@ -500,8 +503,8 @@ namespace EcoQuest
             float x = Mathf.Lerp(Mathf.Lerp(1290f, 1560f, Ease(t, 21.4f, 25f)), 1400f, u), y = Mathf.Lerp(1165f, 1085f, u), z = Mathf.Lerp(1.5f, 1f, u);
             Background("Dump", Mathf.Lerp(x, 1085f, v), Mathf.Lerp(y, 1150f, v), Mathf.Lerp(z, 1.75f, v), 0f, 0f);     // at last, only Tayin
             Smoke(t, 0.20f);
-            Draw("Trash_bottle1f", 940f, 1205f, 50f);
-            Draw("Trash_blackbagf", 2010f, 1235f, 190f);
+            Draw("Trash_bottle1f_Grey", 940f, 1205f, 50f);
+            Draw("Trash_blackbagf_Grey", 2010f, 1235f, 190f);
             Draw("Bin_White", binX, ground - 16f, 262f);
 
             // the bottle flies into the bin
@@ -532,9 +535,9 @@ namespace EcoQuest
                 else if (t < 28.7f) Draw("Tayin_Idle", 1130f, ground, girl);
                 else Draw("Tayin_Collect", 1140f, ground, TH * 0.95f, sy: 1f - 0.07f * Mathf.Sin(Part(t, 28.7f, 29.05f) * Mathf.PI));
             }
-            Draw("Trash_can1f", 1300f, ground + 36f, 50f);
-            Draw("Trash_news", 870f, ground + 75f, 100f);
-            Draw("Trash_bottleB", 1455f, ground + 80f, 50f);
+            Draw("Trash_can1f_Grey", 1300f, ground + 36f, 50f);
+            Draw("Trash_news_Grey", 870f, ground + 75f, 100f);
+            Draw("Trash_bottleB_Grey", 1455f, ground + 80f, 50f);
 
             Dark(0.40f, Ease(t, 30.4f, 31f));
             float flash = 1f - Part(t, 21.1f, 21.4f);
@@ -561,13 +564,39 @@ namespace EcoQuest
             Draw("Tayin_Walk_" + (Mathf.FloorToInt(step) % 12).ToString("00"), x, y, h);
         }
 
+        // the heart of her broken portal still floats in the air, grey and without its power (see PortalStones.cs)
+        void Heart(float t)
+        {
+            var s = PortalStones.All[0];
+            Draw(s.picture + "_Grey", s.x, s.y + 11f * Mathf.Sin(t * 1.6f), s.h, shadow: false, turnMiddle: true);
+        }
+
+        // the garbage (0, 1, 2...) and the stones of the portal (100, 101...) lie on the same ground: what is nearer is drawn later
+        int[] ground;
+        void SortGround()
+        {
+            var list = new List<int>();
+            for (int i = 0; i < Items.Length; i++) list.Add(i);
+            for (int i = 1; i < PortalStones.All.Length; i++) list.Add(100 + i);
+            list.Sort((a, b) => GroundY(a) != GroundY(b) ? GroundY(a).CompareTo(GroundY(b)) : a.CompareTo(b));
+            ground = list.ToArray();
+        }
+        static float GroundY(int k) { return k >= 100 ? PortalStones.All[k - 100].y : Items[k].y; }
+
         // t = 0: the garbage just lies there. front: only the pieces nearer to the camera than Tayin
         void Garbage(float t, bool front)
         {
-            for (int i = 0; i < Items.Length; i++)
+            if (ground == null) SortGround();
+            foreach (int i in ground)
             {
+                if ((GroundY(i) > TY) != front) continue;
+                if (i >= 100)
+                {
+                    var s = PortalStones.All[i - 100];
+                    Draw(s.picture + "_Grey", s.x, s.y, s.h, rot: s.turn, turnMiddle: true);
+                    continue;
+                }
                 var it = Items[i];
-                if ((it.y > TY) != front) continue;
                 float up = 0f, turn = 0f;
                 if (t > 11f)
                 {
@@ -588,7 +617,7 @@ namespace EcoQuest
                         }
                     }
                 }
-                Draw(it.pic, it.x, it.y, it.h, rot: turn, lift: Mathf.Max(0f, up), turnMiddle: true);
+                Draw(it.pic + "_Grey", it.x, it.y, it.h, rot: turn, lift: Mathf.Max(0f, up), turnMiddle: true);
             }
         }
 

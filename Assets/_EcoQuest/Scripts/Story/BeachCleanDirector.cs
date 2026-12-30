@@ -6,6 +6,7 @@ namespace EcoQuest
     // Victory page and before the Map opens:
     //   1. Tayin calls the blue sea               2. the garbage on the sand and in the water disappears
     //   3. one big wave comes in and the dark sea turns clear and blue, then the sand turns golden
+    //      after it, small and slow waves come in until the end
     //   4. the grass and the flowers grow, the sky opens, and they turn round and jump
     // On the Map the same thing happens next: the litter of Level 3 disappears.
     //
@@ -25,7 +26,7 @@ namespace EcoQuest
         // ---------- set up ----------
 
         Bubble come, woof, blue;
-        Layer cleanBeach;
+        Layer deadBeach, cleanBeach;
 
         protected override void LoadPictures()
         {
@@ -36,7 +37,9 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            deadBeach = NewBackBeach("Beach_Dead");
             cleanBeach = NewGrowLayer("Beach_Bright", "Beach_Grow");
+            SeaMoves(cleanBeach);
             LoadGarbage("StoryBeachClean", "Beach_Litter", CleanStart, CleanEnd);
         }
 
@@ -58,11 +61,13 @@ namespace EcoQuest
         {
             // the camera starts near them and moves back to show the whole beach
             LookAt(Mathf.Lerp(880f, 960f, Ease(t, 4.6f, 7.0f)), 700f, 1.22f - 0.22f * Ease(t, 4.6f, 9.6f));
-            Page("Beach_Dead", 1f);
+            SeaTime(deadBeach, t);
+            SeaTime(cleanBeach, t);
             Grow(cleanBeach, Part(t, GrowStart, GrowEnd));
             Lights(t);
+            SmallWaves(t, -4f, WaveStart - 2f, new Color(0.86f, 0.83f, 0.75f, 1f - Ease(t, WaveStart - 0.2f, WaveStart + 0.7f)));      // until the big wave comes
             AllGarbage(t);
-            Wave(t);
+            Waves(t);
             Girl(t, poses, girlJumps);
             Dog(t, TurnAt + 0.15f, dogJumps);
 
@@ -75,38 +80,17 @@ namespace EcoQuest
 
         // ---------- the sea ----------
 
-        const float Horizon = 419f;
-        static readonly float[] shoreX = { 141f, 188f, 309f, 525f, 703f, 938f, 1172f, 1500f, 1650f };
-        static readonly float[] shoreY = { 536f, 572f, 609f, 639f, 661f, 677f, 689f, 698f, 702f };
-
-        static float Shore(float x)
+        // one big wave cleans the sea. After it the sea is quiet again: mostly small, slow waves
+        void Waves(float t)
         {
-            for (int i = 1; i < shoreX.Length; i++)
-                if (x < shoreX[i]) return Mathf.Lerp(shoreY[i - 1], shoreY[i], (x - shoreX[i - 1]) / (shoreX[i] - shoreX[i - 1]));
-            return shoreY[shoreY.Length - 1];
-        }
-
-        // the white top of the big wave. way: 0 = far away, 1 = at the beach. It runs a little up the sand and goes back
-        void Wave(float t)
-        {
-            if (t < WaveStart || t > WaveIn + 1.4f) return;
-            float way = t < WaveIn ? Mathf.Pow(Part(t, WaveStart, WaveIn), 1.5f) : 1f + 0.2f * Mathf.Sin(Mathf.PI * 0.5f * Part(t, WaveIn, WaveIn + 0.45f)) - 0.17f * Ease(t, WaveIn + 0.5f, WaveIn + 1.4f);
-            float near = 0.22f + 0.78f * Mathf.Min(1f, way), seen = Ease(t, WaveStart, WaveStart + 0.3f) * (1f - Ease(t, WaveIn + 0.6f, WaveIn + 1.4f));
-            for (int row = 1; row >= 0; row--)                              // a weaker line behind the big one
-                for (int i = 0; i < 20; i++)
-                {
-                    float x = 130f + i * 92f + 40f * row, shore = Shore(x);
-                    float y = Horizon + (shore - Horizon) * way + (5f * Mathf.Sin(x * 0.013f + t * 1.3f) + 3f * Mathf.Sin(i * 2.9f) - 22f * row) * near;
-                    float left = y < 485f ? 620f : Mathf.Lerp(500f, 150f, (y - 485f) / 50f), right = y < 540f ? 1960f : Mathf.Lerp(1680f, 1500f, (y - 540f) / 150f);
-                    float side = Mathf.Clamp01((x - left) / 90f) * Mathf.Clamp01((right - x) / 90f);
-                    if (side <= 0f) continue;
-                    float slope = Mathf.Atan2(-(Shore(x + 40f) - Shore(x - 40f)) * way, 80f) * Mathf.Rad2Deg;
-                    bool second = i % 3 == 2;
-                    float w = second ? 190f : 236f, h = (second ? 34f : 52f) * (0.35f + 0.65f * near) * (1f + 0.12f * Mathf.Sin(t * 4f + i * 2f));
-                    var r = Next(second ? "Beach_Foam1" : "Beach_Foam0");
-                    Place(r, x, y - h * 0.3f, i % 2 == 0 ? w : -w, h, slope);
-                    r.color = new Color(1f, 1f, 1f, seen * side * (row == 0 ? 1f : 0.55f));
-                }
+            SmallWaves(t, WaveIn + 0.2f, End, Color.white);
+            OneWave(t, WaveStart, WaveIn, 1f, 0f, Color.white);
+            // two longer waves follow the big one, one at a time. They become clear on their way to the beach, not at the horizon
+            for (int n = 0; n < 2; n++)
+            {
+                float start = 7.5f + 2.9f * n;
+                OneWave(t, start, start + 2.9f, 0.68f, 37f * n + 20f, new Color(1f, 1f, 1f, 0.9f * Ease(t, start + 0.5f, start + 1.5f)));
+            }
         }
 
         // the clean sea shines in the sun

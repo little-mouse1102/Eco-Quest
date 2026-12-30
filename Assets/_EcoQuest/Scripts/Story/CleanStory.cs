@@ -16,6 +16,7 @@ namespace EcoQuest
             if (p.levelsCleared == 1 && !p.seenTownCleanStory) scene = TownCleanDirector.SceneName;
             else if (p.levelsCleared == 2 && !p.seenParkStory) scene = ParkCleanDirector.SceneName;
             else if (p.levelsCleared == 3 && !p.seenBeachStory) scene = BeachCleanDirector.SceneName;
+            // the story after Level 4 is not here: it plays after the Map, before the Ending (see PortalCleanDirector.cs)
             return scene != null && Application.CanStreamedLevelBeLoaded(scene) ? scene : null;
         }
 

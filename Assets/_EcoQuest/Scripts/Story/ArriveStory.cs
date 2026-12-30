@@ -23,6 +23,7 @@ namespace EcoQuest
             string scene = null;
             if (level == 2 && p.levelsCleared == 1 && !p.seenParkStartStory) scene = ParkStoryDirector.SceneName;
             else if (level == 3 && p.levelsCleared == 2 && !p.seenBeachStartStory) scene = BeachStoryDirector.SceneName;
+            else if (level == 4 && p.levelsCleared == 3 && !p.seenPortalStartStory) scene = PortalStoryDirector.SceneName;
             return scene != null && Application.CanStreamedLevelBeLoaded(scene) ? scene : null;
         }
 

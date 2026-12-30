@@ -59,4 +59,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity
     guid: 7d7e08e528a04e47967b7b3832d97169
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Portal.unity
+    guid: e30dc9b6a1ce4cf79beb41652502a709
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Portal_Clean.unity
+    guid: 60ac195beadd4f8aa5ba01d16e03a288
   m_configObjects: {}

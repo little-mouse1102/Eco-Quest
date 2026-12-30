@@ -15,19 +15,21 @@ namespace EcoQuest
 
         // ---------- set up ----------
 
-        Layer colourBeach;
+        Layer greyBeach, colourBeach;
 
         protected override void LoadPictures()
         {
             TX = 820f;
             LoadWalk();
             ShareAll("StoryBeach");
-            foreach (var n in new[] { "Beach_Dead", "Beach_Litter" }) Share("StoryBeachClean", n);
+            foreach (var n in new[] { "Beach_Dead", "Beach_Litter", "Beach_Foam0", "Beach_Foam1", "Beach_Sway" }) Share("StoryBeachClean", n);
         }
 
         protected override void Prepare()
         {
+            greyBeach = NewBackBeach("Beach_Grey");
             colourBeach = NewLayer("Beach_Dead", "StoryTown/StoryTownReveal");
+            SeaMoves(colourBeach);
             LoadGarbage("StoryBeachClean", "Beach_Litter", 1000f, 1001f);     // it stays: it disappears in the story after Level 3
         }
 
@@ -41,8 +43,10 @@ namespace EcoQuest
         protected override void DrawPlace(float t)
         {
             LookAt(930f, 700f, 1f + 0.2f * Ease(t, 2.8f, 13.5f));   // the camera moves slowly closer
-            Page("Beach_Grey", 1f);
+            SeaTime(greyBeach, t);
+            SeaTime(colourBeach, t);
             Spread(colourBeach, t, ColourStart, ColourEnd);
+            SmallWaves(t, -4f, End, Color.Lerp(new Color(0.74f, 0.74f, 0.73f), new Color(0.86f, 0.83f, 0.75f), Ease(t, ColourStart + 0.3f, ColourStart + 1.5f)));      // under the garbage in the water
             AllGarbage(t, Color.Lerp(new Color(0.72f, 0.72f, 0.72f), Color.white, Ease(t, ColourStart + 0.3f, ColourStart + 1.5f)));
         }
     }
