@@ -20,7 +20,7 @@ namespace EcoQuest
             GameSettings.Apply();
             SceneManager.sceneLoaded += (s, m) =>
             {
-                if (s.name == "Loading" || s.name == "Saving" || s.name.StartsWith("Story")) return;
+                if (s.name == "Loading" || s.name == "Saving" || s.name.Contains("Story")) return;
                 if (FindObjectOfType<SettingsPanel>() != null) return;
                 if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
                     new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),

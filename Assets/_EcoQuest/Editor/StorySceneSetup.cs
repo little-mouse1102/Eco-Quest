@@ -10,15 +10,15 @@ namespace EcoQuest
     {
         static readonly string[] ScenePaths =
         {
-            "Assets/_EcoQuest/Scenes/Story.unity",
-            "Assets/_EcoQuest/Scenes/Story_Town.unity",
-            "Assets/_EcoQuest/Scenes/Story_Town_Clean.unity",
-            "Assets/_EcoQuest/Scenes/Story_Park.unity",
-            "Assets/_EcoQuest/Scenes/Story_Park_Clean.unity",
-            "Assets/_EcoQuest/Scenes/Story_Beach.unity",
-            "Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity",
-            "Assets/_EcoQuest/Scenes/Story_Portal.unity",
-            "Assets/_EcoQuest/Scenes/Story_Portal_Clean.unity"
+            "Assets/_EcoQuest/Scenes/Opening_Story.unity",
+            "Assets/_EcoQuest/Scenes/Before_Level1_Story.unity",
+            "Assets/_EcoQuest/Scenes/After_Level1_Story.unity",
+            "Assets/_EcoQuest/Scenes/Before_Level2_Story.unity",
+            "Assets/_EcoQuest/Scenes/After_Level2_Story.unity",
+            "Assets/_EcoQuest/Scenes/Before_Level3_Story.unity",
+            "Assets/_EcoQuest/Scenes/After_Level3_Story.unity",
+            "Assets/_EcoQuest/Scenes/Before_Level4_Story.unity",
+            "Assets/_EcoQuest/Scenes/After_Level4_Story.unity"
         };
 
         [InitializeOnLoadMethod]
@@ -28,9 +28,10 @@ namespace EcoQuest
         {
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             int before = scenes.Count;
+            int old = scenes.RemoveAll(s => s.path.Contains("/Scenes/Story") && !File.Exists(s.path));     // the names before the scenes were renamed
             foreach (var path in ScenePaths)
                 if (File.Exists(path) && !scenes.Exists(s => s.path == path)) scenes.Add(new EditorBuildSettingsScene(path, true));
-            if (scenes.Count == before) return;
+            if (old == 0 && scenes.Count == before) return;
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
         }
