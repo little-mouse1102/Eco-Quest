@@ -496,7 +496,12 @@ namespace EcoQuest
             var btn = root.AddComponent<Button>();
             btn.targetGraphic = art;
             // after the last level's map Next, go straight to the End scene without the loading page
-            btn.onClick.AddListener(() => SceneManager.LoadScene("Ending"));
+            // (the first time, the last story plays before it; it opens the End scene itself)
+            btn.onClick.AddListener(() =>
+            {
+                if (PortalCleanDirector.ShouldPlay()) StoryFade.OpenFromBlack(PortalCleanDirector.SceneName, 0.4f);
+                else SceneManager.LoadScene("Ending");
+            });
             var colors = btn.colors;
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
@@ -523,7 +528,7 @@ namespace EcoQuest
         void OnStop(int i)
         {
             if (i > cleared) return;
-            // the first click on Level 2 or 3: its story plays once, then it opens the level (see ArriveStory.cs)
+            // the first click on Level 2, 3 or 4: its story plays once, then it opens the level (see ArriveStory.cs)
             string story = ArriveStory.NextScene(i + 1);
             if (story != null)
             {

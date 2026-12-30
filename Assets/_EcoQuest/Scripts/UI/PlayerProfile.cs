@@ -29,6 +29,8 @@ namespace EcoQuest
         public bool seenParkStory;          // the park story after Level 2 has been shown (see ParkCleanDirector.cs)
         public bool seenBeachStartStory;    // the beach story before Level 3 has been shown (see BeachStoryDirector.cs)
         public bool seenBeachStory;         // the beach story after Level 3 has been shown (see BeachCleanDirector.cs)
+        public bool seenPortalStartStory;   // the broken portal story before Level 4 has been shown (see PortalStoryDirector.cs)
+        public bool seenPortalStory;        // the last story, before the Ending, has been shown (see PortalCleanDirector.cs)
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
 
