@@ -135,8 +135,11 @@ namespace EcoQuest
 
         void OpenMap()
         {
+            string story = CleanStory.NextScene();
             // the first time, before Level 1, the grey town story plays; it opens the Map at its end
             if (TownStoryDirector.ShouldPlay()) StoryFade.OpenFromBlack(TownStoryDirector.SceneName, 0.4f);
+            // the story after a level, if the player went Home from the Victory page instead of clicking Next Level
+            else if (story != null) StoryFade.OpenFromBlack(story, 0.4f);
             else if (Application.CanStreamedLevelBeLoaded(mapScene)) LoadingScreen.Go(mapScene);
             else Debug.Log("The Map scene is not made yet.");
         }

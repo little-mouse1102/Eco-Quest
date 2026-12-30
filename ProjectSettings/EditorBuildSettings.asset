@@ -44,4 +44,19 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/Story_Town.unity
     guid: 5c5c0ff8b839416c8fb00b144b9e4123
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Town_Clean.unity
+    guid: 3925e3085fc841e6ad4367dd545d03c3
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Park_Clean.unity
+    guid: 4fa7b14be163496893bd329bc4b8be3b
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Park.unity
+    guid: c618e776263447e199bfdf639917c941
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Beach.unity
+    guid: d374fcf37d85489993098b6e7aa626e1
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity
+    guid: 7d7e08e528a04e47967b7b3832d97169
   m_configObjects: {}

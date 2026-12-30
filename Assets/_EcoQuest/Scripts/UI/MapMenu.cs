@@ -522,7 +522,16 @@ namespace EcoQuest
 
         void OnStop(int i)
         {
-            if (i <= cleared) LoadingScreen.Go(levelScenes[i]);
+            if (i > cleared) return;
+            // the first click on Level 2 or 3: its story plays once, then it opens the level (see ArriveStory.cs)
+            string story = ArriveStory.NextScene(i + 1);
+            if (story != null)
+            {
+                ArriveStory.LevelScene = levelScenes[i];
+                StoryFade.OpenFromBlack(story, 0.4f);
+                return;
+            }
+            LoadingScreen.Go(levelScenes[i]);
         }
 
         // ---------- small helpers ----------

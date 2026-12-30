@@ -24,6 +24,11 @@ namespace EcoQuest
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
         public bool seenStory;              // the first story scene has been shown (see StoryDirector.cs)
         public bool seenTownStory;          // the grey town story before Level 1 has been shown (see TownStoryDirector.cs)
+        public bool seenTownCleanStory;     // the clean town story after Level 1 has been shown (see TownCleanDirector.cs)
+        public bool seenParkStartStory;     // the park story before Level 2 has been shown (see ParkStoryDirector.cs)
+        public bool seenParkStory;          // the park story after Level 2 has been shown (see ParkCleanDirector.cs)
+        public bool seenBeachStartStory;    // the beach story before Level 3 has been shown (see BeachStoryDirector.cs)
+        public bool seenBeachStory;         // the beach story after Level 3 has been shown (see BeachCleanDirector.cs)
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
 

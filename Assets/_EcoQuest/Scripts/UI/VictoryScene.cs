@@ -185,7 +185,10 @@ namespace EcoQuest
                     // after level 4 the Map shows its bottom-right Next button, which leads to Ending.
                     // The reveal was already recorded at the first clear; do not record it again
                     // here, or replaying a cleared level would re-run the next-level reveal.
-                    LoadingScreen.Go("Map");
+                    // the story of this level plays once first (see CleanStory.cs); it opens the Map at its end
+                    string story = CleanStory.NextScene();
+                    if (story != null) StoryFade.OpenFromBlack(story, 0.4f);
+                    else LoadingScreen.Go("Map");
                 });
                 var label = nextButton.GetComponentInChildren<Text>();
                 if (label != null) label.text = lastLevel ? "End" : "Next Level";

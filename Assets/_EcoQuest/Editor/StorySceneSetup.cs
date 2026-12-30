@@ -11,7 +11,12 @@ namespace EcoQuest
         static readonly string[] ScenePaths =
         {
             "Assets/_EcoQuest/Scenes/Story.unity",
-            "Assets/_EcoQuest/Scenes/Story_Town.unity"
+            "Assets/_EcoQuest/Scenes/Story_Town.unity",
+            "Assets/_EcoQuest/Scenes/Story_Town_Clean.unity",
+            "Assets/_EcoQuest/Scenes/Story_Park.unity",
+            "Assets/_EcoQuest/Scenes/Story_Park_Clean.unity",
+            "Assets/_EcoQuest/Scenes/Story_Beach.unity",
+            "Assets/_EcoQuest/Scenes/Story_Beach_Clean.unity"
         };
 
         [InitializeOnLoadMethod]
