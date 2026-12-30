@@ -41,4 +41,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/Story.unity
     guid: 55a30c52ac1147af8f1a586ac8806c6f
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/Story_Town.unity
+    guid: 5c5c0ff8b839416c8fb00b144b9e4123
   m_configObjects: {}
