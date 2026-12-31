@@ -27,14 +27,25 @@ namespace EcoQuest.EditorTools
             Debug.Log("[ShopTest] " + PlayerProfile.AccountName + " owns every decoration. Close the shop and open it again.");
         }
 
+        // opens the lock of the fireworks as long as the ranking level is not finished yet
+        [MenuItem("EcoQuest/Shop Test/Ranking level cleared (fireworks lock)")]
+        static void RankingLevel()
+        {
+            if (!Ready()) return;
+            PlayerProfile.MarkRankingLevelCleared();
+            Debug.Log("[ShopTest] " + PlayerProfile.AccountName + " cleared the ranking level. Click the lock of the fireworks in the shop.");
+        }
+
         [MenuItem("EcoQuest/Shop Test/Start again (no decorations, 0 seeds)")]
         static void Clear()
         {
             if (!Ready()) return;
             PlayerProfile.Current.decorMask = 0;
+            PlayerProfile.Current.decorLockOpen = 0;       // all the locks are back
+            PlayerProfile.Current.newLevelCleared = 0;
             PlayerProfile.Current.seeds = 0;
             GardenDecor.SaveUsed(0);
-            Debug.Log("[ShopTest] " + PlayerProfile.AccountName + " has no decorations and 0 seeds. Close the shop and open it again.");
+            Debug.Log("[ShopTest] " + PlayerProfile.AccountName + " has no decorations, 0 seeds, and every lock is closed again. Close the shop and open it again.");
         }
 
         static bool Ready()

@@ -20,6 +20,7 @@ namespace EcoQuest
             public RectTransform root, head;
             public Image greyHead, greyStick;      // lie on top of the coloured pictures and fade away
             public float angle, speed, seed;
+            public bool colouring;                 // the colours are coming in now
         }
 
         readonly List<Wheel> wheels = new List<Wheel>();
@@ -102,6 +103,7 @@ namespace EcoQuest
             StopAllCoroutines();
             for (int i = 0; i < wheels.Count; i++)
             {
+                wheels[i].colouring = false;
                 SetGrey(wheels[i], state == Grey ? 1f : 0f);
                 wheels[i].root.localScale = Vector3.one;
             }
@@ -133,7 +135,7 @@ namespace EcoQuest
         public void ChangeTo(int state)
         {
             for (int i = 0; i < wheels.Count; i++)
-                if (state != Grey && wheels[i].greyHead.color.a > 0f) StartCoroutine(Colour(wheels[i], i * 0.25f));
+                if (state != Grey && !wheels[i].colouring && wheels[i].greyHead.color.a > 0f) StartCoroutine(Colour(wheels[i], i * 0.25f));
             spinTarget = state == Spinning ? 1f : 0f;
         }
 
@@ -144,6 +146,7 @@ namespace EcoQuest
 
         IEnumerator Colour(Wheel w, float delay)
         {
+            w.colouring = true;                // so that it never starts again from grey
             for (float t = -delay; t < ColourTime; t += Time.unscaledDeltaTime)
             {
                 float k = Mathf.Clamp01(t / ColourTime);
@@ -153,6 +156,7 @@ namespace EcoQuest
             }
             SetGrey(w, 0f);
             w.root.localScale = Vector3.one;
+            w.colouring = false;
         }
 
         void Update()

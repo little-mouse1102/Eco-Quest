@@ -12,6 +12,7 @@ namespace EcoQuest
     //   Butterfly -> butterflies fly in on both sides
     //   Rainbow   -> a rainbow behind Tayin and Ashi
     //   Fireworks -> fireworks open in the sky every few seconds
+    // A decoration that is taken away fades slowly, with small gold sparkles.
     // Clearing a level gives seeds; it does not change the garden by itself.
     // Every plant sways softly in the wind.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
@@ -21,6 +22,7 @@ namespace EcoQuest
         const float SwayAngleLeft = 5.5f;  // the tulips on the left side move more
         const float SwaySpeed = 1.3f;      // radians per second
         const float WaitForShop = 0.7f;    // seconds, so the player sees Home before the garden changes
+        const float VanishTime = 1.8f;     // seconds until a decoration is gone
         const float GrowTime = 0.45f;      // one plant
         const float GrowStep = 0.08f;      // delay between two plants
         const float GrowPause = 0.45f;     // rest between two steps (sprout, leaves, bud, flower)
@@ -56,6 +58,7 @@ namespace EcoQuest
         HomeButterflies butterflies;
         HomePinwheels pinwheels;
         HomeFireworks fireworks;
+        CanvasGroup windFade, flyFade, fireFade;
         int shown;                         // the decorations on the lawn now, one bit for each
 
         // Put the garden on the lawn, just in front of the picnic mat. The rainbow goes behind Tayin and Ashi.
@@ -110,6 +113,7 @@ namespace EcoQuest
             rr.anchoredPosition = new Vector2(-155f, 124f);
             rr.sizeDelta = new Vector2(600f, 310f);
             fireworks = HomeFireworks.Create(transform.parent);
+            fireFade = Fader(fireworks);
             fireworks.transform.SetSiblingIndex(rainbow.transform.GetSiblingIndex() + 1);      // in the sky, behind Tayin and Ashi
 
             for (int i = 0; i < Spots.Length; i++)
@@ -129,6 +133,15 @@ namespace EcoQuest
             }
             pinwheels = HomePinwheels.Create(transform);
             butterflies = HomeButterflies.Create(transform);     // above the tulips
+            windFade = Fader(pinwheels);
+            flyFade = Fader(butterflies);
+        }
+
+        static CanvasGroup Fader(Component group)
+        {
+            var fade = group.gameObject.AddComponent<CanvasGroup>();
+            fade.blocksRaycasts = false;
+            return fade;
         }
 
         Sprite Art(string picture)
@@ -167,6 +180,8 @@ namespace EcoQuest
             bool on = step != Nothing;
             plant.art.gameObject.SetActive(on);
             plant.shadow.gameObject.SetActive(on);
+            plant.art.color = Color.white;
+            plant.shadow.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.6f);
             if (!on) return;
             string picture = step == Sprout ? "Sprout_" + (i % 2 + 1)
                 : step == Leaves ? "Leaf_" + (i % 2 + 1)
@@ -188,6 +203,7 @@ namespace EcoQuest
         // show these decorations at once
         void Show(int mask)
         {
+            windFade.alpha = flyFade.alpha = fireFade.alpha = 1f;
             for (int i = 0; i < plants.Count; i++) Dress(i, Has(mask, GardenDecor.Flower) ? Flower : Nothing);
             pinwheels.gameObject.SetActive(Has(mask, GardenDecor.Pinwheel));
             if (Has(mask, GardenDecor.Pinwheel)) pinwheels.Show(HomePinwheels.Spinning);
@@ -199,7 +215,7 @@ namespace EcoQuest
             shown = mask;
         }
 
-        // The player saved the garden in the shop: old decorations leave, new ones make a small entrance.
+        // The player saved the garden in the shop: first the old decorations fade away, then the new ones come in.
         void OnDecorChanged()
         {
             if (plants.Count == 0 || rainbow == null) return;
@@ -207,17 +223,74 @@ namespace EcoQuest
             if (now == shown) return;
             StopAllCoroutines();
             int before = shown;
-            Show(before & now);                       // what stays
+            Show(before);
             shown = now;
-            StartCoroutine(Arrive(now & ~before));    // what is new
+            StartCoroutine(Change(before, now));
+        }
+
+        IEnumerator Change(int before, int now)
+        {
+            yield return new WaitForSecondsRealtime(WaitForShop);
+            if ((before & ~now) != 0)
+            {
+                yield return Vanish(before & ~now);
+                Show(before & now);                    // what stays
+                shown = now;
+            }
+            yield return Arrive(now & ~before);        // what is new
+        }
+
+        // Taken away: everything fades slowly in the same way, with gold sparkles around it.
+        IEnumerator Vanish(int gone)
+        {
+            var front = new List<Vector2>();
+            if (Has(gone, GardenDecor.Flower)) foreach (var spot in Spots) front.Add(spot + new Vector2(0f, 62f));
+            if (Has(gone, GardenDecor.Pinwheel))
+            {
+                // the three pinwheels are big, so they get more sparkles: on the wheels and down the sticks
+                var wind = new List<Vector2>
+                {
+                    new Vector2(424f, -230f), new Vector2(494f, -300f), new Vector2(352f, -315f), new Vector2(424f, -280f),
+                    new Vector2(424f, -335f), new Vector2(494f, -360f), new Vector2(352f, -370f)
+                };
+                GoldSparkles.Create(transform, wind, 8, 58f, VanishTime * .6f);
+            }
+            if (Has(gone, GardenDecor.Butterfly))
+                foreach (Transform fly in butterflies.transform) front.Add(((RectTransform)fly).anchoredPosition);
+            if (front.Count > 0) GoldSparkles.Create(transform, front, 4, 46f, VanishTime * .6f);
+
+            var sky = new List<Vector2>();             // behind Tayin and Ashi, like the rainbow and the fireworks
+            if (Has(gone, GardenDecor.Rainbow))
+                for (int i = 0; i <= 16; i++)
+                {
+                    float a = Mathf.PI * i / 16f;
+                    sky.Add(new Vector2(-155f - Mathf.Cos(a) * 268f, 124f + Mathf.Sin(a) * 276f));
+                }
+            if (Has(gone, GardenDecor.Fireworks)) { sky.Add(new Vector2(-330f, 340f)); sky.Add(new Vector2(-120f, 400f)); sky.Add(new Vector2(70f, 370f)); sky.Add(new Vector2(190f, 270f)); }
+            if (sky.Count > 0)
+                GoldSparkles.Create(transform.parent, sky, 3, 34f, VanishTime * .6f).transform.SetSiblingIndex(fireworks.transform.GetSiblingIndex() + 1);
+
+            for (float t = 0f; t < VanishTime; t += Time.unscaledDeltaTime)
+            {
+                float left = 1f - Mathf.SmoothStep(0f, 1f, t / VanishTime);
+                if (Has(gone, GardenDecor.Flower))
+                    foreach (var plant in plants)
+                    {
+                        plant.art.color = new Color(1f, 1f, 1f, left);
+                        plant.shadow.GetComponent<Image>().color = new Color(1f, 1f, 1f, .6f * left);
+                    }
+                if (Has(gone, GardenDecor.Pinwheel)) windFade.alpha = left;
+                if (Has(gone, GardenDecor.Butterfly)) flyFade.alpha = left;
+                if (Has(gone, GardenDecor.Fireworks)) fireFade.alpha = left;
+                if (Has(gone, GardenDecor.Rainbow)) rainbow.color = new Color(1f, 1f, 1f, left);
+                yield return null;
+            }
         }
 
         // The new decorations come in one after another, in the same order as on the shelves of the shop.
         // Each one keeps the entrance of the first design of the garden.
         IEnumerator Arrive(int fresh)
         {
-            yield return new WaitForSecondsRealtime(WaitForShop);
-
             if (Has(fresh, GardenDecor.Flower))            // sprouts, leaves, buds, flowers
                 for (int step = Sprout; step <= Flower; step++)
                 {
@@ -300,10 +373,9 @@ namespace EcoQuest
         void Test(int now, int bits)
         {
             StopAllCoroutines();
-            if ((now & bits) != 0) { Show(now & ~bits); return; }
             Show(now);
-            shown = now | bits;
-            StartCoroutine(Arrive(bits));
+            shown = now ^ bits;
+            StartCoroutine(Change(now, shown));
         }
 #endif
 
@@ -319,7 +391,7 @@ namespace EcoQuest
             }
 #if UNITY_EDITOR
             // only for testing inside Unity (nothing is saved): F1 = empty lawn, F2-F6 = rainbow, pinwheel,
-            // butterfly, tulip, fireworks come in (press again to take one away), F7 = all of them together.
+            // butterfly, tulip, fireworks come in (press again and it fades away), F7 = all of them together.
             // F8 = 50 seeds for this player, and this one IS saved (not for account 555, which is kept for the trailer)
             if (Input.GetKeyDown(KeyCode.F1)) { StopAllCoroutines(); Show(0); }
             for (int i = 0; i < GardenDecor.Count; i++) if (Input.GetKeyDown(KeyCode.F2 + i)) Test(shown, 1 << i);
