@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // New-player guide on the Home page. A dark layer covers the whole page; the current component
-    // (avatar+frame, achievements medal, garbage book, notice board, map button) is drawn on top of that layer in its
+    // (avatar+frame, shop, achievements medal, garbage book, notice board, map button) is drawn on top of that layer in its
     // ORIGINAL colours, and a caption with its name sits next to it. No rectangular cut-outs or frames.
     // Tapping anywhere moves to the next step; finishing the map step calls onFinished.
     public class HomeTutorial : MonoBehaviour
@@ -17,6 +17,7 @@ namespace EcoQuest
         static readonly string[] Captions =
         {
             "Click to edit profile",
+            "This is the Shop",
             "This is Achievements",
             "This is the Garbage Book",
             "This is the Notice Board",
@@ -166,7 +167,7 @@ namespace EcoQuest
             caption.gameObject.SetActive(true);
             var rr = root.rect;
             caption.text = Captions[Mathf.Clamp(index, 0, Captions.Length - 1)];
-            float cw = index == 0 ? 360f : 420f, ch = 80f;
+            float cw = index == 0 ? 360f : index == 1 ? 290f : 420f, ch = 80f;
             Vector2 pos;
             if (index == Captions.Length - 1)
                 pos = new Vector2((xMin + xMax) * 0.5f, yMax + ch * 0.5f);            // just above the Map button

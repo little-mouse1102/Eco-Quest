@@ -5,7 +5,7 @@ namespace EcoQuest
 {
     // The notice board on Home: a small wooden sign that hangs from the right edge of the screen, under the gear.
     // A click opens the notice page. It is open for every player from the start.
-    // The page is a big wooden board with a note. The words come later, and the Start button does nothing until LevelScene is filled in.
+    // The page is a big New Year's Eve board (green frame, blue sky) with a note. The words come later, and the Start button does nothing until LevelScene is filled in.
     // A red dot shows when there is something new. The first click removes it, and this is saved for each account.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
@@ -21,7 +21,7 @@ namespace EcoQuest
         const string NoticeText = "";
         const string LevelScene = "";      // scene name of the extra level; when it is filled in, the Start button opens it
 
-        static readonly Color Red = new Color(0.80f, 0.17f, 0.24f);        // title edge, close to the red envelope
+        static readonly Color TitleBlue = new Color(0.20f, 0.52f, 0.78f);  // title edge, close to the sky on the board
         static readonly Color Ink = new Color(0.36f, 0.20f, 0.12f);        // dark brown, like the lines of the board
 
         // Add 1 when the board has something new (for example when the extra level is ready):
@@ -106,21 +106,21 @@ namespace EcoQuest
 
             var board = Resources.Load<Sprite>("HomeGarden/Notice_Board");
             if (board == null) Debug.LogWarning("Notice board picture missing");
-            float w = 1440f, h = board != null ? w * board.rect.height / board.rect.width : 839f;
+            float w = 1340f, h = board != null ? w * board.rect.height / board.rect.width : 848f;
             var card = NewImage(page.transform, "Board", board, new Vector2(w, h));
             AddClick(card, null);                                  // a click on the board does nothing
 
-            // the paper is about 860 x 640, its middle is 10 left and 10 under the middle of the board
-            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-10f, 205f));
+            // the paper is about 965 x 535, its middle is 5 right and 36 under the middle of the board
+            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(5f, 155f));
             var edge = title.gameObject.AddComponent<Outline>();
-            edge.effectColor = Red; edge.effectDistance = new Vector2(3f, -3f);
-            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(-10f, 25f));
+            edge.effectColor = TitleBlue; edge.effectDistance = new Vector2(3f, -3f);
+            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(5f, 0f));
             message.lineSpacing = 1.25f;
             BuildStart(card.transform, font);
 
             var x = NewImage(card.transform, "Close", Picture("Close"), new Vector2(82f, 82f));
             x.preserveAspect = true;
-            x.rectTransform.anchoredPosition = new Vector2(w / 2f - 28f, h / 2f - 36f);
+            x.rectTransform.anchoredPosition = new Vector2(w / 2f - 34f, h / 2f - 45f);
             x.raycastTarget = true;
             var closeButton = x.gameObject.AddComponent<Button>();         // a normal button, so it grows and clicks like the Settings one
             closeButton.targetGraphic = x;
@@ -134,7 +134,7 @@ namespace EcoQuest
             var picture = Picture("Btn_Green");
             float w = 270f, h = picture != null ? 270f * picture.rect.height / picture.rect.width : 100f;
             var image = NewImage(board, "Start", picture, new Vector2(w, h));
-            image.rectTransform.anchoredPosition = new Vector2(-10f, -205f);
+            image.rectTransform.anchoredPosition = new Vector2(5f, -215f);
             var word = NewText(image.transform, "Label", "Start", font, 46, Color.white, new Vector2(0f, 3f));
             var edge = word.gameObject.AddComponent<Outline>();
             edge.effectColor = new Color(0.20f, 0.42f, 0.12f);

@@ -26,9 +26,15 @@ namespace EcoQuest
         {
             MusicPlayer.EnsureForestAmbience(gameObject);
             HomeGarden.Ensure();        // tulips that grow after every cleared level
+            if (profileButton != null)                  // the middle of the avatar is as high as the middle of the medal and the book
+            {
+                var avatar = (RectTransform)profileButton.transform;
+                avatar.anchoredPosition = new Vector2(avatar.anchoredPosition.x, -2f);
+            }
             SetIcon(achievementButton, -545f, 0f);      // the ribbon always touches the top of the screen
             SetIcon(codexButton, -330f, -60.2f);        // its words stay on one line with "Achievements"
             HomeNotice.Create(codexButton);   // notice board sign on the right edge
+            HomeShop.Create(codexButton);     // the seed shop under the avatar
             UseMouseClick(profileButton);
             UseMouseClick(achievementButton);
             UseMouseClick(codexButton);
@@ -39,7 +45,7 @@ namespace EcoQuest
             if (achievementButton != null) achievementButton.onClick.AddListener(() => { if (achievementsPanel != null) achievementsPanel.Open(); });
             if (mapButton != null) mapButton.onClick.AddListener(OpenMap);
 
-            // brand-new player: show the Home guide (avatar -> achievements -> garbage book -> notice board -> map) once
+            // brand-new player: show the Home guide (avatar -> shop -> achievements -> garbage book -> notice board -> map) once
             var p = PlayerProfile.Current;
             if (!p.seenHomeTutorial && !p.profileSaved && !LevelSavePrompt.HasPending) StartCoroutine(StartTutorial());
             if (LevelSavePrompt.HasPending) StartCoroutine(ShowSavePrompt());
@@ -101,11 +107,14 @@ namespace EcoQuest
             RectTransform book = codexButton != null ? codexButton.transform as RectTransform : null;
             var noticeBoard = FindObjectOfType<HomeNotice>();
             RectTransform notice = noticeBoard != null ? noticeBoard.Sign : null;
+            var shopStall = FindObjectOfType<HomeShop>();
+            RectTransform shop = shopStall != null ? shopStall.Icon : null;
             RectTransform map = mapButton != null ? mapButton.transform as RectTransform : null;
             var tutorial = gameObject.AddComponent<HomeTutorial>();
             tutorial.Begin(new RectTransform[][]
             {
                 prof,
+                new[] { shop },
                 new[] { ach },
                 new[] { book },
                 new[] { notice },
