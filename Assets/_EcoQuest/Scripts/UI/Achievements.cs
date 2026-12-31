@@ -67,6 +67,10 @@ namespace EcoQuest
             bool newPerfect = !wrongSort && (p.perfectMask & bit) == 0;
             bool newNoRespawn = !respawned && (p.noRespawnMask & bit) == 0;
             VictoryState.NewTrophyMask = (newClear ? 1 : 0) | (newPerfect ? 2 : 0) | (newNoRespawn ? 4 : 0);
+            // What the player did in this run. The Victory page lights up only these trophies;
+            // the Achievements book still keeps every trophy from the earlier runs.
+            VictoryState.RunTrophyMask = 1 | (!wrongSort ? 2 : 0) | (!respawned ? 4 : 0);
+            // Seeds: 10 for every clear, and 5 for each trophy only the first time it is earned in this level.
             int previousSeeds = Mathf.Max(0, p.seeds);
             int trophySeeds = (newClear ? 5 : 0) + (newPerfect ? 5 : 0) + (newNoRespawn ? 5 : 0);
             p.seeds = (int)System.Math.Min(int.MaxValue, (long)previousSeeds + 10 + trophySeeds);

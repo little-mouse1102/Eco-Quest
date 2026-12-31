@@ -5,10 +5,17 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
+    // The seed page: the second step of the Victory page. The green panel stays where it is and only
+    // its content changes. The rewards come out one by one, then Continue goes back to the first step.
     public sealed class SeedRewardPage : MonoBehaviour
     {
         static readonly Color Ink = new Color32(70, 100, 46, 255);
         static readonly Color Gold = new Color32(133, 87, 38, 255);
+        static readonly Color BookGreen = new Color(0.36f, 0.62f, 0.22f);   // the edge of the titles in the two books
+        const float RowStep = 88f;
+        static readonly Vector2 WalletPlace = new Vector2(0f, 222f);
+        const float WalletSeedX = -124f;
+        readonly List<CanvasGroup> firstStep = new List<CanvasGroup>();     // what the panel showed before
         readonly List<GameObject> rows = new List<GameObject>();
         VictoryScene victory;
         Sprite seed;
@@ -24,11 +31,14 @@ namespace EcoQuest
 
         public static void Show(VictoryScene source)
         {
+            Transform panel = source.transform.Find("Shade/Panel");
+            if (panel == null) panel = source.transform.Find("Panel");
+            if (panel == null) panel = source.transform;
             var go = new GameObject("SeedRewards", typeof(RectTransform), typeof(CanvasGroup));
-            go.transform.SetParent(source.transform, false);
+            go.transform.SetParent(panel, false);
             var root = (RectTransform)go.transform;
             root.anchorMin = root.anchorMax = new Vector2(.5f, .5f);
-            root.sizeDelta = new Vector2(760f, 1000f);
+            root.sizeDelta = new Vector2(1020f, 992f);
             var page = go.AddComponent<SeedRewardPage>();
             page.victory = source;
             page.Build();
@@ -46,77 +56,68 @@ namespace EcoQuest
             trophyMask = VictoryState.NewTrophyMask;
             VictoryState.SeedRewardsAvailable = false;
 
-            var originalPanel = victory.transform.Find("Shade/Panel");
-            if (originalPanel == null) originalPanel = victory.transform.Find("Panel");
-            if (originalPanel != null) originalPanel.gameObject.SetActive(false);
-            Picture(transform, "Panel", Resources.Load<Sprite>("Victory/Panel"),
-                Vector2.zero, new Vector2(760f, 1000f)).preserveAspect = false;
-            Label(transform, "Heading", "Seeds earned!", new Vector2(0f, 382f),
-                new Vector2(650f, 85f), 62, Ink);
-            Picture(transform, "Seed", seed, new Vector2(0f, 265f), new Vector2(156f, 156f));
+            foreach (Transform child in transform.parent)
+            {
+                if (child == transform || !child.gameObject.activeSelf) continue;
+                var part = child.GetComponent<CanvasGroup>();
+                if (part == null) part = child.gameObject.AddComponent<CanvasGroup>();
+                firstStep.Add(part);
+            }
+            GetComponent<CanvasGroup>().alpha = 0f;
+            Picture(transform, "Seed", seed, new Vector2(0f, 350f), new Vector2(156f, 156f));
 
-            wallet = Box(transform, "Wallet", new Vector2(0f, 143f),
-                new Vector2(330f, 87f), new Color32(255, 236, 190, 255));
-            Picture(wallet, "Seed", seed, new Vector2(-108f, 0f), new Vector2(53f, 53f));
-            balance = Label(wallet, "Balance", shown.ToString(), new Vector2(7f, 0f),
-                new Vector2(165f, 74f), 49, Gold);
-            Label(wallet, "Unit", "Seeds", new Vector2(111f, 0f), new Vector2(72f, 52f), 23, Gold);
+            wallet = Frame(transform, "Wallet", "Victory/Seed_Box", WalletPlace,
+                new Vector2(380f, 98f), 1.3f);
+            Picture(wallet, "Seed", seed, new Vector2(WalletSeedX, 0f), new Vector2(64f, 64f));
+            balance = Label(wallet, "Balance", shown.ToString(), new Vector2(2f, 0f),
+                new Vector2(180f, 84f), 58, Gold);
+            Label(wallet, "Unit", "Seeds", new Vector2(121f, 0f), new Vector2(100f, 60f), 30, Gold);
 
             int count = 1;
             for (int i = 0; i < 3; i++)
                 if ((trophyMask & (1 << i)) != 0) count++;
-            float height = count * 68f + 24f;
-            var details = Box(transform, "Breakdown", new Vector2(0f, 45f - height * .5f),
-                new Vector2(606f, height), new Color32(255, 252, 234, 245));
-            MakeRow(details, "Level completed", seed, 10, 0, height);
+            float top = 118f - (4 - count) * 30f;      // fewer rewards: keep them in the middle
+            MakeRow("Level completed", seed, 10, top);
             string[] names = { "Level Clear", "Perfect Sort", "No Respawn" };
             string[] art = { "Ach_Clear", "Ach_PerfectSort", "Ach_NoFail" };
             for (int i = 0; i < 3; i++)
             {
                 if ((trophyMask & (1 << i)) == 0) continue;
-                MakeRow(details, names[i], Resources.Load<Sprite>("Victory/" + art[i]), 5, rows.Count, height);
+                MakeRow(names[i], Resources.Load<Sprite>("Victory/" + art[i]), 5, top - rows.Count * RowStep);
             }
             total = Label(transform, "Total", "Gathering your rewards…",
-                new Vector2(0f, -279f), new Vector2(650f, 62f), 29, Ink);
+                new Vector2(0f, top - (count - 1) * RowStep - 90f), new Vector2(860f, 62f), 38, Color.white);
+            var edge = total.gameObject.AddComponent<Outline>();
+            edge.effectColor = BookGreen;
+            edge.effectDistance = new Vector2(3f, -3f);
             Label(transform, "Hint", "Spend seeds in the Garden Shop.",
-                new Vector2(0f, -416f), new Vector2(620f, 44f), 23, Ink);
+                new Vector2(0f, -424f), new Vector2(620f, 44f), 23, Ink);
             StartCoroutine(Reveal());
         }
 
-        void MakeRow(RectTransform parent, string text, Sprite icon, int amount, int index, float height)
+        void MakeRow(string text, Sprite icon, int amount, float y)
         {
-            var go = new GameObject("Reward" + index, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchoredPosition = new Vector2(0f, height * .5f - 46f - index * 68f);
-            rt.sizeDelta = new Vector2(580f, 64f);
-            Picture(rt, "Icon", icon, new Vector2(-248f, 0f), new Vector2(47f, 47f));
-            var label = Label(rt, "Name", text, new Vector2(-33f, 0f), new Vector2(350f, 57f), 27, Ink);
+            var rt = Frame(transform, "Reward" + rows.Count, "Victory/Seed_Box", new Vector2(0f, y),
+                new Vector2(720f, 78f), 1.5f);
+            rt.gameObject.AddComponent<CanvasGroup>().alpha = 0f;     // it comes out later, see Reveal
+            Picture(rt, "Icon", icon, new Vector2(-300f, 0f), new Vector2(60f, 60f));
+            var label = Label(rt, "Name", text, new Vector2(-30f, 0f), new Vector2(450f, 68f), 36, Ink);
             label.alignment = TextAnchor.MiddleLeft;
-            Label(rt, "Amount", "+" + amount, new Vector2(211f, 0f), new Vector2(73f, 55f), 33, Gold);
-            Picture(rt, "Seed", seed, new Vector2(268f, 0f), new Vector2(33f, 37f));
-            rows.Add(go);
+            Label(rt, "Amount", "+" + amount, new Vector2(238f, 0f), new Vector2(100f, 68f), 42, Gold);
+            Picture(rt, "Seed", seed, new Vector2(306f, 0f), new Vector2(46f, 48f));
+            rows.Add(rt.gameObject);
         }
 
         IEnumerator Reveal()
         {
-            var group = GetComponent<CanvasGroup>();
-            var root = (RectTransform)transform;
-            for (float t = 0f; t < .4f; t += Time.unscaledDeltaTime)
-            {
-                float k = Mathf.Clamp01(t / .4f);
-                group.alpha = k;
-                root.localScale = Vector3.one * Mathf.Lerp(.95f, 1f, k);
-                yield return null;
-            }
-            root.localScale = Vector3.one;
-            group.alpha = 1f;
+            yield return Swap(true);
             yield return new WaitForSecondsRealtime(.3f);
             for (int i = 0; i < rows.Count; i++)
             {
                 int amount = i == 0 ? 10 : 5;
                 var row = rows[i].transform as RectTransform;
-                Vector3 start = transform.InverseTransformPoint(row.TransformPoint(new Vector3(268f, 0f)));
+                yield return Pop(row);
+                Vector3 start = transform.InverseTransformPoint(row.TransformPoint(new Vector3(306f, 0f)));
                 for (int j = 0; j < 5; j++)
                 {
                     int credit = amount / 5;
@@ -128,13 +129,63 @@ namespace EcoQuest
             shown = after;
             balance.text = shown.ToString();
             total.text = "+" + (after - before) + " seeds added to your collection";
-            AddNavigation();
+            AddContinue();
+        }
+
+        // One reward comes out: it fades in and grows to its full size.
+        static IEnumerator Pop(RectTransform row)
+        {
+            var group = row.GetComponent<CanvasGroup>();
+            for (float t = 0f; t < .28f; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / .28f);
+                group.alpha = k;
+                row.localScale = Vector3.one * (Mathf.Lerp(.8f, 1f, k) + Mathf.Sin(k * Mathf.PI) * .05f);
+                yield return null;
+            }
+            group.alpha = 1f;
+            row.localScale = Vector3.one;
+        }
+
+        // The panel does not move: the old content fades out, then the new content fades in.
+        IEnumerator Swap(bool toSeeds)
+        {
+            var seeds = GetComponent<CanvasGroup>();
+            for (float t = 0f; t < .25f; t += Time.unscaledDeltaTime)
+            {
+                float k = 1f - Mathf.Clamp01(t / .25f);
+                if (toSeeds) foreach (var part in firstStep) part.alpha = k;
+                else seeds.alpha = k;
+                yield return null;
+            }
+            foreach (var part in firstStep)
+            {
+                part.alpha = 0f;
+                part.gameObject.SetActive(!toSeeds);
+            }
+            if (!toSeeds) seeds.alpha = 0f;
+            for (float t = 0f; t < .3f; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / .3f);
+                if (toSeeds) seeds.alpha = k;
+                else foreach (var part in firstStep) part.alpha = k;
+                yield return null;
+            }
+            if (toSeeds) seeds.alpha = 1f;
+            else foreach (var part in firstStep) part.alpha = 1f;
+        }
+
+        IEnumerator BackToVictory()
+        {
+            yield return Swap(false);
+            victory.ShowButtons();
+            Destroy(gameObject);
         }
 
         IEnumerator FlySeed(Vector2 start, int credit)
         {
             var flying = Picture(transform, "FlyingSeed", seed, start, new Vector2(43f, 43f));
-            Vector2 end = new Vector2(-108f, 143f);
+            Vector2 end = WalletPlace + new Vector2(WalletSeedX, 0f);
             for (float t = 0f; t < .65f; t += Time.unscaledDeltaTime)
             {
                 float k = Mathf.Clamp01(t / .65f);
@@ -157,30 +208,28 @@ namespace EcoQuest
             wallet.localScale = Vector3.one * (1f + Mathf.Sin(pulse * Mathf.PI) * .065f);
         }
 
-        void AddNavigation()
+        // The same Continue picture as the pause page in the levels.
+        void AddContinue()
         {
-            bool home = VictoryState.Level < 4 && victory.homeButton != null && victory.homeButton.gameObject.activeSelf;
-            AddButton(victory.nextButton, home ? 148f : 0f, VictoryState.Level >= 4 ? "End" : "Next Level");
-            if (home) AddButton(victory.homeButton, -148f, "Home");
-        }
-
-        void AddButton(Button original, float x, string caption)
-        {
-            if (original == null) return;
-            var picture = Picture(transform, caption, Resources.Load<Sprite>("Victory/Btn_Green"),
-                new Vector2(x, -354f), new Vector2(260f, 83f));
+            var texture = Resources.Load<Texture2D>("Settings/PauseContinue");
+            var picture = Picture(transform, "Continue", texture == null ? null : Sprite.Create(texture,
+                new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f), 100f),
+                new Vector2(0f, -345f), new Vector2(260f, 92f));
+            picture.preserveAspect = false;
             picture.raycastTarget = true;
             var button = picture.gameObject.AddComponent<Button>();
             button.targetGraphic = picture;
+            button.transition = Selectable.Transition.None;
             var navigation = button.navigation;
             navigation.mode = Navigation.Mode.None;
             button.navigation = navigation;
             button.onClick.AddListener(() =>
             {
-                foreach (var b in GetComponentsInChildren<Button>()) b.interactable = false;
-                original.onClick.Invoke();
+                button.enabled = false;               // one click only
+                StartCoroutine(BackToVictory());
             });
-            Label(picture.transform, "Label", caption, Vector2.zero, new Vector2(238f, 70f), 31, Ink);
+            picture.rectTransform.localScale = Vector3.one * .7f;                               // it grows to full size
+            picture.gameObject.AddComponent<ButtonJuice>().art = picture.rectTransform;         // and grows under the mouse
             picture.gameObject.AddComponent<UiMouseClickSound>();
         }
 
@@ -203,6 +252,16 @@ namespace EcoQuest
             image.type = Image.Type.Sliced;
             image.preserveAspect = false;
             image.color = color;
+            return image.rectTransform;
+        }
+
+        // A box with a drawn frame. The corners keep their shape at any size (sliced picture).
+        static RectTransform Frame(Transform parent, string name, string picture, Vector2 position, Vector2 size, float thinner)
+        {
+            var image = Picture(parent, name, Resources.Load<Sprite>(picture), position, size);
+            image.type = Image.Type.Sliced;
+            image.preserveAspect = false;
+            image.pixelsPerUnitMultiplier = thinner;
             return image.rectTransform;
         }
 

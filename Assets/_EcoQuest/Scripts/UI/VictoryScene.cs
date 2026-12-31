@@ -15,6 +15,8 @@ namespace EcoQuest
         public static int PendingMapReveal;
         // Bits 0/1/2 = Clear / Perfect Sort / No Respawn earned for the first time by this clear.
         public static int NewTrophyMask;
+        // The same bits, for every trophy reached in this run, new or not. -1 = no run yet.
+        public static int RunTrophyMask = -1;
         // True when this level's avatars were already unlocked by an earlier clear.
         public static bool AvatarsAlreadyUnlocked;
         public static string SeedRewardAccount;
@@ -167,7 +169,10 @@ namespace EcoQuest
             var earnedTrophies = new bool[kinds.Length];
             for (int i = 0; i < 3; i++)
             {
-                bool got = Achievements.Has(kinds[i], level);
+                // only what was reached in this run; a trophy from an earlier run stays grey here
+                bool got = VictoryState.RunTrophyMask >= 0
+                    ? (VictoryState.RunTrophyMask & (1 << i)) != 0
+                    : Achievements.Has(kinds[i], level);
                 earnedTrophies[i] = got;
                 if (achievementIcons != null && i < achievementIcons.Length && achievementIcons[i] != null)
                     achievementIcons[i].color = got ? Color.white : new Color(0.42f, 0.42f, 0.42f, 0.65f);
@@ -232,12 +237,13 @@ namespace EcoQuest
             }
 
             BuildConfetti();
-            SetupIntro(earnedTrophies);
+            // The seed page comes next, so there are no buttons yet. They come out after its Continue.
             if (VictoryState.SeedRewardsAvailable && VictoryState.SeedRewardAccount == PlayerProfile.AccountName)
             {
-                if (nextButton != null) nextButton.interactable = false;
-                if (homeButton != null) homeButton.interactable = false;
+                if (nextButton != null) nextButton.gameObject.SetActive(false);
+                if (homeButton != null) homeButton.gameObject.SetActive(false);
             }
+            SetupIntro(earnedTrophies);
 
             if (victoryChime != null || trophyChime != null)
             {
@@ -387,6 +393,17 @@ namespace EcoQuest
             introStarted = true;
             ButtonsReady = false;
             animTime = 0f;
+        }
+
+        // Called by the seed page after Continue: Next Level and Home come out now.
+        public void ShowButtons()
+        {
+            if (nextButton != null) nextButton.gameObject.SetActive(true);
+            if (homeButton != null) homeButton.gameObject.SetActive(VictoryState.Level < 4);
+            Add(nextButton != null ? nextButton.gameObject : null, animTime + 0.05f, 0.35f, fade: true, fromScale: 0.7f, scale: true, isButton: true);
+            Add(homeButton != null ? homeButton.gameObject : null, animTime + 0.15f, 0.35f, fade: true, fromScale: 0.7f, scale: true, isButton: true);
+            introStarted = true;
+            ButtonsReady = false;
         }
 
         void AddNewBadge(Transform trophy)
