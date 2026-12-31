@@ -347,6 +347,12 @@ namespace EcoQuest
                 VictoryState.NextScene = nextScene;
                 StartCoroutine(LeaveLevel(level));
             }
+            else if (sceneName == "level_new")
+            {
+                // The special map has no numbered campaign slot or story cutscene.
+                LevelProgress.Clear(sceneName);
+                StartCoroutine(LeaveSnowLevel());
+            }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
@@ -371,6 +377,13 @@ namespace EcoQuest
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
             ToggleOverlay(false, false);
+        }
+
+        private IEnumerator LeaveSnowLevel()
+        {
+            yield return new WaitForSecondsRealtime(1.1f);
+            Time.timeScale = 1f;
+            LoadingScreen.Go("Home");
         }
 
         private IEnumerator LeaveLevel(int level)
