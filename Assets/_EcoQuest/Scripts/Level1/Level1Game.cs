@@ -259,6 +259,8 @@ namespace EcoQuest
             if (body.position.y < -5.75f || (hasWater &&
                 (playerBody.bounds.min.y < waterHeight || ashi.transform.position.y < waterHeight)))
             {
+                if (hasWater && playerBody.bounds.min.y < waterHeight)
+                    WaterSplashFx.Show(playerBody.bounds.center, 1f);
                 Achievements.Respawned();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
@@ -449,6 +451,7 @@ namespace EcoQuest
                 Achievements.Respawned();
                 // Tide levels: the girl and Ashi disappear under the water and only reappear
                 // at the start after the tide has fully gone down.
+                if (girlTouched) WaterSplashFx.Show(playerBody.bounds.center, 1.12f);
                 if (girlTouched) HideGirlUnderTide();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
