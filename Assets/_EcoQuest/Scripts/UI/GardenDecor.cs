@@ -13,7 +13,7 @@ namespace EcoQuest
         public const int Count = 5;
 
         // shown on the shop cards, in the same order as the numbers above
-        public static readonly string[] Names = { "Rainbow", "Pinwheel", "Butterfly", "Flower", "Fireworks" };
+        public static readonly string[] Names = { "Rainbow", "Pinwheel", "Butterfly", "Tulip", "Fireworks" };
 
         // seed prices. A perfect run of the four levels gives 100 seeds in all (10 + 3 x 5 per level),
         // so the four decorations add up to exactly that: 10 + 20 + 30 + 40 = 100.

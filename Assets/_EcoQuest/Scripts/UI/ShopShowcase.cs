@@ -1,147 +1,150 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // The Garden Shop window that opens from the little stall under the player's avatar on Home.
-    // The page is a garden shopfront with a floral wooden sign, the seed wallet, and a
-    // display shelf with five places. Four places show Home's garden decorations (rainbow, pinwheel,
-    // butterfly, flower) that can be exchanged for seeds; the fifth is kept for the fireworks, which
-    // are the reward for clearing the new extra level (see GardenDecor.cs).
+    // The Garden Shop, opened from the little stall under the player's avatar on Home.
+    // It fills the whole screen, as if we stepped inside the stall, so no Home icon shows behind it.
+    //   stays still : the garden, the cabinet, and the roof with Back, the title and the seed counter
+    //   slides      : the shelves (mouse wheel, dragging, or the small slider on the right post)
+    // A decoration is grey and still until it is exchanged; then it gets its colours and moves.
+    //
+    // To add a decoration later: give it a number, a name and a price in GardenDecor.cs, put the number
+    // in OnShelves below, and draw it in BuildItem. Every three items make one more shelf by themselves.
     // Everything is built at run time, so the Home scene file does not change.
     public class ShopShowcase : MonoBehaviour
     {
-        // ---- layout (the page is 1920 x 1080; the shop card is 1740 x 970 in its middle) ----
-        const float CardW = 1740f, CardH = 970f;
-        const float SlotW = 236f, SlotH = 320f;
-        const float SlotStep = 310f;
-        const float PreviewY = 78f;
+        // the decorations on the shelves, cheapest first, and how many "Coming soon" places follow
+        static readonly int[] OnShelves = { GardenDecor.Flower, GardenDecor.Butterfly, GardenDecor.Pinwheel, GardenDecor.Rainbow };
+        const int ComingSoon = 2;
+        const int PerShelf = 3;
 
-        // ---- colours, taken from the stall picture and the other Home pages ----
-        static readonly Color Ink = new Color32(70, 100, 46, 255);
-        static readonly Color HintInk = new Color32(95, 127, 62, 255);
-        static readonly Color WarnInk = new Color32(184, 96, 52, 255);
-        static readonly Color Cream = new Color32(255, 249, 236, 255);
-        static readonly Color LeafBorder = new Color32(126, 190, 78, 255);
-        static readonly Color WindowFill = new Color32(255, 247, 228, 255);
-        static readonly Color WindowBorder = new Color32(233, 213, 173, 255);
-        static readonly Color CardFill = new Color32(255, 254, 249, 255);
-        static readonly Color CardBorder = new Color32(231, 211, 174, 255);
-        static readonly Color OwnedFill = new Color32(255, 252, 240, 255);
-        static readonly Color GoldBorder = new Color32(242, 193, 78, 255);
-        static readonly Color LockedFill = new Color32(247, 242, 231, 255);
-        static readonly Color LockedBorder = new Color32(221, 210, 188, 255);
-        static readonly Color LockedInk = new Color32(155, 164, 143, 255);
-        static readonly Color Wood = new Color32(232, 166, 92, 255);
-        static readonly Color WoodBorder = new Color32(156, 90, 42, 255);
-        static readonly Color PillFill = new Color32(255, 233, 190, 255);
-        static readonly Color PillBorder = new Color32(236, 205, 150, 255);
-        static readonly Color GoldText = new Color32(109, 77, 36, 255);
-        static readonly Color GoldPill = new Color32(248, 205, 95, 255);
-        static readonly Color GoldPillBorder = new Color32(214, 154, 51, 255);
-        static readonly Color GreenOutline = new Color32(63, 122, 30, 255);
-        static readonly Color BrownOutline = new Color32(94, 51, 21, 255);
-        static readonly Color DisabledTint = new Color32(196, 205, 186, 255);
+        // ---- layout: the picture is 1920 x 1080, and everything matters only in its middle 1500 ----
+        const float PageW = 1920f, PageH = 1080f;
+        const float Middle = 14f;            // the cabinet is a little right of the middle
+        const float StepX = 349f;            // between two items
+        const float FirstShelf = 457f;       // from the top of the screen to where the items stand
+        const float StepY = 302f;            // between two shelves
+        const float BelowLast = 140f;        // room under the last shelf
+        const float WheelStep = 18f;         // how far one step of the mouse wheel slides (smaller = slower)
+        const float WheelSmooth = 5f;        // how quickly it follows the wheel (smaller = softer)
+        const float TrackY = -83f, TrackHalf = 234f;
 
-        const string HintDefault = "Spend your seeds on garden decorations for Home.";
-        const string HintNoSeeds = "Not enough seeds yet - clear more levels to earn some!";
-        const string HintLocked = "The fireworks are the reward for clearing the new level.";
+        static readonly Color Brown = new Color32(96, 56, 34, 255);
+        static readonly Color BadgeBrown = new Color32(92, 42, 28, 255);
+        static readonly Color Paper = new Color32(255, 250, 234, 255);
+        static readonly Color SoonInk = new Color32(150, 134, 112, 255);
+        static readonly Color GreenEdge = new Color32(63, 122, 30, 255);
+        static readonly Color GreyEdge = new Color32(110, 120, 100, 255);
+
+        const string NoSeeds = "Not enough seeds yet. Clear more levels to earn some!";
 
         class Slot
         {
             public int item;
             public RectTransform root;
             public Vector2 home;
-            public Image body;
-            public Text name;
-            public RectTransform preview, pricePill, button, ownedBadge;
-            public Image priceFill, seedIcon, lockIcon, buttonArt, fireworks;
-            public Text priceText, buttonLabel;
-            public readonly List<Image> tinted = new List<Image>();
-            public readonly List<Color> tintBase = new List<Color>();
-            // pinwheel
-            public RectTransform spinHead;
-            public float spinAngle = -18f;
-            // butterfly
-            public RectTransform flyRoot, wingL, wingR;
-            public float wingPhase = 1.3f;
-            // fireworks
-            public int burstIndex;
-            public float burstTimer, burstPop;
+            public GameObject button, ownedBadge;
+            public Image buttonArt;
+            public Outline priceEdge;
+            public bool owned;
+            public readonly List<Image> parts = new List<Image>();       // every picture of the item ...
+            public readonly List<Sprite> colour = new List<Sprite>();    // ... in colour
+            public readonly List<Sprite> grey = new List<Sprite>();      // ... and in grey
+            public readonly List<RectTransform> sway = new List<RectTransform>();
+            public RectTransform spin, fly, wingL, wingR, glow;
+            public float phase;
         }
 
         Font font;
-        Sprite seed, lockArt, btnGreen, closeArt;
-        Sprite[] bursts;
-        Sprite[] decorArt;
+        Sprite seed, btnGreen, btnGrey;
         CanvasGroup group;
-        RectTransform cardRoot, wallet, hintRect;
-        Text hint;
-        SeedBalanceDisplay walletDisplay;
+        RectTransform room, content, knob, badge, toast;
+        CanvasGroup toastGroup;
+        Text seedCount, toastText;
+        ScrollRect scroll;
         readonly List<Slot> slots = new List<Slot>();
-        float hintPop;
+        int shownSeeds = -1;
+        float badgePulse, toastLeft, wheelLeft;
+        bool closing;
 
-        // ---------------- opening ----------------
+        // ---------------- opening and closing ----------------
         public static GameObject Create(Transform canvas)
         {
-            var page = new GameObject("ShopPage", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            var page = new GameObject("ShopPage", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster), typeof(CanvasGroup));
             page.transform.SetParent(canvas, false);
-            var dim = page.GetComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, .45f);
-            dim.rectTransform.sizeDelta = new Vector2(1920f, 1080f);
-            dim.raycastTarget = true;
-            var blocker = page.AddComponent<Button>();            // a click outside the stall closes the shop
-            blocker.transition = Selectable.Transition.None;
-            var nav = blocker.navigation; nav.mode = Navigation.Mode.None; blocker.navigation = nav;
+            var rt = (RectTransform)page.transform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
             var shop = page.AddComponent<ShopShowcase>();
-            blocker.onClick.AddListener(shop.Close);
             shop.Build();
-            shop.Reopen();
+            shop.Open();
             return page;
         }
 
         public static void Show(GameObject page)
         {
             if (page == null) return;
-            page.transform.SetAsLastSibling();
             page.SetActive(true);
-            page.GetComponent<ShopShowcase>().Reopen();
+            page.GetComponent<ShopShowcase>().Open();
         }
 
-        void Reopen()
+        void Open()
         {
+            transform.SetAsLastSibling();
+            var canvas = GetComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 3500;            // above Home and the settings gear (3000)
             StopAllCoroutines();
-            ClearPayingSeeds();
+            closing = false;
             for (int i = 0; i < slots.Count; i++)
             {
-                var s = slots[i];
-                s.root.localScale = Vector3.one * 1.18f;
-                s.root.localRotation = Quaternion.identity;
-                s.root.anchoredPosition = s.home;
+                slots[i].root.localScale = Vector3.one;
+                slots[i].root.anchoredPosition = slots[i].home;
             }
-            hintPop = 0f;
+            for (int i = room.childCount - 1; i >= 0; i--)
+                if (room.GetChild(i).name == "PayingSeed") Destroy(room.GetChild(i).gameObject);
+            toastLeft = 0f;
+            wheelLeft = 0f;
+            toastGroup.alpha = 0f;
+            shownSeeds = -1;
+            content.anchoredPosition = Vector2.zero;
+            scroll.velocity = Vector2.zero;
             Refresh();
-            if (group != null) group.alpha = 1f;
-            if (cardRoot != null) cardRoot.localScale = Vector3.one;
-            StartCoroutine(Appear());
+            StartCoroutine(Fade(true));
         }
 
         void Close()
         {
-            StopAllCoroutines();
-            ClearPayingSeeds();
-            gameObject.SetActive(false);
+            if (closing) return;
+            closing = true;
+            StartCoroutine(Fade(false));
         }
 
-        void ClearPayingSeeds()
+        IEnumerator Fade(bool open)
         {
-            for (int i = transform.childCount - 1; i >= 0; i--)
+            float time = open ? .28f : .18f;
+            for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
             {
-                var child = transform.GetChild(i);
-                if (child != null && child.name == "PayingSeed") Destroy(child.gameObject);
+                float k = Mathf.Clamp01(t / time);
+                if (!open) k = 1f - k;
+                k = 1f - (1f - k) * (1f - k);
+                group.alpha = k;
+                room.localScale = Vector3.one * (Cover() * Mathf.Lerp(1.05f, 1f, k));      // a small step into the shop
+                yield return null;
             }
+            group.alpha = open ? 1f : 0f;
+            room.localScale = Vector3.one * Cover();
+            if (!open) gameObject.SetActive(false);
+        }
+
+        // on a very wide window the picture grows until it fills the screen
+        float Cover()
+        {
+            return Mathf.Max(1f, ((RectTransform)transform).rect.width / PageW);
         }
 
         // ---------------- building ----------------
@@ -150,560 +153,389 @@ namespace EcoQuest
             font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             seed = Resources.Load<Sprite>("Victory/Seed");
-            lockArt = Resources.Load<Sprite>("HomeShop/Decor_Lock");
-            bursts = new[]
-            {
-                Resources.Load<Sprite>("HomeShop/Fireworks_01"),
-                Resources.Load<Sprite>("HomeShop/Fireworks_02"),
-                Resources.Load<Sprite>("HomeShop/Fireworks_03")
-            };
-            decorArt = new[]
-            {
-                Art("Rainbow"), Art("Pinwheel_1"), null, null, bursts[0]
-            };
-            btnGreen = SettingsPicture("Btn_Green");
-            closeArt = SettingsPicture("Close");
+            btnGreen = Resources.Load<Sprite>("Victory/Btn_Green");
+            btnGrey = Shop("Shop_Btn_Grey");
             group = GetComponent<CanvasGroup>();
 
-            // soft shadow under the stall card, then the cream card with its leaf-green frame
-            NewBox(transform, "Shadow", new Vector2(0f, -16f), new Vector2(CardW + 8f, CardH + 8f), 64,
-                new Color(0.10f, 0.18f, 0.05f, 0.30f), new Color(0, 0, 0, 0), 0f);
-            cardRoot = NewBox(transform, "StallCard", Vector2.zero, new Vector2(CardW, CardH), 62,
-                Cream, LeafBorder, 10f);
-            cardRoot.GetComponent<Image>().raycastTarget = true;          // a click on the card does nothing
-            var cardClick = cardRoot.gameObject.AddComponent<Button>();
-            cardClick.transition = Selectable.Transition.None;
-            var nav = cardClick.navigation; nav.mode = Navigation.Mode.None; cardClick.navigation = nav;
+            room = Empty(transform, "Room", Vector2.zero, new Vector2(PageW, PageH));
+            var back = Picture(room, "Garden", Shop("Shop_Back"), Vector2.zero, new Vector2(PageW, PageH));
+            back.raycastTarget = true;                                    // nothing behind the shop can be clicked
 
-            // the seed wallet sits in the top-right corner, beside the awning
-            walletDisplay = SeedBalanceDisplay.Create(cardRoot, new Vector2(670f, 330f), new Vector2(280f, 76f), 36);
-            wallet = walletDisplay != null ? (RectTransform)walletDisplay.transform : null;
+            BuildShelves();
+            BuildSlider();
 
-            // A framed garden shopfront, dressed with the same foliage as Home.
-            NewBox(cardRoot, "HeaderShadow", new Vector2(0f, 289f), new Vector2(1630f, 272f), 44,
-                new Color32(210, 192, 150, 120), Color.clear, 0f);
-            NewBox(cardRoot, "HeaderInset", new Vector2(0f, 300f), new Vector2(1630f, 272f), 42,
-                new Color32(239, 246, 219, 255), new Color32(196, 216, 162, 255), 4f);
-            NewBox(cardRoot, "HeaderInner", new Vector2(0f, 300f), new Vector2(1598f, 240f), 32,
-                new Color32(245, 250, 231, 255), new Color32(226, 235, 205, 255), 2f);
+            // the roof covers the shelves that slide up under it
+            var roof = Picture(room, "Roof", Shop("Shop_Roof"), new Vector2(0f, PageH * .5f - 95.6f), new Vector2(PageW, 191.25f));
+            roof.raycastTarget = true;
+            var title = Words(roof.transform, "Title", "Garden Shop", 78, Color.white, new Vector2(0f, 28f), new Vector2(640f, 110f));
+            Edge(title, Brown, 3.5f);
 
-            // Short cords suspend a layered wooden sign.
-            for (int i = 0; i < 2; i++)
-                NewBox(cardRoot, "SignCord" + i, new Vector2(-354f + i * 488f, 386f),
-                    new Vector2(8f, 65f), 4, WoodBorder, Color.clear, 0f);
-            NewBox(cardRoot, "SignShadow", new Vector2(-110f, 314f), new Vector2(680f, 130f), 32,
-                new Color32(154, 104, 54, 65), Color.clear, 0f);
-            var sign = NewBox(cardRoot, "Sign", new Vector2(-110f, 322f), new Vector2(680f, 130f), 30,
-                new Color32(234, 183, 112, 255), WoodBorder, 5f);
-            NewBox(sign, "InnerRim", Vector2.zero, new Vector2(650f, 102f), 22,
-                new Color32(243, 198, 135, 255), new Color32(255, 223, 172, 255), 3f);
-            var title = NewText(sign, "Title", "Garden Shop", 66, Color.white,
-                new Vector2(0f, 3f), new Vector2(610f, 105f));
-            AddOutline(title, BrownOutline, 1.8f);
-            NewText(cardRoot, "Welcome", "Little touches for a greener Home", 29, HintInk,
-                new Vector2(-110f, 218f), new Vector2(800f, 48f));
+            // the same Back button as on the Map: same picture, size and place (from the top-left corner of the screen)
+            var goBack = (RectTransform)MakeButton(transform, "Back", Shop("Shop_BackButton"), Vector2.zero, new Vector2(230f, 84.7f), Close).transform;
+            goBack.anchorMin = goBack.anchorMax = new Vector2(0f, 1f);
+            goBack.anchoredPosition = new Vector2(145f, -78.35f);
 
-            // Leaves and small daisies curl around the sign instead of an awning.
-            NewImage(cardRoot, "SignDaisyLeft", Resources.Load<Sprite>("HomeShop/Shop_DaisyBare"),
-                new Vector2(-438f, 366f), new Vector2(82f, 82f)).color = new Color32(225, 201, 250, 255);
-            NewImage(cardRoot, "SignDaisyRight", Resources.Load<Sprite>("HomeShop/Shop_DaisyBare"),
-                new Vector2(235f, 362f), new Vector2(72f, 72f)).color = new Color32(225, 201, 250, 255);
+            badge = Picture(roof.transform, "Seeds", Shop("Shop_Badge"), new Vector2(624f, 32f), new Vector2(236f, 101.5f)).rectTransform;
+            Picture(badge, "Seed", seed, new Vector2(-67f, 0f), new Vector2(64f, 64f));
+            seedCount = Words(badge, "Count", "0", 48, Color.white, new Vector2(34f, 0f), new Vector2(130f, 70f));
+            Edge(seedCount, BadgeBrown, 2.5f);
 
-            // A small flower box sits on the left ledge.
-            NewImage(cardRoot, "PlanterLeaves", Art("Leaf_1"), new Vector2(-660f, 308f), new Vector2(150f, 154f));
-            NewImage(cardRoot, "PlanterYellow", Art("Bloom_Yellow"), new Vector2(-690f, 310f), new Vector2(64f, 144f));
-            NewImage(cardRoot, "PlanterPink", Art("Bloom_Pink"), new Vector2(-628f, 296f), new Vector2(62f, 128f));
-            NewBox(cardRoot, "Planter", new Vector2(-660f, 224f), new Vector2(200f, 67f), 15,
-                new Color32(225, 175, 109, 255), WoodBorder, 3f);
-            NewBox(cardRoot, "PlanterLip", new Vector2(-660f, 253f), new Vector2(216f, 20f), 7,
-                new Color32(243, 202, 145, 255), WoodBorder, 2f);
-            NewImage(cardRoot, "PlanterDaisy", VictoryArt("Flower_Yellow"),
-                new Vector2(-660f, 225f), new Vector2(40f, 40f));
-            NewText(cardRoot, "WalletLabel", "Your seeds", 29, HintInk,
-                new Vector2(650f, 372f), new Vector2(290f, 45f));
-            if (wallet != null) wallet.anchoredPosition = new Vector2(650f, 305f);
-
-            // the display window with its wooden shelf
-            NewBox(cardRoot, "Window", new Vector2(0f, -116f), new Vector2(1630f, 444f), 40, WindowFill, WindowBorder, 5f);
-            NewBox(cardRoot, "Shelf", new Vector2(0f, -306f), new Vector2(1640f, 34f), 17, Wood, WoodBorder, 4f);
-
-            NewBox(cardRoot, "WindowTopRail", new Vector2(0f, 129f), new Vector2(1640f, 22f), 10, Wood, WoodBorder, 3f);
-            // the five places on the shelf: rainbow, pinwheel, butterfly, flower, fireworks
-            for (int i = 0; i < GardenDecor.Count; i++)
-                BuildSlot(i, new Vector2((i - 2) * SlotStep, -102f));
-
-            NewBox(cardRoot, "Footer", new Vector2(0f, -402f), new Vector2(1630f, 128f), 27,
-                new Color32(240, 245, 224, 255), new Color32(221, 231, 195, 255), 2f);
-            NewImage(cardRoot, "FooterLeaf", Art("Sprout_1"), new Vector2(-742f, -399f), new Vector2(58f, 70f));
-            hint = NewText(cardRoot, "Hint", HintDefault, 31, HintInk, new Vector2(-180f, -402f), new Vector2(1000f, 80f));
-            hintRect = hint.rectTransform;
-
-            if (wallet != null) wallet.SetAsLastSibling();
-            BuildBackButton();
-
-            // the red close button pinned on the top-right corner
-            var closeGo = new GameObject("Close", typeof(RectTransform));
-            var closeRt = (RectTransform)closeGo.transform;
-            closeRt.SetParent(cardRoot, false);
-            closeRt.sizeDelta = new Vector2(96f, 96f);
-            closeRt.anchoredPosition = new Vector2(798f, 420f);
-            var closeImg = NewImage(closeRt, "Art", closeArt, Vector2.zero, new Vector2(96f, 96f));
-            closeImg.raycastTarget = true;
-            var closeBtn = closeGo.AddComponent<Button>();
-            closeBtn.targetGraphic = closeImg;
-            var closeNav = closeBtn.navigation; closeNav.mode = Navigation.Mode.None; closeBtn.navigation = closeNav;
-            closeBtn.onClick.AddListener(Close);
-            closeGo.AddComponent<ButtonJuice>().art = closeImg.rectTransform;
-            closeGo.AddComponent<UiMouseClickSound>();
+            // a short message at the bottom ("Not enough seeds yet ...")
+            toast = Box(room, "Message", new Vector2(Middle, -470f), new Vector2(860f, 70f), 34, Brown, Paper, 4f);
+            toastText = Words(toast, "Text", "", 30, Color.white, Vector2.zero, new Vector2(830f, 60f));
+            toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
+            toastGroup.blocksRaycasts = false;
         }
 
-        void HeaderSprig(Vector2 position, float angle, float direction)
+        void BuildShelves()
         {
-            var leaf = NewImage(cardRoot, "HeaderLeaves", Art("Leaf_1"), position, new Vector2(104f, 112f));
-            leaf.rectTransform.localRotation = Quaternion.Euler(0f, 0f, angle);
-            leaf.rectTransform.localScale = new Vector3(direction, 1f, 1f);
+            int places = OnShelves.Length + ComingSoon;
+            int shelves = (places + PerShelf - 1) / PerShelf + 1;         // and one last shelf with the pots and the seed bag
+
+            var view = Empty(room, "Shelves", Vector2.zero, new Vector2(PageW, PageH));
+            var catcher = view.gameObject.AddComponent<Image>();          // catches the mouse for dragging and the wheel
+            catcher.color = Color.clear;
+            content = Empty(view, "Content", Vector2.zero, Vector2.zero);
+            content.anchorMin = content.anchorMax = content.pivot = new Vector2(.5f, 1f);
+            content.sizeDelta = new Vector2(PageW, FirstShelf + (shelves - 1) * StepY + BelowLast);
+            scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.elasticity = .08f;
+            scroll.decelerationRate = .05f;
+            scroll.scrollSensitivity = 0f;                                // the wheel is handled below: slow and smooth
+            view.gameObject.AddComponent<ShopWheel>().turned = lines => wheelLeft = Mathf.Clamp(wheelLeft - lines * WheelStep, -90f, 90f);
+
+            for (int i = 0; i < shelves; i++)
+            {
+                float y = ShelfY(i);
+                Picture(content, "ShelfShade" + i, Shop("Shop_ShelfShade"), new Vector2(Middle, y - 101f), new Vector2(1112f, 120f));
+                Picture(content, "Shelf" + i, Shop("Shop_Shelf"), new Vector2(Middle, y - 9f), new Vector2(1228f, 65.6f));
+            }
+            for (int i = 0; i < places; i++)
+            {
+                var at = new Vector2(Middle + (i % PerShelf - 1) * StepX, ShelfY(i / PerShelf));
+                if (i < OnShelves.Length) BuildSlot(OnShelves[i], at);
+                else BuildComingSoon(at);
+            }
+            var end = new Vector2(Middle, ShelfY(shelves - 1));
+            Shade(content, end + new Vector2(0f, 2f), 380f);
+            Picture(content, "Pots", Shop("Shop_Pots"), end + new Vector2(0f, 81f), new Vector2(376f, 170f));
         }
 
-        void BuildBackButton()
+        // where the items of a shelf stand, measured from the top of the sliding part
+        static float ShelfY(int shelf)
         {
-            var go = new GameObject("Back", typeof(RectTransform));
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(cardRoot, false);
-            rt.sizeDelta = new Vector2(310f, 106f);
-            rt.anchoredPosition = new Vector2(610f, -402f);
-            var art = NewImage(rt, "Art", btnGreen, Vector2.zero, new Vector2(310f, 106f));
-            art.preserveAspect = false;
-            art.raycastTarget = true;
-            var label = NewText(art.transform, "Label", "Back", 44, Color.white, new Vector2(0f, 3f), new Vector2(290f, 98f));
-            AddOutline(label, GreenOutline, 2.2f);
-            var button = go.AddComponent<Button>();
-            button.targetGraphic = art;
-            var nav = button.navigation; nav.mode = Navigation.Mode.None; button.navigation = nav;
-            button.onClick.AddListener(Close);
-            var juice = go.AddComponent<ButtonJuice>();
-            juice.art = art.rectTransform;
-            go.AddComponent<UiMouseClickSound>();
+            return -(FirstShelf + shelf * StepY);
         }
 
-        void BuildSlot(int item, Vector2 position)
+        void BuildSlider()
         {
-            var s = new Slot { item = item, home = position };
-            s.root = (RectTransform)new GameObject("Slot_" + GardenDecor.Names[item], typeof(RectTransform)).transform;
-            s.root.SetParent(cardRoot, false);
-            s.root.sizeDelta = new Vector2(SlotW, SlotH);
-            s.root.anchoredPosition = position;
+            Box(room, "SliderTrack", new Vector2(626f, TrackY), new Vector2(16f, TrackHalf * 2f + 130f), 8, new Color32(120, 72, 36, 90), Color.clear, 0f);
+            knob = Box(room, "SliderKnob", new Vector2(626f, TrackY + TrackHalf), new Vector2(28f, 130f), 14, Paper, Brown, 4f);
+            knob.GetComponent<Image>().raycastTarget = true;
+            var drag = knob.gameObject.AddComponent<ShopSliderKnob>();
+            drag.moved = delta =>
+            {
+                float s = Mathf.Max(.01f, knob.lossyScale.y);
+                scroll.velocity = Vector2.zero;
+                scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + delta / s / (TrackHalf * 2f));
+            };
+        }
 
-            NewBox(s.root, "Shadow", new Vector2(0f, -7f), new Vector2(SlotW, SlotH), 30,
-                new Color(0.25f, 0.18f, 0.08f, 0.14f), new Color(0, 0, 0, 0), 0f);
-            s.body = NewBox(s.root, "Body", Vector2.zero, new Vector2(SlotW, SlotH), 30, CardFill, CardBorder, 4f).GetComponent<Image>();
+        void BuildComingSoon(Vector2 at)
+        {
+            var mark = Words(content, "SoonMark", "?", 120, new Color32(205, 180, 148, 255), at + new Vector2(0f, 88f), new Vector2(160f, 150f));
+            Edge(mark, new Color32(255, 248, 232, 255), 2.5f);
+            var tag = Tag(content, at + new Vector2(0f, -66f), 64f);
+            Words(tag, "Name", "Coming soon", 27, SoonInk, Vector2.zero, new Vector2(186f, 50f));
+        }
 
-            s.preview = (RectTransform)new GameObject("Preview", typeof(RectTransform)).transform;
-            s.preview.SetParent(s.root, false);
-            s.preview.sizeDelta = Vector2.zero;
-            s.preview.anchoredPosition = new Vector2(0f, PreviewY);
-            BuildPreview(s);
+        void BuildSlot(int item, Vector2 at)
+        {
+            var s = new Slot { item = item, home = at, phase = slots.Count * 1.7f };
+            s.root = Empty(content, "Item_" + GardenDecor.Names[item], at, Vector2.zero);
+            BuildItem(s);
 
-            s.name = NewText(s.root, "Name", GardenDecor.Names[item], 31, Ink, new Vector2(0f, -10f), new Vector2(220f, 36f));
+            // the paper tag under the shelf: the name, and below it the price or "Owned"
+            var tag = Tag(s.root, new Vector2(0f, -86f), 104f);
+            Words(tag, "Name", GardenDecor.Names[item], 31, Brown, new Vector2(0f, 24f), new Vector2(186f, 46f));
 
-            // price pill: a seed picture and the price, or "Level reward" for the fireworks
-            s.pricePill = NewBox(s.root, "Price", new Vector2(0f, -52f), new Vector2(156f, 40f), 20, PillFill, PillBorder, 2f);
-            s.priceFill = s.pricePill.GetComponent<Image>();
-            s.seedIcon = NewImage(s.pricePill, "Seed", seed, new Vector2(-44f, 0f), new Vector2(26f, 26f));
-            s.priceText = NewText(s.pricePill, "Value", GardenDecor.Prices[item].ToString(), 25, GoldText,
-                new Vector2(16f, 0f), new Vector2(90f, 36f));
-
-            // the green Exchange button
-            var buttonGo = new GameObject("Exchange", typeof(RectTransform));
-            s.button = (RectTransform)buttonGo.transform;
-            s.button.SetParent(s.root, false);
-            s.button.sizeDelta = new Vector2(204f, 82f);
-            s.button.anchoredPosition = new Vector2(0f, -116f);
-            s.buttonArt = NewImage(s.button, "Art", btnGreen, Vector2.zero, new Vector2(204f, 82f));
-            s.buttonArt.preserveAspect = false;
-            s.buttonArt.raycastTarget = true;
-            s.buttonLabel = NewText(s.buttonArt.transform, "Label", "Exchange", 34, Color.white, new Vector2(0f, 2f), new Vector2(198f, 76f));
-            AddOutline(s.buttonLabel, GreenOutline, 2f);
-            var click = buttonGo.AddComponent<Button>();
-            click.targetGraphic = s.buttonArt;
-            var colors = click.colors;
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = new Color(0.88f, 0.88f, 0.88f);
-            colors.selectedColor = Color.white;
-            colors.fadeDuration = 0.08f;
-            click.colors = colors;
-            var nav = click.navigation; nav.mode = Navigation.Mode.None; click.navigation = nav;
             int picked = item;
-            click.onClick.AddListener(() => Exchange(picked));
-            var juice = buttonGo.AddComponent<ButtonJuice>();
-            juice.art = s.button;
-            juice.hoverScale = 1.07f;
-            juice.pressScale = 0.94f;
-            buttonGo.AddComponent<UiMouseClickSound>();
+            var at2 = new Vector2(0f, -20f);
+            var button = MakeButton(tag, "Exchange", btnGreen, at2, new Vector2(118f, 48f), () => Exchange(picked));
+            s.button = button.gameObject;
+            s.buttonArt = button.GetComponent<Image>();
+            Picture(button.transform, "Seed", seed, new Vector2(-23f, 1f), new Vector2(30f, 30f));
+            s.priceEdge = Edge(Words(button.transform, "Price", GardenDecor.Prices[item].ToString(), 29, Color.white,
+                new Vector2(16f, 1f), new Vector2(70f, 44f)), GreenEdge, 1.7f);
 
-            // the golden badge shown instead of price + button once the decoration is yours
-            s.ownedBadge = NewBox(s.root, "OwnedBadge", new Vector2(0f, -96f), new Vector2(206f, 58f), 29, GoldPill, GoldPillBorder, 3f);
-            var owned = NewText(s.ownedBadge, "Label", "Owned", 28, Color.white, new Vector2(0f, 2f), new Vector2(190f, 54f));
-            AddOutline(owned, BrownOutline, 2f);
-
+            var owned = Box(tag, "Owned", at2, new Vector2(112f, 44f), 22, new Color32(255, 205, 80, 255), new Color32(196, 120, 40, 255), 3f);
+            Edge(Words(owned, "Label", "Owned", 25, Color.white, new Vector2(0f, 1f), new Vector2(108f, 40f)), new Color32(140, 84, 30, 255), 1.5f);
+            s.ownedBadge = owned.gameObject;
             slots.Add(s);
         }
 
-        void BuildPreview(Slot s)
+        // every item stands on (0, 0) = the shelf
+        void BuildItem(Slot s)
         {
             switch (s.item)
             {
-                case GardenDecor.Rainbow:
-                {
-                    var bow = NewImage(s.preview, "Rainbow", decorArt[GardenDecor.Rainbow], Vector2.zero, new Vector2(190f, 98f));
-                    Tint(s, bow);
-                    break;
-                }
-                case GardenDecor.Pinwheel:
-                {
-                    var stick = NewImage(s.preview, "Stick", Art("PinwheelStick_1"), Vector2.zero, new Vector2(12f, 86f));
-                    stick.rectTransform.pivot = new Vector2(0.5f, 0f);
-                    stick.rectTransform.anchoredPosition = new Vector2(0f, -56f);
-                    Tint(s, stick);
-                    var head = NewImage(s.preview, "Head", decorArt[GardenDecor.Pinwheel], new Vector2(0f, 26f), new Vector2(90f, 90f));
-                    Tint(s, head);
-                    s.spinHead = head.rectTransform;
-                    break;
-                }
-                case GardenDecor.Butterfly:
-                {
-                    var wing = Art("Butterfly_Pink_Wing");
-                    var body = Art("Butterfly_Pink_Body");
-                    s.flyRoot = (RectTransform)new GameObject("Butterfly", typeof(RectTransform)).transform;
-                    s.flyRoot.SetParent(s.preview, false);
-                    s.flyRoot.sizeDelta = Vector2.zero;
-                    if (wing != null && body != null)
-                    {
-                        float k = 100f * 0.5f / wing.rect.width;        // the same proportions as on the lawn
-                        s.wingL = Wing(s, "LeftWing", wing, k, 1f);
-                        s.wingR = Wing(s, "RightWing", wing, k, 1f);
-                        Wing(s, "Body", body, k, 0.5f);
-                    }
-                    break;
-                }
                 case GardenDecor.Flower:
-                {
-                    var shadow = NewImage(s.preview, "Shadow", Art("Shadow"), new Vector2(-2f, -48f), new Vector2(112f, 42f));
-                    shadow.color = new Color(1f, 1f, 1f, .55f);
-                    Tint(s, shadow);
-                    var yellow = NewImage(s.preview, "TulipYellow", Art("Bloom_Yellow"), new Vector2(-25f, -52f), new Vector2(61f, 112f));
-                    yellow.rectTransform.pivot = new Vector2(0.5f, 0f);
-                    Tint(s, yellow);
-                    var pink = NewImage(s.preview, "TulipPink", Art("Bloom_Pink"), new Vector2(26f, -52f), new Vector2(53f, 96f));
-                    pink.rectTransform.pivot = new Vector2(0.5f, 0f);
-                    Tint(s, pink);
+                    Shade(s.root, new Vector2(0f, 2f), 256f);
+                    s.sway.Add(Stand(s, "Bloom_Pink", new Vector2(-62f, 2f), 82f));
+                    s.sway.Add(Stand(s, "Bloom_Purple", new Vector2(62f, 2f), 82f));
+                    s.sway.Add(Stand(s, "Bloom_Yellow", Vector2.zero, 96f));
                     break;
-                }
-                case GardenDecor.Fireworks:
-                {
-                    s.fireworks = NewImage(s.preview, "Burst", bursts[0], Vector2.zero, new Vector2(130f, 134f));
-                    Tint(s, s.fireworks);
-                    s.lockIcon = NewImage(s.preview, "Lock", lockArt, new Vector2(0f, 0f), new Vector2(48f, 64f));
+                case GardenDecor.Butterfly:
+                    Shade(s.root, new Vector2(0f, 4f), 175f);
+                    s.fly = Empty(s.root, "Butterfly", new Vector2(0f, 98f), Vector2.zero);
+                    s.wingL = Part(s, s.fly, "Butterfly_Pink_Wing", Vector2.zero, 112f, new Vector2(1f, .5f));
+                    s.wingR = Part(s, s.fly, "Butterfly_Pink_Wing", Vector2.zero, 112f, new Vector2(1f, .5f));
+                    s.wingR.localScale = new Vector3(-1f, 1f, 1f);
+                    Part(s, s.fly, "Butterfly_Pink_Body", Vector2.zero, 72.6f, new Vector2(.5f, .5f));
                     break;
-                }
+                case GardenDecor.Pinwheel:
+                    Shade(s.root, new Vector2(0f, 2f), 90f);
+                    Part(s, s.root, "PinwheelStick_2", Vector2.zero, 30f, new Vector2(.5f, 0f));
+                    s.spin = Part(s, s.root, "Pinwheel_2", new Vector2(0f, 136f), 186f, new Vector2(.5f, .5f));
+                    break;
+                case GardenDecor.Rainbow:
+                    s.glow = Part(s, s.root, "Rainbow", new Vector2(0f, 82f), 290f, new Vector2(.5f, .5f));
+                    break;
             }
         }
 
-        RectTransform Wing(Slot s, string name, Sprite sprite, float k, float pivotX)
+        RectTransform Stand(Slot s, string picture, Vector2 at, float width)
         {
-            var img = NewImage(s.flyRoot, name, sprite, Vector2.zero, new Vector2(sprite.rect.width * k, sprite.rect.height * k));
-            img.rectTransform.pivot = new Vector2(pivotX, 0.5f);
-            Tint(s, img);
-            return img.rectTransform;
+            return Part(s, s.root, picture, at, width, new Vector2(.5f, 0f));
         }
 
-        void Tint(Slot s, Image img)
+        RectTransform Part(Slot s, Transform parent, string picture, Vector2 at, float width, Vector2 pivot)
         {
-            s.tinted.Add(img);
-            s.tintBase.Add(img.color);
+            var colour = Resources.Load<Sprite>("HomeGarden/Garden_" + picture);
+            var grey = Shop("Grey_" + picture);
+            float height = colour != null ? width * colour.rect.height / colour.rect.width : width;
+            var image = Picture(parent, picture, colour, at, new Vector2(width, height));
+            image.rectTransform.pivot = pivot;
+            image.rectTransform.anchoredPosition = at;
+            s.parts.Add(image);
+            s.colour.Add(colour);
+            s.grey.Add(grey != null ? grey : colour);
+            return image.rectTransform;
         }
 
-        // ---------------- states ----------------
+        // ---------------- what the player owns ----------------
         void Refresh()
         {
-            var p = PlayerProfile.Current;
-            int seeds = Mathf.Max(0, p.seeds);
+            int seeds = Mathf.Max(0, PlayerProfile.Current.seeds);
             for (int i = 0; i < slots.Count; i++)
             {
                 var s = slots[i];
-                bool owned = GardenDecor.Owned(s.item);
-                bool reward = GardenDecor.IsReward(s.item);
-                int price = GardenDecor.Prices[s.item];
-                bool afford = seeds >= price;
-
-                s.body.sprite = UiShapes.Box(30,
-                    owned ? OwnedFill : reward ? LockedFill : CardFill,
-                    owned ? GoldBorder : reward ? LockedBorder : CardBorder, 4f);
-
-                // the fireworks stay grey and padlocked until the new level is cleared
-                bool grey = reward && !owned;
-                Color tint = grey ? new Color(0.60f, 0.62f, 0.58f, 1f) : Color.white;
-                for (int k = 0; k < s.tinted.Count; k++)
-                {
-                    Color b = s.tintBase[k];
-                    s.tinted[k].color = new Color(b.r * tint.r, b.g * tint.g, b.b * tint.b, grey ? b.a * 0.62f : b.a);
-                }
-                if (s.lockIcon != null) s.lockIcon.gameObject.SetActive(grey);
-                s.name.color = owned ? Ink : grey ? LockedInk : Ink;
-
-                s.pricePill.gameObject.SetActive(!owned);
-                s.button.gameObject.SetActive(!owned);
-                s.ownedBadge.gameObject.SetActive(owned);
-
-                if (owned)
-                {
-                    if (reward && s.fireworks != null)
-                    {
-                        s.burstIndex = 0;
-                        s.fireworks.sprite = bursts[0];
-                        s.burstTimer = 1f;
-                        s.burstPop = 0f;
-                        s.fireworks.rectTransform.localScale = Vector3.one;
-                        s.fireworks.rectTransform.localRotation = Quaternion.identity;
-                    }
-                    continue;
-                }
-
-                s.seedIcon.gameObject.SetActive(!reward);
-                if (reward)
-                {
-                    s.priceText.text = "Level reward";
-                    s.priceText.fontSize = 23;
-                    s.priceText.color = LockedInk;
-                    s.priceText.rectTransform.anchoredPosition = Vector2.zero;
-                    s.priceText.rectTransform.sizeDelta = new Vector2(150f, 36f);
-                    s.buttonLabel.text = "Locked";
-                    s.buttonArt.color = DisabledTint;
-                    s.buttonLabel.color = new Color(1f, 1f, 1f, 0.92f);
-                }
-                else
-                {
-                    s.priceText.text = price.ToString();
-                    s.priceText.fontSize = 29;
-                    s.priceText.color = afford ? GoldText : WarnInk;
-                    s.priceText.rectTransform.anchoredPosition = new Vector2(16f, 0f);
-                    s.priceText.rectTransform.sizeDelta = new Vector2(90f, 36f);
-                    s.buttonLabel.text = "Exchange";
-                    s.buttonArt.color = afford ? Color.white : DisabledTint;
-                    s.buttonLabel.color = Color.white;
-                }
-            }
-            if (hint != null)
-            {
-                hint.text = HintDefault;
-                hint.color = HintInk;
+                s.owned = GardenDecor.Owned(s.item);
+                bool enough = seeds >= GardenDecor.Prices[s.item];
+                for (int k = 0; k < s.parts.Count; k++) s.parts[k].sprite = s.owned ? s.colour[k] : s.grey[k];
+                s.button.SetActive(!s.owned);
+                s.ownedBadge.SetActive(s.owned);
+                s.buttonArt.sprite = enough ? btnGreen : btnGrey;
+                s.priceEdge.effectColor = enough ? GreenEdge : GreyEdge;
             }
         }
 
         void Exchange(int item)
         {
-            if (item < 0 || item >= slots.Count) return;
-            var s = slots[item];
-            if (GardenDecor.Owned(item)) return;
-            if (GardenDecor.IsReward(item))
-            {
-                Say(HintLocked, true);
-                StartCoroutine(Shake(s.root));
-                return;
-            }
+            if (closing) return;
+            var s = slots.Find(x => x.item == item);
+            if (s == null || GardenDecor.Owned(item)) return;
             if (!GardenDecor.CanAfford(item))
             {
-                Say(HintNoSeeds, true);
-                StartCoroutine(Shake(s.root));
+                Say(NoSeeds);
+                StartCoroutine(Shake(s));
                 return;
             }
             if (!GardenDecor.Buy(item)) return;
-
             Refresh();
-            Say(GardenDecor.Names[item] + " is yours! Look for it on Home.", false);
+            Say(GardenDecor.Names[item] + " is yours! Look for it on Home.");
             UiUnlockSound.Play();
-            StartCoroutine(Bounce(s.root));
-            StartCoroutine(PaySeeds(s.root));
+            StartCoroutine(Bounce(s));
+            StartCoroutine(PaySeeds(s));
         }
 
-        void Say(string words, bool warning)
+        void Say(string words)
         {
-            if (hint == null) return;
-            hint.text = words;
-            hint.color = warning ? WarnInk : HintInk;
-            hintPop = 1f;
+            toastText.text = words;
+            toastLeft = 2.4f;
         }
 
         // ---------------- little animations ----------------
         void Update()
         {
             float dt = Time.unscaledDeltaTime, t = Time.unscaledTime;
-            for (int i = 0; i < slots.Count; i++)
+            for (int i = 0; i < slots.Count; i++) if (slots[i].owned) Move(slots[i], t, dt);
+
+            int seeds = Mathf.Max(0, PlayerProfile.Current.seeds);
+            if (seeds != shownSeeds)
             {
-                var s = slots[i];
-                if (s.item == GardenDecor.Pinwheel && s.spinHead != null)
-                {
-                    s.spinAngle = Mathf.Repeat(s.spinAngle - 42f * dt, 360f);
-                    s.spinHead.localRotation = Quaternion.Euler(0f, 0f, s.spinAngle);
-                }
-                else if (s.item == GardenDecor.Butterfly && s.flyRoot != null && s.wingL != null)
-                {
-                    s.wingPhase += Mathf.Lerp(8f, 15f, Mathf.PerlinNoise(t * 0.5f, 3.3f)) * dt;
-                    float open = 0.5f + 0.5f * Mathf.Cos(s.wingPhase);
-                    float wing = Mathf.Lerp(0.18f, 1f, open);
-                    s.wingL.localScale = new Vector3(wing, 1f, 1f);
-                    s.wingR.localScale = new Vector3(-wing, 1f, 1f);
-                    s.flyRoot.anchoredPosition = new Vector2(Mathf.Sin(t * 0.9f + 1.2f) * 7f, Mathf.Sin(t * 1.6f) * 6f + (1f - open) * 2f);
-                    s.flyRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.8f) * 4f);
-                }
-                else if (s.item == GardenDecor.Fireworks && s.fireworks != null && GardenDecor.Owned(GardenDecor.Fireworks))
-                {
-                    s.burstTimer -= dt;
-                    if (s.burstTimer <= 0f)
-                    {
-                        s.burstTimer = 1.15f;
-                        s.burstIndex = (s.burstIndex + 1) % bursts.Length;
-                        if (bursts[s.burstIndex] != null) s.fireworks.sprite = bursts[s.burstIndex];
-                        s.burstPop = 1f;
-                    }
-                    s.burstPop = Mathf.MoveTowards(s.burstPop, 0f, dt * 3.2f);
-                    float pop = Mathf.Sin(s.burstPop * Mathf.PI) * 0.2f;
-                    float breathe = 1f + 0.035f * Mathf.Sin(t * 2.2f);
-                    s.fireworks.rectTransform.localScale = Vector3.one * (breathe + pop);
-                    s.fireworks.rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.1f) * 5f);
-                }
+                if (shownSeeds >= 0) badgePulse = 1f;
+                shownSeeds = seeds;
+                seedCount.text = seeds.ToString();
             }
-            if (hintPop > 0f && hintRect != null)
+            badgePulse = Mathf.MoveTowards(badgePulse, 0f, dt * 4f);
+            badge.localScale = Vector3.one * (1f + Mathf.Sin(badgePulse * Mathf.PI) * .09f);
+
+            toastLeft = Mathf.Max(0f, toastLeft - dt);
+            toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, toastLeft > 0f ? 1f : 0f, dt * 6f);
+
+            if (Mathf.Abs(wheelLeft) > .05f)
             {
-                hintPop = Mathf.MoveTowards(hintPop, 0f, dt * 4f);
-                hintRect.localScale = Vector3.one * (1f + Mathf.Sin(hintPop * Mathf.PI) * 0.05f);
+                float step = wheelLeft * (1f - Mathf.Exp(-WheelSmooth * dt));
+                wheelLeft -= step;
+                float end = Mathf.Max(0f, content.rect.height - PageH), y = content.anchoredPosition.y;
+                float next = Mathf.Clamp(y + step, 0f, end);
+                if ((next <= 0f && step < 0f) || (next >= end && step > 0f)) wheelLeft = 0f;      // already at the end
+                scroll.velocity = Vector2.zero;
+                content.anchoredPosition = new Vector2(content.anchoredPosition.x, next);
             }
+
+            float place = content.rect.height > PageH ? Mathf.Clamp01(scroll.verticalNormalizedPosition) : 1f;
+            knob.anchoredPosition = new Vector2(626f, TrackY + Mathf.Lerp(-TrackHalf, TrackHalf, place));
+
             if (Input.GetKeyDown(KeyCode.Escape)) Close();
         }
 
-        IEnumerator Appear()
+        static void Move(Slot s, float t, float dt)
         {
-            if (group == null) yield break;
-            group.alpha = 0f;
-            for (float t = 0f; t < .22f; t += Time.unscaledDeltaTime)
+            for (int i = 0; i < s.sway.Count; i++)                         // tulips sway in the wind
+                s.sway[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.5f + i * .9f) * 3.2f);
+            if (s.spin != null) s.spin.Rotate(0f, 0f, -48f * dt);          // the pinwheel turns
+            if (s.fly != null)                                             // the butterfly flaps its wings
             {
-                float k = Mathf.Clamp01(t / .22f);
-                float e = 1f - (1f - k) * (1f - k);
-                group.alpha = e;
-                if (cardRoot != null) cardRoot.localScale = Vector3.one * Mathf.Lerp(.94f, 1f, e);
-                yield return null;
+                s.phase += Mathf.Lerp(7f, 13f, Mathf.PerlinNoise(t * .5f, 3.3f)) * dt;
+                float open = Mathf.Lerp(.35f, 1f, .5f + .5f * Mathf.Cos(s.phase));
+                s.wingL.localScale = new Vector3(open, 1f, 1f);
+                s.wingR.localScale = new Vector3(-open, 1f, 1f);
+                s.fly.anchoredPosition = new Vector2(Mathf.Sin(t * .9f) * 8f, 102f + Mathf.Sin(t * 1.6f) * 7f);
+                s.fly.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * .8f) * 4f);
             }
-            group.alpha = 1f;
-            if (cardRoot != null) cardRoot.localScale = Vector3.one;
+            if (s.glow != null)                                            // the rainbow breathes softly
+                s.glow.localScale = Vector3.one * (1f + Mathf.Sin(t * 1.8f) * .03f);
         }
 
-        IEnumerator Bounce(RectTransform rt)
+        IEnumerator Bounce(Slot s)
         {
-            for (float t = 0f; t < .42f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .45f; t += Time.unscaledDeltaTime)
             {
-                float k = Mathf.Clamp01(t / .42f);
-                rt.localScale = Vector3.one * (1.18f + 0.10f * Mathf.Sin(k * Mathf.PI));
+                s.root.localScale = Vector3.one * (1f + .12f * Mathf.Sin(Mathf.Clamp01(t / .45f) * Mathf.PI));
                 yield return null;
             }
-            rt.localScale = Vector3.one * 1.18f;
+            s.root.localScale = Vector3.one;
         }
 
-        IEnumerator Shake(RectTransform rt)
+        IEnumerator Shake(Slot s)
         {
-            Vector2 home = rt.anchoredPosition;
             for (float t = 0f; t < .3f; t += Time.unscaledDeltaTime)
             {
                 float k = Mathf.Clamp01(t / .3f);
-                rt.anchoredPosition = home + new Vector2(Mathf.Sin(k * Mathf.PI * 5f) * 9f * (1f - k), 0f);
+                s.root.anchoredPosition = s.home + new Vector2(Mathf.Sin(k * Mathf.PI * 5f) * 9f * (1f - k), 0f);
                 yield return null;
             }
-            rt.anchoredPosition = home;
+            s.root.anchoredPosition = s.home;
         }
 
-        // a few seeds fly from the wallet to the new decoration, like a small payment
-        IEnumerator PaySeeds(RectTransform target)
+        // a few seeds fly from the counter to the new decoration, like a small payment
+        IEnumerator PaySeeds(Slot s)
         {
-            if (wallet == null) yield break;
-            Vector2 from = transform.InverseTransformPoint(wallet.TransformPoint(Vector3.zero));
-            Vector2 to = transform.InverseTransformPoint(target.TransformPoint(Vector3.zero));
-            for (int i = 0; i < 4; i++)
+            Vector2 from = room.InverseTransformPoint(badge.TransformPoint(new Vector3(-67f, 0f)));
+            Vector2 to = room.InverseTransformPoint(s.root.TransformPoint(new Vector3(0f, 80f)));
+            for (int i = 0; i < 5; i++)
             {
-                StartCoroutine(FlySeed(from, to, i));
-                yield return new WaitForSecondsRealtime(.07f);
+                StartCoroutine(FlySeed(from, to, i % 2 == 0 ? 1f : -1f));
+                yield return new WaitForSecondsRealtime(.08f);
             }
         }
 
-        IEnumerator FlySeed(Vector2 from, Vector2 to, int index)
+        IEnumerator FlySeed(Vector2 from, Vector2 to, float side)
         {
-            var go = new GameObject("PayingSeed", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(transform, false);
-            var img = go.GetComponent<Image>();
-            img.sprite = seed;
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-            var rt = img.rectTransform;
-            rt.sizeDelta = new Vector2(30f, 30f);
-            float side = index % 2 == 0 ? 1f : -1f;
-            float dur = .44f + index * .04f;
-            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            var rt = Picture(room, "PayingSeed", seed, from, new Vector2(44f, 44f)).rectTransform;
+            for (float t = 0f; t < .5f; t += Time.unscaledDeltaTime)
             {
-                float k = Mathf.Clamp01(t / dur);
-                float arc = Mathf.Sin(k * Mathf.PI);
-                rt.anchoredPosition = Vector2.Lerp(from, to, k) + new Vector2(side * 46f * arc, 86f * arc);
-                rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-26f * side, 26f * side, k));
-                float sc = Mathf.Lerp(1f, .55f, k);
-                rt.localScale = new Vector3(sc, sc, 1f);
+                float k = Mathf.Clamp01(t / .5f), arc = Mathf.Sin(k * Mathf.PI);
+                rt.anchoredPosition = Vector2.Lerp(from, to, k) + new Vector2(side * 40f * arc, 70f * arc);
+                rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-26f, 26f, k) * side);
+                rt.localScale = Vector3.one * Mathf.Lerp(1f, .6f, k);
                 yield return null;
             }
-            Destroy(go);
+            Destroy(rt.gameObject);
         }
 
         // ---------------- small helpers ----------------
-        static Sprite Art(string picture)
+        static Sprite Shop(string picture)
         {
-            var s = Resources.Load<Sprite>("HomeGarden/Garden_" + picture);
-            if (s == null) Debug.LogWarning("Shop picture missing: " + picture);
-            return s;
+            var sprite = Resources.Load<Sprite>("HomeShop/" + picture);
+            if (sprite == null) Debug.LogWarning("Shop picture missing: " + picture);
+            return sprite;
         }
 
-        static Sprite VictoryArt(string picture)
+        static RectTransform Empty(Transform parent, string name, Vector2 at, Vector2 size)
         {
-            return Resources.Load<Sprite>("Victory/" + picture);
+            var rt = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rt.SetParent(parent, false);
+            // things on the sliding part are measured from its top edge
+            if (name.StartsWith("Item_")) rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
+            rt.sizeDelta = size;
+            rt.anchoredPosition = at;
+            return rt;
         }
 
-        // Settings pictures (Close, Btn_Green) are plain textures in Resources, so make a sprite from them
-        static Sprite SettingsPicture(string name)
+        Image Picture(Transform parent, string name, Sprite sprite, Vector2 at, Vector2 size)
         {
-            var t = Resources.Load<Texture2D>("Settings/" + name);
-            if (t == null) { Debug.LogWarning("Shop picture missing: " + name); return null; }
-            return Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(.5f, .5f), 100f);
-        }
-
-        static Image NewImage(Transform parent, string name, Sprite sprite, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            var image = go.GetComponent<Image>();
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rt = image.rectTransform;
+            rt.SetParent(parent, false);
+            FromTop(rt, parent);
             image.sprite = sprite;
-            image.preserveAspect = true;
             image.raycastTarget = false;
-            image.rectTransform.anchoredPosition = position;
-            image.rectTransform.sizeDelta = size;
+            rt.sizeDelta = size;
+            rt.anchoredPosition = at;
             return image;
         }
 
-        static RectTransform NewBox(Transform parent, string name, Vector2 position, Vector2 size, int radius, Color fill, Color border, float borderWidth)
+        void FromTop(RectTransform rt, Transform parent)
         {
-            var image = NewImage(parent, name, UiShapes.Box(radius, fill, border, borderWidth), position, size);
+            if (content != null && parent == content) rt.anchorMin = rt.anchorMax = new Vector2(.5f, 1f);
+        }
+
+        RectTransform Box(Transform parent, string name, Vector2 at, Vector2 size, int radius, Color fill, Color border, float width)
+        {
+            var image = Picture(parent, name, UiShapes.Box(radius, fill, border, width), at, size);
             image.type = Image.Type.Sliced;
-            image.preserveAspect = false;
             return image.rectTransform;
         }
 
-        Text NewText(Transform parent, string name, string words, int size, Color colour, Vector2 position, Vector2 box)
+        // a paper tag with a thin inner line and a green sprout on its corner
+        RectTransform Tag(Transform parent, Vector2 at, float height)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var text = go.GetComponent<Text>();
+            var size = new Vector2(196f, height);
+            Box(parent, "TagShade", at + new Vector2(3f, -6f), size, 22, new Color32(110, 60, 26, 60), Color.clear, 0f);
+            var tag = Box(parent, "Tag", at, size, 22, new Color32(255, 247, 222, 255), Brown, 4f);
+            Box(tag, "Line", Vector2.zero, size - new Vector2(18f, 18f), 14, new Color32(255, 247, 222, 255), new Color32(236, 196, 140, 255), 2.5f);
+            Picture(tag, "Sprout", Resources.Load<Sprite>("HomeGarden/Garden_Sprout_1"), new Vector2(92f, height * .5f + 4f), new Vector2(40f, 36.8f));
+            return tag;
+        }
+
+        void Shade(Transform parent, Vector2 at, float width)
+        {
+            Picture(parent, "Shade", Shop("Shop_ItemShade"), at, new Vector2(width, 30f));
+        }
+
+        Text Words(Transform parent, string name, string words, int size, Color colour, Vector2 at, Vector2 box)
+        {
+            var text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            var rt = text.rectTransform;
+            rt.SetParent(parent, false);
+            FromTop(rt, parent);
             text.text = words;
             text.font = font;
             text.fontSize = size;
@@ -712,16 +544,47 @@ namespace EcoQuest
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
-            text.rectTransform.anchoredPosition = position;
-            text.rectTransform.sizeDelta = box;
+            rt.sizeDelta = box;
+            rt.anchoredPosition = at;
             return text;
         }
 
-        void AddOutline(Text text, Color edge, float distance)
+        static Outline Edge(Text text, Color colour, float width)
         {
-            var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = edge;
-            outline.effectDistance = new Vector2(distance, -distance);
+            var edge = text.gameObject.AddComponent<Outline>();
+            edge.effectColor = colour;
+            edge.effectDistance = new Vector2(width, -width);
+            return edge;
         }
+
+        Button MakeButton(Transform parent, string name, Sprite sprite, Vector2 at, Vector2 size, UnityEngine.Events.UnityAction click)
+        {
+            var image = Picture(parent, name, sprite, at, size);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
+            var nav = button.navigation; nav.mode = Navigation.Mode.None; button.navigation = nav;
+            button.onClick.AddListener(click);
+            var juice = image.gameObject.AddComponent<ButtonJuice>();     // grows under the mouse
+            juice.art = image.rectTransform;
+            image.gameObject.AddComponent<UiMouseClickSound>();
+            return button;
+        }
+    }
+
+    // The mouse wheel over the shelves.
+    public class ShopWheel : MonoBehaviour, IScrollHandler
+    {
+        public System.Action<float> turned;
+        public void OnScroll(PointerEventData e) { if (turned != null) turned(Mathf.Clamp(e.scrollDelta.y, -1f, 1f)); }
+    }
+
+    // The small slider on the right post of the shop: drag it up or down to move the shelves.
+    public class ShopSliderKnob : MonoBehaviour, IBeginDragHandler, IDragHandler
+    {
+        public System.Action<float> moved;
+        public void OnBeginDrag(PointerEventData e) { }
+        public void OnDrag(PointerEventData e) { if (moved != null) moved(e.delta.y); }
     }
 }
