@@ -196,6 +196,7 @@ namespace EcoQuest
                 p.y -= leaf.fallSpeed * dt;
                 if (p.y <= leafLandingY)
                 {
+                    WaterLeafRippleFx.Show(new Vector3(p.x, leafLandingY, 0f), 1f);
                     DeactivateLeaf(leaf);
                     continue;
                 }
