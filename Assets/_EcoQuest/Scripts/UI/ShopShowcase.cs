@@ -286,8 +286,8 @@ namespace EcoQuest
                 else BuildComingSoon(at);
             }
             var end = new Vector2(Middle, ShelfY(shelves - 1));
-            Shade(content, end + new Vector2(0f, 2f), 380f);
-            Picture(content, "Pots", Shop("Shop_Pots"), end + new Vector2(0f, 81f), new Vector2(376f, 170f));
+            Shade(content, end + new Vector2(0f, 2f), 270f);
+            Picture(content, "Pots", Shop("Shop_Pots"), end + new Vector2(0f, 56f), new Vector2(263f, 119f));
         }
 
         // where the items of a shelf stand, measured from the top of the sliding part
