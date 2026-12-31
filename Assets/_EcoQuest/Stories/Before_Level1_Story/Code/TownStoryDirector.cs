@@ -32,7 +32,7 @@ namespace EcoQuest
             foreach (var n in new[] { "Town_Grey", "Town_Front", "Town_Colour", "Town_Think1", "Town_Still", "Town_Clean" }) Share("Before_Level1_Story", n);
         }
 
-        protected override void Prepare() { colourTown = NewLayer("Town_Colour", "Shared_Story/StoryTownReveal"); }
+        protected override void Prepare() { gameObject.AddComponent<TownLevel1Sound>(); colourTown = NewLayer("Town_Colour", "Shared_Story/StoryTownReveal"); }
 
         protected override void OwnWords(Font font)
         {

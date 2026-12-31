@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1113061ed4ff45cd855113a9cfa00f76, type: 3}
+  m_Name: TownLevel1SoundBank
+  m_EditorClassIdentifier: 
+  birds: {fileID: 8300000, guid: 87cb51ce7b3f425788afd2f866f2d86b, type: 3}
+  leaves: {fileID: 8300000, guid: 667ec7a2f5bd4473a3508a386db3269d, type: 3}
+  footsteps: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
+  magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
+  sparkle: {fileID: 8300000, guid: 16f7efc1288671d4f90b5882c353e779, type: 3}
+  bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
+  beforeMusic: {fileID: 8300000, guid: 654a5cafb1602da4eaaa3b31a5a4e30d, type: 3}
+  softStep: {fileID: 8300000, guid: b2371b97f64e4ba18cd62b4988901091, type: 3}
+  afterMusic: {fileID: 8300000, guid: 39a89203395e8ea4f89bc176cae7adfa, type: 3}
+  jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
+  disappear: {fileID: 8300000, guid: f84960cf25a438e4f9e0ad0f1059e9f3, type: 3}
+  bubble: {fileID: 8300000, guid: 8b9c9c631e1d436d9d5791570bd2066c, type: 3}
+  hmm: {fileID: 8300000, guid: 88c65aa9c09544658a0b1110aee6e538, type: 3}
+  oh: {fileID: 8300000, guid: 1270872b30e215248bf64ef98be49c16, type: 3}
+  grow: {fileID: 8300000, guid: 1b530f97759d60f42b1a84f4a8722ab9, type: 3}

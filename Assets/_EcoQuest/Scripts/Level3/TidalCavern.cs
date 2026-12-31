@@ -12,6 +12,13 @@ namespace EcoQuest
         [SerializeField] private AudioClip tideLoop;
         [SerializeField] private float tideLoopVolume = .35f;
 
+        // Optional local basin. The original caverns flood across the whole map.
+        [SerializeField] private BoxCollider2D basin;
+        [SerializeField] private FloatingCrate tideCrate;
+
+        private bool InBasin(float x) =>
+            basin == null || (x >= basin.bounds.min.x && x <= basin.bounds.max.x);
+
         private Rigidbody2D playerBody;
         private Collider2D playerShape;
         private Vector3 waterStart;
@@ -53,6 +60,7 @@ namespace EcoQuest
             bool active = elapsed >= 30f && phase < 12f;
             float tide = active ? Mathf.Clamp01(Mathf.Min(phase, 12f - phase) / 4f) : 0f;
             float surface = Mathf.Lerp(dryHeight, floodHeight, tide);
+            if (tideCrate != null) tideCrate.SetWaterHeight(surface);
             water.localPosition = waterStart + Vector3.up * (surface - dryHeight);
 
             if (tideAudio != null)
@@ -66,8 +74,9 @@ namespace EcoQuest
             }
             else if (!waiting && active)
             {
-                bool girlInWater = playerShape.bounds.min.y < surface;
-                bool ashiInWater = level.ashi.transform.position.y < surface - .06f;
+                bool girlInWater = InBasin(playerBody.position.x) && playerShape.bounds.min.y < surface;
+                Vector3 dog = level.ashi.transform.position;
+                bool ashiInWater = InBasin(dog.x) && dog.y < surface - .06f;
                 if (girlInWater || ashiInWater)
                 {
                     waiting = true;

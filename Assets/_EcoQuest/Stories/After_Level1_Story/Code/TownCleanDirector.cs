@@ -37,6 +37,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<TownLevel1Sound>().after = true;
             bareTown = NewLayer("Town_Bare", "Shared_Story/StoryTownReveal");
             greenTown = NewGrowLayer("Town_Bright", "Town_Grow");
             var sway = Picture("Town_Sway");
