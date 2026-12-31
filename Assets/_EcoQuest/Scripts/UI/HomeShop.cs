@@ -5,7 +5,7 @@ namespace EcoQuest
 {
     // The shop button on Home: a small seed stall under the player's avatar.
     // It grows under the mouse and makes the same click sound as the medal, the book and the notice board.
-    // The shop page (seeds and decorations) is made in the next step; until then a click only makes the sound.
+    // The balance is shown inside the shop, never on Home.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeShop : MonoBehaviour
     {
@@ -33,6 +33,43 @@ namespace EcoQuest
             go.AddComponent<HomeShop>().Build(picture, bookButton.GetComponentInChildren<Text>(true));
         }
 
+        GameObject shopPage;
+
+        void OpenShop()
+        {
+            if (shopPage != null) { shopPage.SetActive(true); shopPage.transform.SetAsLastSibling(); return; }
+            var shade = SeedRewardPage.Box(transform.parent, "ShopPage", Vector2.zero,
+                new Vector2(1920f, 1080f), new Color(0f, 0f, 0f, .45f));
+            shade.GetComponent<Image>().raycastTarget = true;
+            shopPage = shade.gameObject;
+            var panel = SeedRewardPage.Box(shade, "ShopPanel", Vector2.zero,
+                new Vector2(960f, 700f), new Color32(239, 250, 215, 255));
+            ShopText(panel, "Garden Shop", new Vector2(0f, 285f), 52);
+            SeedBalanceDisplay.Create(panel);
+            var close = SeedRewardPage.Box(panel, "Close", new Vector2(0f, -270f),
+                new Vector2(220f, 70f), new Color32(188, 220, 123, 255));
+            close.GetComponent<Image>().raycastTarget = true;
+            close.gameObject.AddComponent<Button>().onClick.AddListener(() => shopPage.SetActive(false));
+            ShopText(close, "Back", Vector2.zero, 32);
+            close.gameObject.AddComponent<UiMouseClickSound>();
+        }
+
+        static void ShopText(Transform parent, string text, Vector2 position, int size)
+        {
+            var go = new GameObject(text, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var label = go.GetComponent<Text>();
+            label.text = text;
+            label.font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
+            if (label.font == null) label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.fontSize = size;
+            label.color = new Color32(70, 100, 46, 255);
+            label.alignment = TextAnchor.MiddleCenter;
+            label.raycastTarget = false;
+            label.rectTransform.sizeDelta = new Vector2(850f, 80f);
+            label.rectTransform.anchoredPosition = position;
+        }
+
         void Build(Sprite picture, Text labelStyle)
         {
             var root = (RectTransform)transform;
@@ -45,6 +82,7 @@ namespace EcoQuest
 
             var button = gameObject.AddComponent<Button>();
             button.targetGraphic = art;
+            button.onClick.AddListener(OpenShop);
             var nav = button.navigation; nav.mode = Navigation.Mode.None; button.navigation = nav;
             gameObject.AddComponent<ButtonJuice>().art = art.rectTransform;       // grows under the mouse
             gameObject.AddComponent<UiMouseClickSound>();                         // the click sound

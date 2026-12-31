@@ -33,6 +33,7 @@ namespace EcoQuest
         public bool seenPortalStory;        // the last story, before the Ending, has been shown (see PortalCleanDirector.cs)
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
+        public int seeds;                   // shared by victory rewards and the Home wallet
 
         public const int MaxLevel = 4;
 

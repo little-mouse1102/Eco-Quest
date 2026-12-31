@@ -67,6 +67,13 @@ namespace EcoQuest
             bool newPerfect = !wrongSort && (p.perfectMask & bit) == 0;
             bool newNoRespawn = !respawned && (p.noRespawnMask & bit) == 0;
             VictoryState.NewTrophyMask = (newClear ? 1 : 0) | (newPerfect ? 2 : 0) | (newNoRespawn ? 4 : 0);
+            int previousSeeds = Mathf.Max(0, p.seeds);
+            int trophySeeds = (newClear ? 5 : 0) + (newPerfect ? 5 : 0) + (newNoRespawn ? 5 : 0);
+            p.seeds = (int)System.Math.Min(int.MaxValue, (long)previousSeeds + 10 + trophySeeds);
+            VictoryState.SeedRewardAccount = PlayerProfile.AccountName;
+            VictoryState.SeedsBeforeReward = previousSeeds;
+            VictoryState.SeedsAfterReward = p.seeds;
+            VictoryState.SeedRewardsAvailable = true;
             // Only a first clear that actually unlocks a new next level should make the Map
             // replay the grey-next-level reveal. Replaying an old level must leave the Map intact.
             if (newClear && p.levelsCleared < level)

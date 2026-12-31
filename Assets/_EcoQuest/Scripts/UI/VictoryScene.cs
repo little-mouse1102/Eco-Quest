@@ -17,6 +17,9 @@ namespace EcoQuest
         public static int NewTrophyMask;
         // True when this level's avatars were already unlocked by an earlier clear.
         public static bool AvatarsAlreadyUnlocked;
+        public static string SeedRewardAccount;
+        public static int SeedsBeforeReward, SeedsAfterReward;
+        public static bool SeedRewardsAvailable;
 
         static string PendingMapRevealKey => "EcoQuest.MapReveal." + PlayerProfile.AccountName;
 
@@ -101,6 +104,18 @@ namespace EcoQuest
         RectTransform confettiRoot;
         System.Random rng = new System.Random();
         float elapsed;
+        bool seedPageStarted;
+        float seedPageDelay;
+
+        void LateUpdate()
+        {
+            if (!ButtonsReady || seedPageStarted || !VictoryState.SeedRewardsAvailable ||
+                VictoryState.SeedRewardAccount != PlayerProfile.AccountName) return;
+            seedPageDelay += Time.unscaledDeltaTime;
+            if (seedPageDelay < 1.2f) return;
+            seedPageStarted = true;
+            SeedRewardPage.Show(this);
+        }
 
         void Start()
         {
@@ -218,6 +233,11 @@ namespace EcoQuest
 
             BuildConfetti();
             SetupIntro(earnedTrophies);
+            if (VictoryState.SeedRewardsAvailable && VictoryState.SeedRewardAccount == PlayerProfile.AccountName)
+            {
+                if (nextButton != null) nextButton.interactable = false;
+                if (homeButton != null) homeButton.interactable = false;
+            }
 
             if (victoryChime != null || trophyChime != null)
             {
