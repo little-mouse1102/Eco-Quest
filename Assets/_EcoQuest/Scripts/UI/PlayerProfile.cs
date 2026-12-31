@@ -18,7 +18,7 @@ namespace EcoQuest
         public int age;                     // 0 = not set
         public int levelsCleared;           // 0-4: highest level finished
         public int avatarUnlockSeen;        // 0-4: highest avatar tier whose unlock effect has already been shown
-        public int homeGardenSeen;          // 0-4: garden stage already shown on Home (see HomeGarden.cs)
+        public int homeGardenSeen;          // not used any more: the garden now shows what the player chose in the shop
         public int noticeSeen;              // newest notice board update already opened (red dot, see HomeNotice.cs)
         public int achievementSeenMask;     // 12 bits: achievements whose unlock effect has already been shown
         public bool profileSaved;           // false for a new player (Home shows "Click to edit")
@@ -35,6 +35,7 @@ namespace EcoQuest
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
         public int seeds;                   // shared by victory rewards and the Home wallet
         public int decorMask;               // garden decorations owned from the shop (see GardenDecor.cs)
+        public int decorUsed;               // which of them the player put on Home (same bits)
         public int newLevelCleared;         // 1 once the new extra level is cleared: unlocks the fireworks decoration
 
         public const int MaxLevel = 4;

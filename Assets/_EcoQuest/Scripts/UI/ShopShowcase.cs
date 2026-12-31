@@ -11,6 +11,8 @@ namespace EcoQuest
     //   stays still : the garden, the cabinet, and the roof with Back, the title and the seed counter
     //   slides      : the shelves (mouse wheel, dragging, or the small slider on the right post)
     // A decoration is grey and still until it is exchanged; then it gets its colours and moves.
+    // An owned decoration has a Use button. The choice goes to Home only after Save and Yes.
+    // Back becomes Save as soon as the choice is different from what is on Home.
     //
     // To add a decoration later: give it a number, a name and a price in GardenDecor.cs, put the number
     // in OnShelves below, and draw it in BuildItem. Every three items make one more shelf by themselves.
@@ -18,8 +20,8 @@ namespace EcoQuest
     public class ShopShowcase : MonoBehaviour
     {
         // the decorations on the shelves, cheapest first, and how many "Coming soon" places follow
-        static readonly int[] OnShelves = { GardenDecor.Flower, GardenDecor.Butterfly, GardenDecor.Pinwheel, GardenDecor.Rainbow };
-        const int ComingSoon = 2;
+        static readonly int[] OnShelves = { GardenDecor.Flower, GardenDecor.Butterfly, GardenDecor.Pinwheel, GardenDecor.Rainbow, GardenDecor.Fireworks };
+        const int ComingSoon = 1;
         const int PerShelf = 3;
 
         // ---- layout: the picture is 1920 x 1080, and everything matters only in its middle 1500 ----
@@ -38,8 +40,11 @@ namespace EcoQuest
         static readonly Color Paper = new Color32(255, 250, 234, 255);
         static readonly Color SoonInk = new Color32(150, 134, 112, 255);
         static readonly Color GreenEdge = new Color32(63, 122, 30, 255);
+        static readonly Color WarnRed = new Color32(214, 48, 49, 255);       // "you cannot do this"
+        static readonly Color GoodGreen = new Color32(63, 135, 40, 255);     // "it is yours"
         static readonly Color GreyEdge = new Color32(110, 120, 100, 255);
 
+        const string TooMany = "You can use 4 decorations at most. Take one off first.";
         const string NoSeeds = "Not enough seeds yet. Clear more levels to earn some!";
 
         class Slot
@@ -47,7 +52,7 @@ namespace EcoQuest
             public int item;
             public RectTransform root;
             public Vector2 home;
-            public GameObject button, ownedBadge;
+            public GameObject button, use, inUse;
             public Image buttonArt;
             public Outline priceEdge;
             public bool owned;
@@ -55,8 +60,12 @@ namespace EcoQuest
             public readonly List<Sprite> colour = new List<Sprite>();    // ... in colour
             public readonly List<Sprite> grey = new List<Sprite>();      // ... and in grey
             public readonly List<RectTransform> sway = new List<RectTransform>();
-            public RectTransform spin, fly, wingL, wingR, glow;
-            public float phase;
+            public RectTransform spin, fly, wingL, wingR;
+            public ShopRainbow rainbow;       // the rainbow
+            public GameObject still;             // the grey fireworks
+            public FireworkBurst burst;          // the real ones
+            public int nextBurst;
+            public float phase, wait;
         }
 
         Font font;
@@ -67,6 +76,10 @@ namespace EcoQuest
         Text seedCount, toastText;
         ScrollRect scroll;
         readonly List<Slot> slots = new List<Slot>();
+        Image leaveArt;
+        Sprite backArt, saveArt;
+        GameObject ask;
+        int saved, chosen;                   // the decorations on Home, and the ones chosen now (one bit for each)
         int shownSeeds = -1;
         float badgePulse, toastLeft, wheelLeft;
         bool closing;
@@ -100,8 +113,13 @@ namespace EcoQuest
             canvas.sortingOrder = 3500;            // above Home and the settings gear (3000)
             StopAllCoroutines();
             closing = false;
+            ask.SetActive(false);
+            saved = chosen = GardenDecor.UsedMask;
             for (int i = 0; i < slots.Count; i++)
             {
+                slots[i].wait = 0f;
+                if (slots[i].burst != null) slots[i].burst.Hide();
+                if (slots[i].rainbow != null) slots[i].rainbow.Restart();
                 slots[i].root.localScale = Vector3.one;
                 slots[i].root.anchoredPosition = slots[i].home;
             }
@@ -117,11 +135,30 @@ namespace EcoQuest
             StartCoroutine(Fade(true));
         }
 
-        void Close()
+        // for the new-player guide (see HomeTutorial.cs)
+        public RectTransform SeedCounter { get { return badge; } }
+        public RectTransform LeaveButton { get { return leaveArt.rectTransform; } }
+
+        public void Close()
         {
             if (closing) return;
             closing = true;
             StartCoroutine(Fade(false));
+        }
+
+        // the button in the top-left corner: Back when nothing changed, Save when the choice is different
+        void Leave()
+        {
+            if (closing) return;
+            if (chosen == saved) Close();
+            else ask.SetActive(true);
+        }
+
+        void SaveAndClose()
+        {
+            if (closing) return;
+            GardenDecor.SaveUsed(chosen);
+            Close();
         }
 
         IEnumerator Fade(bool open)
@@ -171,9 +208,13 @@ namespace EcoQuest
             Edge(title, Brown, 3.5f);
 
             // the same Back button as on the Map: same picture, size and place (from the top-left corner of the screen)
-            var goBack = (RectTransform)MakeButton(transform, "Back", Shop("Shop_BackButton"), Vector2.zero, new Vector2(230f, 84.7f), Close).transform;
-            goBack.anchorMin = goBack.anchorMax = new Vector2(0f, 1f);
-            goBack.anchoredPosition = new Vector2(145f, -78.35f);
+            backArt = Shop("Shop_BackButton");
+            saveArt = Shop("Shop_SaveButton");
+            var leave = MakeButton(transform, "Leave", backArt, Vector2.zero, new Vector2(230f, 84.7f), Leave);
+            leaveArt = leave.GetComponent<Image>();
+            var corner = leaveArt.rectTransform;
+            corner.anchorMin = corner.anchorMax = new Vector2(0f, 1f);
+            corner.anchoredPosition = new Vector2(145f, -78.35f);
 
             badge = Picture(roof.transform, "Seeds", Shop("Shop_Badge"), new Vector2(624f, 32f), new Vector2(236f, 101.5f)).rectTransform;
             Picture(badge, "Seed", seed, new Vector2(-67f, 0f), new Vector2(64f, 64f));
@@ -181,10 +222,34 @@ namespace EcoQuest
             Edge(seedCount, BadgeBrown, 2.5f);
 
             // a short message at the bottom ("Not enough seeds yet ...")
-            toast = Box(room, "Message", new Vector2(Middle, -470f), new Vector2(860f, 70f), 34, Brown, Paper, 4f);
-            toastText = Words(toast, "Text", "", 30, Color.white, Vector2.zero, new Vector2(830f, 60f));
+            toast = Box(room, "Message", new Vector2(Middle, -470f), new Vector2(860f, 70f), 34, Color.white, WarnRed, 4f);
+            toastText = Words(toast, "Text", "", 30, WarnRed, Vector2.zero, new Vector2(830f, 60f));
             toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
             toastGroup.blocksRaycasts = false;
+
+            BuildAsk();
+        }
+
+        // "Save your garden?" with Yes and No, on the same blue card as the save question in the levels
+        void BuildAsk()
+        {
+            var shade = Picture(transform, "AskSave", null, Vector2.zero, Vector2.zero);
+            shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = Vector2.one;
+            shade.color = new Color(0f, 0f, 0f, .43f);
+            shade.raycastTarget = true;
+            ask = shade.gameObject;
+
+            var paper = Resources.Load<Texture2D>("Settings/Panel_Blue");
+            float height = paper != null ? 640f * paper.height / paper.width : 440f;
+            var card = Picture(shade.transform, "Card", paper == null ? null : Sprite.Create(paper,
+                new Rect(0f, 0f, paper.width, paper.height), new Vector2(.5f, .5f), 100f), Vector2.zero, new Vector2(640f, height));
+            Edge(Words(card.transform, "Question", "Save your garden?", 50, Color.white, new Vector2(0f, 58f), new Vector2(560f, 80f)),
+                new Color32(87, 135, 189, 255), 3f);
+            var yes = MakeButton(card.transform, "Yes", btnGreen, new Vector2(-135f, -78f), new Vector2(220f, 83.75f), SaveAndClose);
+            Edge(Words(yes.transform, "Label", "Yes", 46, Color.white, new Vector2(0f, 2f), new Vector2(200f, 70f)), GreenEdge, 2.5f);
+            var no = MakeButton(card.transform, "No", Resources.Load<Sprite>("Victory/Btn_Blue"), new Vector2(135f, -78f), new Vector2(220f, 97.8f), Close);
+            Edge(Words(no.transform, "Label", "No", 46, Color.white, new Vector2(0f, 3f), new Vector2(200f, 70f)), new Color32(52, 96, 150, 255), 2.5f);
+            ask.SetActive(false);
         }
 
         void BuildShelves()
@@ -259,7 +324,7 @@ namespace EcoQuest
             s.root = Empty(content, "Item_" + GardenDecor.Names[item], at, Vector2.zero);
             BuildItem(s);
 
-            // the paper tag under the shelf: the name, and below it the price or "Owned"
+            // the paper tag under the shelf: the name, and below it the price or Use / In use
             var tag = Tag(s.root, new Vector2(0f, -86f), 104f);
             Words(tag, "Name", GardenDecor.Names[item], 31, Brown, new Vector2(0f, 24f), new Vector2(186f, 46f));
 
@@ -272,9 +337,15 @@ namespace EcoQuest
             s.priceEdge = Edge(Words(button.transform, "Price", GardenDecor.Prices[item].ToString(), 29, Color.white,
                 new Vector2(16f, 1f), new Vector2(70f, 44f)), GreenEdge, 1.7f);
 
-            var owned = Box(tag, "Owned", at2, new Vector2(112f, 44f), 22, new Color32(255, 205, 80, 255), new Color32(196, 120, 40, 255), 3f);
-            Edge(Words(owned, "Label", "Owned", 25, Color.white, new Vector2(0f, 1f), new Vector2(108f, 40f)), new Color32(140, 84, 30, 255), 1.5f);
-            s.ownedBadge = owned.gameObject;
+            // after buying: Use (green), then In use (gold); a click changes one into the other
+            var use = MakeButton(tag, "Use", btnGreen, at2, new Vector2(118f, 48f), () => Choose(picked));
+            Edge(Words(use.transform, "Label", "Use", 29, Color.white, new Vector2(0f, 1f), new Vector2(110f, 44f)), GreenEdge, 1.7f);
+            s.use = use.gameObject;
+            var inUse = MakeButton(tag, "InUse", UiShapes.Box(23, new Color32(255, 205, 80, 255), new Color32(196, 120, 40, 255), 3.5f),
+                at2, new Vector2(118f, 46f), () => Choose(picked));
+            inUse.GetComponent<Image>().type = Image.Type.Sliced;
+            Edge(Words(inUse.transform, "Label", "In use", 27, Color.white, new Vector2(0f, 1f), new Vector2(110f, 42f)), new Color32(140, 84, 30, 255), 1.6f);
+            s.inUse = inUse.gameObject;
             slots.Add(s);
         }
 
@@ -303,7 +374,11 @@ namespace EcoQuest
                     s.spin = Part(s, s.root, "Pinwheel_2", new Vector2(0f, 136f), 186f, new Vector2(.5f, .5f));
                     break;
                 case GardenDecor.Rainbow:
-                    s.glow = Part(s, s.root, "Rainbow", new Vector2(0f, 82f), 290f, new Vector2(.5f, .5f));
+                    s.rainbow = ShopRainbow.Create(s.root, new Vector2(0f, 82f), 290f);
+                    break;
+                case GardenDecor.Fireworks:
+                    s.still = Picture(s.root, "Fireworks", Shop("Grey_Fireworks_01"), new Vector2(0f, 82f), new Vector2(146f, 150f)).gameObject;
+                    s.burst = FireworkBurst.Create(s.root);
                     break;
             }
         }
@@ -338,10 +413,34 @@ namespace EcoQuest
                 bool enough = seeds >= GardenDecor.Prices[s.item];
                 for (int k = 0; k < s.parts.Count; k++) s.parts[k].sprite = s.owned ? s.colour[k] : s.grey[k];
                 s.button.SetActive(!s.owned);
-                s.ownedBadge.SetActive(s.owned);
+                if (s.rainbow != null) s.rainbow.SetOwned(s.owned);
+                if (s.still != null) s.still.SetActive(!s.owned);
+                bool on = (chosen & (1 << s.item)) != 0;
+                s.use.SetActive(s.owned && !on);
+                s.inUse.SetActive(s.owned && on);
                 s.buttonArt.sprite = enough ? btnGreen : btnGrey;
                 s.priceEdge.effectColor = enough ? GreenEdge : GreyEdge;
             }
+            bool changed = chosen != saved;
+            leaveArt.sprite = changed ? saveArt : backArt;
+            leaveArt.rectTransform.sizeDelta = new Vector2(230f, changed ? 73f : 84.7f);
+        }
+
+        // Use <-> In use. Nothing is saved until the player says Yes.
+        void Choose(int item)
+        {
+            if (closing || !GardenDecor.Owned(item)) return;
+            int bit = 1 << item;
+            if ((chosen & bit) == 0)
+            {
+                int count = 0;
+                for (int i = 0; i < GardenDecor.Count; i++) if ((chosen & (1 << i)) != 0) count++;
+                var s = slots.Find(x => x.item == item);
+                if (count >= GardenDecor.MaxInUse) { Say(TooMany, true); StartCoroutine(Shake(s)); return; }
+                StartCoroutine(Bounce(s));
+            }
+            chosen ^= bit;
+            Refresh();
         }
 
         void Exchange(int item)
@@ -351,20 +450,24 @@ namespace EcoQuest
             if (s == null || GardenDecor.Owned(item)) return;
             if (!GardenDecor.CanAfford(item))
             {
-                Say(NoSeeds);
+                Say(NoSeeds, true);
                 StartCoroutine(Shake(s));
                 return;
             }
             if (!GardenDecor.Buy(item)) return;
             Refresh();
-            Say(GardenDecor.Names[item] + " is yours! Look for it on Home.");
+            Say(GardenDecor.Names[item] + " is yours! Click Use to put it on Home.", false);
             UiUnlockSound.Play();
             StartCoroutine(Bounce(s));
             StartCoroutine(PaySeeds(s));
         }
 
-        void Say(string words)
+        // a white message with red words for a problem, and green words for good news
+        void Say(string words, bool problem)
         {
+            var colour = problem ? WarnRed : GoodGreen;
+            toast.GetComponent<Image>().sprite = UiShapes.Box(34, Color.white, colour, 4f);
+            toastText.color = colour;
             toastText.text = words;
             toastLeft = 2.4f;
         }
@@ -381,6 +484,7 @@ namespace EcoQuest
                 if (shownSeeds >= 0) badgePulse = 1f;
                 shownSeeds = seeds;
                 seedCount.text = seeds.ToString();
+                Refresh();                       // the price buttons turn green or grey
             }
             badgePulse = Mathf.MoveTowards(badgePulse, 0f, dt * 4f);
             badge.localScale = Vector3.one * (1f + Mathf.Sin(badgePulse * Mathf.PI) * .09f);
@@ -402,7 +506,11 @@ namespace EcoQuest
             float place = content.rect.height > PageH ? Mathf.Clamp01(scroll.verticalNormalizedPosition) : 1f;
             knob.anchoredPosition = new Vector2(626f, TrackY + Mathf.Lerp(-TrackHalf, TrackHalf, place));
 
-            if (Input.GetKeyDown(KeyCode.Escape)) Close();
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (ask.activeSelf) ask.SetActive(false);        // back to the shelves, nothing decided
+                else Leave();
+            }
         }
 
         static void Move(Slot s, float t, float dt)
@@ -419,8 +527,15 @@ namespace EcoQuest
                 s.fly.anchoredPosition = new Vector2(Mathf.Sin(t * .9f) * 8f, 102f + Mathf.Sin(t * 1.6f) * 7f);
                 s.fly.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * .8f) * 4f);
             }
-            if (s.glow != null)                                            // the rainbow breathes softly
-                s.glow.localScale = Vector3.one * (1f + Mathf.Sin(t * 1.8f) * .03f);
+            if (s.burst != null)                                           // a firework opens every few seconds
+            {
+                s.wait -= dt;
+                if (s.wait <= 0f)
+                {
+                    s.wait = 3.6f;
+                    s.burst.Open(s.nextBurst++, new Vector2(0f, 82f), 150f, 74f, .7f);
+                }
+            }
         }
 
         IEnumerator Bounce(Slot s)

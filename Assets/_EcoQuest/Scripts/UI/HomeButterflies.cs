@@ -6,7 +6,7 @@ namespace EcoQuest
 {
     // Two small groups of butterflies on Home: one on Tayin's left, one on Ashi's right.
     // A butterfly is made of a body and two wings. Only the wings open and close, so the body keeps its shape.
-    // The right group comes after Level 3 and the left group after Level 4. The first time, they fly in from the side.
+    // They are there only when the player uses the Butterfly from the Garden Shop. Then they fly in from the sides.
     public class HomeButterflies : MonoBehaviour
     {
         const float FlyInTime = 3f;

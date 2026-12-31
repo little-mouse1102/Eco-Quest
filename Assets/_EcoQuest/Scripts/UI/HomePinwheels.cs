@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // A small group of three toy pinwheels in the lawn on the right side of Home. They come back to life
-    // with the player's progress, in the same way as the map:
+    // A small group of three toy pinwheels in the lawn on the right side of Home. They are there only when
+    // the player uses the Pinwheel from the Garden Shop (see HomeGarden.cs). Their states:
     //   0 = grey and still      1 = in colour, still      2 = in colour and spinning
     // The speed goes up and down like real wind, and each pinwheel has its own speed.
     public class HomePinwheels : MonoBehaviour
@@ -100,8 +100,33 @@ namespace EcoQuest
         public void Show(int state)
         {
             StopAllCoroutines();
-            for (int i = 0; i < wheels.Count; i++) SetGrey(wheels[i], state == Grey ? 1f : 0f);
+            for (int i = 0; i < wheels.Count; i++)
+            {
+                SetGrey(wheels[i], state == Grey ? 1f : 0f);
+                wheels[i].root.localScale = Vector3.one;
+            }
             spin = spinTarget = state == Spinning ? 1f : 0f;
+        }
+
+        // The pinwheels were just put on Home: they pop up one after another, grey and still.
+        // HomeGarden then calls ChangeTo twice: first the colours come, then they start to turn.
+        public void Arrive()
+        {
+            Show(Grey);
+            for (int i = 0; i < wheels.Count; i++) StartCoroutine(PopUp(wheels[i], i * 0.18f));
+        }
+
+        IEnumerator PopUp(Wheel w, float delay)
+        {
+            w.root.localScale = Vector3.zero;
+            yield return new WaitForSecondsRealtime(delay);
+            for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
+            {
+                float k = t / 0.5f - 1f;
+                w.root.localScale = Vector3.one * (1f + 2.7f * k * k * k + 1.7f * k * k);
+                yield return null;
+            }
+            w.root.localScale = Vector3.one;
         }
 
         // change to a state softly (used right after a level is cleared)

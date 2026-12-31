@@ -42,6 +42,13 @@ namespace EcoQuest
             else ShopShowcase.Show(shopPage);
         }
 
+        // the new-player guide opens the shop too (see HomeTutorial.cs)
+        public ShopShowcase OpenForGuide()
+        {
+            OpenShop();
+            return shopPage != null ? shopPage.GetComponent<ShopShowcase>() : null;
+        }
+
         void Build(Sprite picture, Text labelStyle)
         {
             var root = (RectTransform)transform;
