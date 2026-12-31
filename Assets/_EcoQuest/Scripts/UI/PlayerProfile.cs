@@ -34,6 +34,8 @@ namespace EcoQuest
         public bool seenHomeTutorial;       // for the new-player tutorial later
         public int clearMask, perfectMask, noRespawnMask;   // achievements: bit n-1 = level n (see Achievements.cs)
         public int seeds;                   // shared by victory rewards and the Home wallet
+        public int decorMask;               // garden decorations owned from the shop (see GardenDecor.cs)
+        public int newLevelCleared;         // 1 once the new extra level is cleared: unlocks the fireworks decoration
 
         public const int MaxLevel = 4;
 

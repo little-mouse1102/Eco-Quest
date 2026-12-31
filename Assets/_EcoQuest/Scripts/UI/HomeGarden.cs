@@ -11,6 +11,8 @@ namespace EcoQuest
     //   Level 2 -> flower buds, and the pinwheels start to spin
     //   Level 3 -> all tulips are open, and butterflies come to the right side
     //   Level 4 -> butterflies come to the left side, and a rainbow appears
+    // A decoration bought in the Garden Shop (see GardenDecor.cs) also comes to the lawn:
+    // flowers bloom, the pinwheels turn, butterflies fly in and the rainbow appears, even before its level.
     // Every plant sways softly in the wind. The first time Home opens after a level is cleared,
     // the plants grow into the new stage one after another.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
@@ -54,6 +56,7 @@ namespace EcoQuest
         HomeButterflies butterflies;
         HomePinwheels pinwheels;
         Coroutine growing;
+        bool shownLeft, shownRight, shownRainbow;
 
         // Put the garden on the lawn, just in front of the picnic mat. The rainbow goes behind Tayin and Ashi.
         public static void Ensure()
@@ -76,10 +79,25 @@ namespace EcoQuest
             Build();
         }
 
+        void OnEnable()
+        {
+            GardenDecor.Changed += OnDecorChanged;      // the Garden Shop reports every new decoration
+        }
+
+        void OnDisable()
+        {
+            GardenDecor.Changed -= OnDecorChanged;
+        }
+
+        static int Stage()
+        {
+            return Mathf.Clamp(PlayerProfile.Current.levelsCleared, 0, LastStage);
+        }
+
         void Start()
         {
             var p = PlayerProfile.Current;
-            int stage = Mathf.Clamp(p.levelsCleared, 0, LastStage);
+            int stage = Stage();
             int seen = Mathf.Clamp(p.homeGardenSeen, 0, stage);
             Show(seen);
             if (stage > seen) growing = StartCoroutine(GrowFrom(seen, stage));
@@ -147,12 +165,14 @@ namespace EcoQuest
         // ---------------- stages ----------------
         bool Grows(int i, int stage)
         {
+            if (GardenDecor.Owned(GardenDecor.Flower)) return true;    // a bought flower makes every tulip bloom
             return stage >= 1 || i % 2 == 0;          // only some sprouts at the start
         }
 
         // which picture plant i uses at this stage
         string Picture(int i, int stage)
         {
+            if (GardenDecor.Owned(GardenDecor.Flower)) return "Bloom_" + Colours[i];
             if (stage == 0) return "Sprout_" + (i % 2 + 1);
             if (stage == 1) return "Leaf_" + (i % 2 + 1);
             return (stage == 2 ? "Bud_" : "Bloom_") + Colours[i];
@@ -173,11 +193,12 @@ namespace EcoQuest
             if (!on) return;
 
             string picture = Picture(i, stage);
-            float height = stage == 0 ? 44f : stage == 1 ? 78f : stage == 2 ? 108f : 122f;
+            bool bloom = picture.StartsWith("Bloom_");
+            float height = bloom ? 122f : stage == 0 ? 44f : stage == 1 ? 78f : 108f;
             plant.art.sprite = Art(picture);
             plant.art.enabled = plant.art.sprite != null;
             Fit(plant.art, height * plant.size);
-            plant.shadow.sizeDelta = stage <= 1 ? new Vector2(50f, 19f) : new Vector2(68f, 26f);
+            plant.shadow.sizeDelta = stage <= 1 && !bloom ? new Vector2(50f, 19f) : new Vector2(68f, 26f);
             plant.root.localScale = Scale(i, 1f);
         }
 
@@ -189,6 +210,7 @@ namespace EcoQuest
 
         static int Wind(int stage)
         {
+            if (GardenDecor.Owned(GardenDecor.Pinwheel)) return HomePinwheels.Spinning;
             return stage == 0 ? HomePinwheels.Grey : stage == 1 ? HomePinwheels.Coloured : HomePinwheels.Spinning;
         }
 
@@ -196,9 +218,15 @@ namespace EcoQuest
         {
             for (int i = 0; i < plants.Count; i++) Dress(i, stage);
             pinwheels.Show(Wind(stage));
-            butterflies.Show(stage >= 4, stage >= 3);
-            rainbow.gameObject.SetActive(stage >= LastStage);
+            bool bought = GardenDecor.Owned(GardenDecor.Butterfly);
+            bool left = stage >= 4 || bought;
+            bool right = stage >= 3 || bought;
+            butterflies.Show(left, right);
+            shownLeft = left; shownRight = right;
+            bool bow = stage >= LastStage || GardenDecor.Owned(GardenDecor.Rainbow);
+            rainbow.gameObject.SetActive(bow);
             rainbow.color = Color.white;
+            shownRainbow = bow;
         }
 
         IEnumerator GrowFrom(int from, int to)
@@ -225,12 +253,54 @@ namespace EcoQuest
             }
             if (Wind(to) != Wind(from)) pinwheels.ChangeTo(Wind(to));
             yield return new WaitForSecondsRealtime(GrowTime);
-            if (from < 3 && to >= 3) butterflies.FlyIn(false);     // right side
+            bool bought = GardenDecor.Owned(GardenDecor.Butterfly);
+            if (!bought && from < 3 && to >= 3) { butterflies.FlyIn(false); shownRight = true; }     // right side
             if (from < 4 && to >= 4)
             {
-                butterflies.FlyIn(true);                           // left side
-                yield return FadeInRainbow();
+                if (!bought) { butterflies.FlyIn(true); shownLeft = true; }                        // left side
+                if (!shownRainbow) { yield return FadeInRainbow(); shownRainbow = true; }
             }
+        }
+
+        // A decoration was bought in the Garden Shop (or the fireworks reward arrived):
+        // bring the new piece to the lawn at once, with the same little entrance as after a level.
+        void OnDecorChanged()
+        {
+            if (plants.Count == 0 || rainbow == null) return;
+            if (growing != null) { StopCoroutine(growing); growing = null; }
+            StopAllCoroutines();
+            int stage = Stage();
+            bool bought = GardenDecor.Owned(GardenDecor.Butterfly);
+            bool wantBow = stage >= LastStage || GardenDecor.Owned(GardenDecor.Rainbow);
+            bool wantLeft = stage >= 4 || bought;
+            bool wantRight = stage >= 3 || bought;
+            bool newBow = wantBow && !shownRainbow;
+            bool newLeft = wantLeft && !shownLeft;
+            bool newRight = wantRight && !shownRight;
+            Show(stage);
+            if (newRight) butterflies.FlyIn(false);
+            if (newLeft) butterflies.FlyIn(true);
+            if (newBow)
+            {
+                rainbow.gameObject.SetActive(false);
+                StartCoroutine(FadeInRainbow());
+            }
+            if (plants.Count > 0) StartCoroutine(WakeUp());
+        }
+
+        // the whole lawn gives a small happy bounce when a new decoration arrives
+        IEnumerator WakeUp()
+        {
+            for (float t = 0f; t < .45f; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / .45f);
+                float s = 1f + 0.10f * Mathf.Sin(k * Mathf.PI) * (1f - k * .3f);
+                for (int i = 0; i < plants.Count; i++)
+                    if (plants[i].art.gameObject.activeSelf) plants[i].root.localScale = Scale(i, s);
+                yield return null;
+            }
+            for (int i = 0; i < plants.Count; i++)
+                if (plants[i].art.gameObject.activeSelf) plants[i].root.localScale = Scale(i, 1f);
         }
 
         IEnumerator GrowOne(int i, bool hadPlant, int to)
