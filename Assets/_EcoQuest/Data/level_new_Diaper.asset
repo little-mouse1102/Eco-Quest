@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20000000000000000000000000000002, type: 3}
-  m_Name: Diaper
+  m_Name: level_new_Diaper
   m_EditorClassIdentifier:
   displayName: Diaper
   description: Other waste. Look for the black bin.
