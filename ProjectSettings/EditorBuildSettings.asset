@@ -68,4 +68,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/level_new.unity
     guid: b34280a59fb8589fac7e7723c65f3e54
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/New_Year_Story.unity
+    guid: b0020e89f9ba438a9df2ecce4727aece
   m_configObjects: {}

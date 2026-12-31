@@ -18,7 +18,8 @@ namespace EcoQuest
             "Assets/_EcoQuest/Scenes/Before_Level3_Story.unity",
             "Assets/_EcoQuest/Scenes/After_Level3_Story.unity",
             "Assets/_EcoQuest/Scenes/Before_Level4_Story.unity",
-            "Assets/_EcoQuest/Scenes/After_Level4_Story.unity"
+            "Assets/_EcoQuest/Scenes/After_Level4_Story.unity",
+            "Assets/_EcoQuest/Scenes/New_Year_Story.unity"
         };
 
         [InitializeOnLoadMethod]
