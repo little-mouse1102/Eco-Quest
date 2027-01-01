@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: level_new
   m_EditorClassIdentifier:
   levelName: Snowbound
-  totalTrashCount: 10
+  totalTrashCount: 12
   placedTrash:
   - {fileID: 11400000, guid: 150a866f176f5a1fa02b1b12f90e63a9, type: 2}
   - {fileID: 11400000, guid: 26cf817a048a523595f929ad25565696, type: 2}
@@ -21,7 +21,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b5f35f269f0353e7b800a02c23e35027, type: 2}
   - {fileID: 11400000, guid: 50fde027640b559d8cd1bf0ec9a2cc95, type: 2}
   - {fileID: 11400000, guid: 76a51dfa4a085c2095c3dcca30f73c92, type: 2}
-  - {fileID: 11400000, guid: 123b3f0b07a355d68d0b208a502ccbe6, type: 2}
+  - {fileID: 11400000, guid: 32e116b964c35aeab7f15023660c0bba, type: 2}
   - {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
   - {fileID: 11400000, guid: a846d524af8156e8a8bc981065664406, type: 2}
   - {fileID: 11400000, guid: c90a3208a3f6593fb378441683f48736, type: 2}
+  - {fileID: 11400000, guid: a805b2176afa5181aadd324ca6afb945, type: 2}
+  - {fileID: 11400000, guid: f938c245206f5129aadc0492c74a7893, type: 2}

@@ -23,10 +23,17 @@ namespace EcoQuest
         private bool wasRaised;
         private float delay;
         private float ropeLength;
+        private float pulleyRadius;
+        private float initialSpan;
+        [SerializeField] private BoxCollider2D landing;
+        [SerializeField] private BoxCollider2D platform;
+        private bool returning;
 
         private void Start()
         {
             ropeLength = rope.GetComponent<SpriteRenderer>().sprite.bounds.size.y;
+            pulleyRadius = pulley.GetComponent<SpriteRenderer>().bounds.extents.x;
+            initialSpan = pulley.position.y - deck.position.y;
             wasRaised = lever.Lowered;
         }
 
@@ -49,6 +56,15 @@ namespace EcoQuest
             if (raised && !wasRaised) delay = boardingTime;
             wasRaised = raised;
             delay = Mathf.Max(0f, delay - Time.fixedDeltaTime);
+            // On returning to the checkpoint after a fall, call the car back
+            // even if the counterweight is already at the bottom of the basin.
+            if (!held && player.bounds.center.x < landing.bounds.max.x &&
+                player.bounds.min.y <= landing.bounds.max.y + .12f)
+                returning = true;
+            if (returning && player.IsTouching(platform) &&
+                player.bounds.min.y >= deck.position.y - .3f)
+                returning = false;
+            held |= returning;
             lift.SetLowered(!held && raised && delay <= 0f);
             lift.IntermediateStop = !held && !lift.Lowered
                 ? (Vector2?)middleStop.position : null;
@@ -57,6 +73,8 @@ namespace EcoQuest
         private void LateUpdate()
         {
             float span = Mathf.Max(0f, pulley.position.y - deck.position.y);
+            float turn = (initialSpan - span) / pulleyRadius * Mathf.Rad2Deg;
+            pulley.localRotation = Quaternion.Euler(0f, 0f, turn);
             rope.position = (pulley.position + deck.position) * .5f;
             Vector3 scale = rope.localScale;
             scale.y = span / ropeLength;

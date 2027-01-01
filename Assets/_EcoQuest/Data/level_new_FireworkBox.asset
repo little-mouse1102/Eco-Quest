@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20000000000000000000000000000002, type: 3}
+  m_Name: level_new_FireworkBox
+  m_EditorClassIdentifier:
+  displayName: Firework box
+  description: Other waste. Look for the black bin.
+  category: 3
+  icon: {fileID: 21300000, guid: f6b4e8c3f09958a5aebb1b8707fac6a5, type: 3}
+  pickupSfx: {fileID: 8300000, guid: e1dbfbe83b725a5c80ca5c0d2813b505, type: 3}

@@ -7,7 +7,9 @@ namespace EcoQuest
     {
         [SerializeField] private AshiCompanion ashi;
         [SerializeField] private PlayerController player;
+        [SerializeField] private Rigidbody2D movingAnchor;
         private Rigidbody2D body;
+        internal RailMotion Carrier => movingAnchor != null ? movingAnchor.GetComponent<RailMotion>() : null;
         private BoxCollider2D deck;
 
         public Vector2 CurrentPosition => body.position;
@@ -33,7 +35,17 @@ namespace EcoQuest
             var hinge = gameObject.AddComponent<HingeJoint2D>();
             hinge.autoConfigureConnectedAnchor = false;
             hinge.anchor = Vector2.zero;
-            hinge.connectedAnchor = body.position;
+            if (movingAnchor == null)
+            {
+                hinge.connectedAnchor = body.position;
+                return;
+            }
+
+            // The moving pulley carries the hinge, leaving the deck free to tip under load.
+            hinge.connectedBody = movingAnchor;
+            hinge.connectedAnchor = Vector2.zero;
+            hinge.limits = new JointAngleLimits2D { min = -10f, max = 10f };
+            hinge.useLimits = true;
         }
 
         private void FixedUpdate()

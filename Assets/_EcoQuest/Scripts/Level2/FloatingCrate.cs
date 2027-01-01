@@ -7,7 +7,10 @@ namespace EcoQuest
     {
         [SerializeField] private BoxCollider2D solid;
         [SerializeField] private float waterHeight = -4.14f;
+        [SerializeField] private BoxCollider2D dropShelf;
+        [SerializeField] private Transform floatChannel;
         private Rigidbody2D body;
+        private float drySurface;
         private Vector2 start;
         private bool falling;
         private bool tidal;
@@ -16,6 +19,7 @@ namespace EcoQuest
         {
             body = GetComponent<Rigidbody2D>();
             start = body.position;
+            drySurface = waterHeight;
             LockHorizontal(true);
         }
 
@@ -46,7 +50,7 @@ namespace EcoQuest
             Bounds crate = solid.bounds;
             Bounds character = player.bounds;
             float gap = Mathf.Max(crate.min.x - character.max.x, character.min.x - crate.max.x);
-            return !IsInWater && character.min.y < crate.max.y - .15f &&
+            return !IsInWater && !LeavingShelf && character.min.y < crate.max.y - .15f &&
                 character.max.y > crate.min.y + .15f && gap <= .28f;
         }
 
@@ -54,6 +58,7 @@ namespace EcoQuest
 
         public void Push(float speed)
         {
+            if (LeavingShelf) return;
             // Keep the launch speed if the player releases the box mid-fall.
             if (speed == 0f && body.velocity.y < -.1f && !IsInWater) return;
             LockHorizontal(speed == 0f);
@@ -80,10 +85,22 @@ namespace EcoQuest
 
         internal bool IsFloatingSurface(Collider2D surface) => surface == solid && IsInWater;
 
+        // Once the centre passes the support edge, finish sliding the square
+        // clear of the lip even when the player releases E.
+        private bool LeavingShelf => dropShelf != null &&
+            body.position.x < dropShelf.bounds.min.x && solid.bounds.min.y > dropShelf.bounds.max.y - .18f;
+
         private void FixedUpdate()
         {
             // A restored high tide can be more than two units above the resting box.
-            float resetLine = tidal ? start.y - 2f : waterHeight - 2f;
+            float resetLine = tidal ? Mathf.Min(start.y, drySurface) - 2f : waterHeight - 2f;
+            if (LeavingShelf)
+            {
+                bool clear = solid.bounds.max.x < dropShelf.bounds.min.x - .07f;
+                LockHorizontal(clear);
+                body.velocity = new Vector2(clear ? 0f : -1.45f, body.velocity.y);
+                return;
+            }
             if (body.position.y < resetLine)
             {
                 LockHorizontal(true);
@@ -98,10 +115,17 @@ namespace EcoQuest
                 else if (falling) Push(0f);
                 return;
             }
-            LockHorizontal(true);
+            // In the narrow basin the incoming current carries the lower box
+            // into the opening beside the hoist before it reaches the deck.
+            LockHorizontal(floatChannel == null);
+            if (floatChannel != null)
+            {
+                float drift = Mathf.Clamp((floatChannel.position.x - body.position.x) * 5f, -1.25f, 1.25f);
+                body.velocity = new Vector2(drift, body.velocity.y);
+            }
 
             // Use the submerged depth and vertical speed to settle the dynamic box at the waterline.
-            float floatingCenter = waterHeight + solid.bounds.extents.y * .36f;
+            float floatingCenter = waterHeight + solid.bounds.extents.y * (floatChannel != null ? 0f : .36f);
             float acceleration = 9.81f * body.gravityScale +
                 (floatingCenter - body.position.y) * 125f - body.velocity.y * 18f;
             body.AddForce(Vector2.up * acceleration * body.mass);

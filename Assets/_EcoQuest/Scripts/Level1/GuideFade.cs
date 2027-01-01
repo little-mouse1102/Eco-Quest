@@ -10,6 +10,7 @@ namespace EcoQuest
         [SerializeField] private float fadeSpeed = 5f;
         [SerializeField] private float fadeMargin = .6f;
 
+        private float bagAlpha = 1f;
         private float hudAlpha = 1f;
         private float progressAlpha = 1f;
         private float unlockAlpha = 1f;
@@ -41,6 +42,16 @@ namespace EcoQuest
             Rect nearBox = ScreenBox(near);
             Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, HasTutorial ? TutorialButton.xMax : BoardButton.xMax, PauseButton.yMax);
             hudAlpha = StepAlpha(hudAlpha, toolbar.Overlaps(nearBox));
+
+            if (IsSnowLevel && backpackFrame != null)
+            {
+                Bounds bounds = backpackFrame.bounds;
+                bounds.Expand(.4f);
+                bagAlpha = StepAlpha(bagAlpha, nearBox.Overlaps(ScreenBox(bounds)));
+                Color tray = backpackFrame.color;
+                tray.a = bagAlpha;
+                backpackFrame.color = tray;
+            }
 
             bool gearNear = new Rect(Width - 100f, 22f, 78f, 78f).Overlaps(nearBox);
             bool progressNear = false;

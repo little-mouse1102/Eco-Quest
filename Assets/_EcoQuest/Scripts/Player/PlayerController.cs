@@ -119,7 +119,12 @@ namespace EcoQuest
         {
             rb = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<Collider2D>();
-            if (cloudLift != null) liftSpeed = cloudLift.GetComponent<RailMotion>().TravelSpeed;
+            if (cloudLift != null)
+            {
+                var rail = cloudLift.GetComponent<RailMotion>();
+                if (rail == null && cloudLift.TryGetComponent(out RopeBalance deck)) rail = deck.Carrier;
+                if (rail != null) liftSpeed = rail.TravelSpeed;
+            }
             initialScale = transform.localScale;
 
             rb.gravityScale = gravityScale;

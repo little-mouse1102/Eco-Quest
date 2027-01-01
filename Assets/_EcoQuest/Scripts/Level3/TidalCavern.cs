@@ -15,6 +15,7 @@ namespace EcoQuest
         // Optional local basin. The original caverns flood across the whole map.
         [SerializeField] private BoxCollider2D basin;
         [SerializeField] private FloatingCrate tideCrate;
+        [SerializeField] private FloatingCrate counterweight;
 
         private bool InBasin(float x) =>
             basin == null || (x >= basin.bounds.min.x && x <= basin.bounds.max.x);
@@ -61,6 +62,7 @@ namespace EcoQuest
             float tide = active ? Mathf.Clamp01(Mathf.Min(phase, 12f - phase) / 4f) : 0f;
             float surface = Mathf.Lerp(dryHeight, floodHeight, tide);
             if (tideCrate != null) tideCrate.SetWaterHeight(surface);
+            if (counterweight != null) counterweight.SetWaterHeight(surface);
             water.localPosition = waterStart + Vector3.up * (surface - dryHeight);
 
             if (tideAudio != null)

@@ -101,7 +101,8 @@ namespace EcoQuest
         private bool victoryOpen;
 
         public int SortedCount => sorted.Count;
-        public bool ExitUnlocked => SortedCount == config.totalTrashCount;
+        internal bool IsSnowLevel => gameObject.scene.name == "level_new";
+        public bool ExitUnlocked => IsSnowLevel ? SortedCount > 0 : SortedCount == config.totalTrashCount;
         public bool IsComplete => complete;
         public bool VictoryOpen => victoryOpen;
 
@@ -349,7 +350,7 @@ namespace EcoQuest
                 VictoryState.NextScene = nextScene;
                 StartCoroutine(LeaveLevel(level));
             }
-            else if (sceneName == "level_new")
+            else if (IsSnowLevel)
             {
                 // The special map has no numbered campaign slot or story cutscene.
                 LevelProgress.Clear(sceneName);
@@ -971,12 +972,12 @@ namespace EcoQuest
             DrawProgressFill(progressAlpha, dim);
             // progress counter sits next to the progress bar, on the same horizontal centre line;
             // it uses its own style so hover / click can never tint the number
-            DrawProgressCounter(progressAlpha * dim);
+            if (progressFrame != null) DrawProgressCounter(progressAlpha * dim);
             bool available = !settingsOpen && !guideOpen && !complete && !IsPreview && !savePromptOpen;
             DrawToolbar(available, hudAlpha, dim, settingsOpen);
 
             Color oldInventoryColor = GUI.color;
-            GUI.color = new Color(dim, dim, dim, oldInventoryColor.a);
+            GUI.color = new Color(dim, dim, dim, oldInventoryColor.a * bagAlpha);
             for (int i = 0; i < inventory.Capacity; i++)
             {
                 Rect slot = GetInventorySlot(i);
@@ -985,8 +986,8 @@ namespace EcoQuest
                 TrashData item = inventory.Items[i];
                 if (item == selected)
                 {
-                    Fill(new Rect(slot.x + 4, slot.y + 3, 73, 74), new Color(.55f, .72f, .34f, .32f));
-                    Fill(new Rect(slot.x + 14, slot.y + 74, 53, 3), Green);
+                    Fill(new Rect(slot.x + 4, slot.y + 3, 73, 74), new Color(.55f, .72f, .34f, .32f * bagAlpha));
+                    Fill(new Rect(slot.x + 14, slot.y + 74, 53, 3), new Color(Green.r, Green.g, Green.b, Green.a * bagAlpha));
                 }
                 if (item.Icon != null)
                     GUI.DrawTexture(new Rect(slot.x + 17, slot.y + 15, 48, 51), item.Icon.texture, ScaleMode.ScaleToFit, true);

@@ -13,7 +13,8 @@ namespace EcoQuest
 
         public override string GetPrompt()
         {
-            if (isExit) return level.ExitUnlocked ? "E   Enter the gate" : "Sort every item to open the gate";
+            if (isExit) return level.ExitUnlocked ? "E   Enter the gate" :
+                level.IsSnowLevel ? "Sort an item to open the gate" : "Sort every item to open the gate";
             return level.BinPrompt(category);
         }
 
