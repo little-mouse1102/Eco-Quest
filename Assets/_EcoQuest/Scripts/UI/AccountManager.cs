@@ -97,6 +97,7 @@ namespace EcoQuest
                 EnsureLocalAccount(name);
                 data.lastUser = name;
                 CurrentUser = name;
+                _ = CloudSave.EnsureDisplayNameAsync(name);
                 PlayerProfile.CreateNew(name);   // a new account always gets a clean profile
                 ClearAccountScopedData();
                 Save();
@@ -127,6 +128,7 @@ namespace EcoQuest
                 EnsureLocalAccount(name);
                 data.lastUser = name;
                 CurrentUser = name;
+                _ = CloudSave.EnsureDisplayNameAsync(name);
                 await CloudSave.PullAsync();
                 LoadOrCreateProfile(name);   // switch avatar / achievement / progress state with the account
                 Save();

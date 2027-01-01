@@ -70,6 +70,7 @@ namespace EcoQuest
     {
         public bool valid;
         public bool lampsConnected;
+        public float challengeSeconds;
         public Vector2 playerPosition;
         public Vector2 ashiPosition;
         public List<BushState> bushes = new List<BushState>();
@@ -125,6 +126,7 @@ namespace EcoQuest
             if (IsSnowLevel)
             {
                 var circuit = FindObjectOfType<SnowLampCircuit>();
+                snap.challengeSeconds = snowElapsed;
                 snap.lampsConnected = circuit != null && circuit.Connected;
             }
             snap.playerPosition = Player.transform.position;
@@ -207,6 +209,12 @@ namespace EcoQuest
                 catch (Exception e) { Debug.LogWarning("Could not read level snapshot: " + e.Message); }
             }
             if (snap == null || !snap.valid) return;
+            if (IsSnowLevel)
+            {
+                snowElapsed = snap.challengeSeconds;
+                if (snowElapsed <= 0f && snap.tides != null && snap.tides.Count > 0)
+                    snowElapsed = snap.tides[0].elapsed;
+            }
             if (IsSnowLevel && snap.lampsConnected) FindObjectOfType<SnowLampCircuit>()?.Connect();
 
             // Components must be looked up while their objects are still active; later

@@ -33,6 +33,7 @@ namespace EcoQuest
         class SessionsData { public List<SessionEntry> tickets = new List<SessionEntry>(); }
 
         public static string SessionTicket { get; private set; }
+        public static string EntityToken { get; private set; }
         static bool dirty;
         static bool pumping;
         static SessionsData sessions;
@@ -68,6 +69,7 @@ namespace EcoQuest
             if (r.Ok)
             {
                 SessionTicket = r.Data.SessionTicket;
+                EntityToken = r.Data.EntityToken != null ? r.Data.EntityToken.EntityToken : null;
                 return AuthStatus.Success;
             }
             return MapRegisterError(r.Error);
@@ -80,9 +82,22 @@ namespace EcoQuest
             if (r.Ok)
             {
                 SessionTicket = r.Data.SessionTicket;
+                EntityToken = r.Data.EntityToken != null ? r.Data.EntityToken.EntityToken : null;
                 return AuthStatus.Success;
             }
             return MapLoginError(r.Error);
+        }
+
+        // Makes the PlayFab display name match the login name so the leaderboard can show it.
+        public static async Task EnsureDisplayNameAsync(string username)
+        {
+            if (string.IsNullOrEmpty(SessionTicket) || string.IsNullOrEmpty(username)) return;
+            try
+            {
+                var r = await PlayFabClient.UpdateUserTitleDisplayNameAsync(SessionTicket, username);
+                if (!r.Ok) Debug.LogWarning("Set display name failed: " + r.Error);
+            }
+            catch (System.Exception e) { Debug.LogWarning("Set display name failed: " + e.Message); }
         }
 
         // Log in again using a session ticket saved earlier on this device ("Remember me").
@@ -90,22 +105,25 @@ namespace EcoQuest
         public static async Task<bool> RestoreSessionAsync(string name)
         {
             if (!PlayFabConfig.IsConfigured) return false;
-            string ticket = GetRememberedTicket(name);
-            if (string.IsNullOrEmpty(ticket)) return false;
+            var session = GetRememberedSession(name);
+            if (session == null || string.IsNullOrEmpty(session.ticket)) return false;
 
             // A GetUserData call both validates the ticket and fetches the save in one round trip.
-            var r = await PlayFabClient.GetUserDataAsync(ticket);
+            var r = await PlayFabClient.GetUserDataAsync(session.ticket);
             if (!r.Ok)
             {
                 ForgetSession(name);
                 return false;
             }
-            SessionTicket = ticket;
+            SessionTicket = session.ticket;
+            EntityToken = null;
+            try { EntityToken = await PlayFabClient.GetEntityTokenAsync(session.ticket); }
+            catch (Exception e) { Debug.LogWarning("Challenge sign-in unavailable: " + e.Message); }
             await PullAsync();
             return true;
         }
 
-        public static void ClearSession() { SessionTicket = null; }
+        public static void ClearSession() { SessionTicket = null; EntityToken = null; }
 
         // ------------------------------------------------------------------ remember-me ticket (device-local)
         public static void RememberSession(string name, bool on)
@@ -124,10 +142,10 @@ namespace EcoQuest
             SaveSessions(data);
         }
 
-        static string GetRememberedTicket(string name)
+        static SessionEntry GetRememberedSession(string name)
         {
             foreach (var t in LoadSessions().tickets)
-                if (string.Equals(t.name, name, StringComparison.OrdinalIgnoreCase)) return t.ticket;
+                if (string.Equals(t.name, name, StringComparison.OrdinalIgnoreCase)) return t;
             return null;
         }
 

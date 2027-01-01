@@ -33,7 +33,8 @@ namespace EcoQuest
         [Serializable] class UpdateDataContainer { public string save; }
         [Serializable] class ErrorBody { public int code; public string status; public string error; public int errorCode; public string errorMessage; }
 
-        [Serializable] public class LoginResult { public string SessionTicket; public string PlayFabId; public bool NewlyCreated; }
+        [Serializable] public class EntityTokenResponse { public string EntityToken; public string TokenExpiration; }
+        [Serializable] public class LoginResult { public string SessionTicket; public string PlayFabId; public bool NewlyCreated; public EntityTokenResponse EntityToken; }
         [Serializable] public class GetUserDataResult { public SaveDataContainer Data; public int DataVersion; }
         [Serializable] public class SaveDataContainer { public SaveDataRecord save; }
         [Serializable] public class SaveDataRecord { public string Value; public string LastUpdated; public string Permission; }
@@ -43,6 +44,31 @@ namespace EcoQuest
         [Serializable] class LoginResponse { public LoginResult data; }
         [Serializable] class GetUserDataResponse { public GetUserDataResult data; }
         [Serializable] class UpdateUserDataResponse { public UpdateUserDataResult data; }
+
+        [Serializable] class EntityRequest { }
+        [Serializable] class TokenEnvelope { public EntityTokenResponse data; }
+
+        // Older Remember Me sessions contain only a client ticket.
+        public static async Task<string> GetEntityTokenAsync(string ticket)
+        {
+            var raw = await PostAsync("/Authentication/GetEntityToken", new EntityRequest(), ticket);
+            return raw.Ok ? JsonUtility.FromJson<TokenEnvelope>(raw.Data)?.data?.EntityToken : null;
+        }
+
+        // --- leaderboard / statistics (v2 entity, uses X-EntityToken) ---
+        [Serializable] class UpdateUserTitleDisplayNameRequest { public string DisplayName; }
+        [Serializable] public class UpdateUserTitleDisplayNameResult { }
+        [Serializable] class StatisticUpdate { public string Name; public List<string> Scores; public string Metadata; }
+        [Serializable] class UpdateStatisticsRequest { public List<StatisticUpdate> Statistics; }
+        [Serializable] public class UpdateStatisticsResult { }
+        [Serializable] class GetLeaderboardRequest { public string LeaderboardName; public int PageSize; public int StartingPosition; }
+        [Serializable] public class GetEntityLeaderboardResult { public List<EntityLeaderboardEntry> Rankings; public int EntryCount; }
+        [Serializable] public class EntityKey { public string Id; }
+        [Serializable] public class EntityLeaderboardEntry { public EntityKey Entity; public string DisplayName; public int Rank; public List<string> Scores; public string Metadata; }
+
+        [Serializable] class UpdateUserTitleDisplayNameResponse { public UpdateUserTitleDisplayNameResult data; }
+        [Serializable] class UpdateStatisticsResponse { public UpdateStatisticsResult data; }
+        [Serializable] class GetLeaderboardResponse { public GetEntityLeaderboardResult data; }
 
         // ------------------------------------------------------------------ API
         public static async Task<ApiResult<LoginResult>> RegisterAsync(string username, string password)
@@ -108,20 +134,67 @@ namespace EcoQuest
             return result;
         }
 
+        // Makes the player's PlayFab display name match their login name, so the leaderboard can show it.
+        public static async Task<ApiResult<UpdateUserTitleDisplayNameResult>> UpdateUserTitleDisplayNameAsync(string sessionTicket, string displayName)
+        {
+            var req = new UpdateUserTitleDisplayNameRequest { DisplayName = displayName };
+            var raw = await PostAsync("/Client/UpdateUserTitleDisplayName", req, sessionTicket);
+            var result = new ApiResult<UpdateUserTitleDisplayNameResult> { Ok = raw.Ok, Error = raw.Error };
+            if (raw.Ok)
+            {
+                var w = JsonUtility.FromJson<UpdateUserTitleDisplayNameResponse>(raw.Data);
+                result.Data = w != null ? w.data : null;
+            }
+            return result;
+        }
+
+        // Submits the player's best score to the v2 entity statistic. Higher value ranks first.
+        public static async Task<ApiResult<UpdateStatisticsResult>> UpdateStatisticsAsync(string entityToken, string statName, int value, string metadata)
+        {
+            var req = new UpdateStatisticsRequest
+            {
+                Statistics = new List<StatisticUpdate> { new StatisticUpdate { Name = statName, Scores = new List<string> { value.ToString() }, Metadata = metadata } }
+            };
+            var raw = await PostAsync("/Statistic/UpdateStatistics", req, null, entityToken);
+            var result = new ApiResult<UpdateStatisticsResult> { Ok = raw.Ok, Error = raw.Error };
+            if (raw.Ok)
+            {
+                var w = JsonUtility.FromJson<UpdateStatisticsResponse>(raw.Data);
+                result.Data = w != null ? w.data : null;
+            }
+            return result;
+        }
+
+        public static async Task<ApiResult<GetEntityLeaderboardResult>> GetLeaderboardAsync(string entityToken, string leaderboardName, int pageSize, int first = 1)
+        {
+            var req = new GetLeaderboardRequest { LeaderboardName = leaderboardName, PageSize = pageSize, StartingPosition = first };
+            var raw = await PostAsync("/Leaderboard/GetLeaderboard", req, null, entityToken);
+            var result = new ApiResult<GetEntityLeaderboardResult> { Ok = raw.Ok, Error = raw.Error };
+            if (raw.Ok)
+            {
+                var w = JsonUtility.FromJson<GetLeaderboardResponse>(raw.Data);
+                result.Data = w != null ? w.data : null;
+            }
+            return result;
+        }
+
         // ------------------------------------------------------------------ core
         // Sends a POST and returns the raw response text on success (2xx), or an error message.
-        static async Task<ApiResult<string>> PostAsync<TReq>(string api, TReq body, string sessionTicket)
+        static async Task<ApiResult<string>> PostAsync<TReq>(string api, TReq body, string sessionTicket = null, string entityToken = null)
         {
             var result = new ApiResult<string>();
             string json = JsonUtility.ToJson(body);
             using (var www = new UnityWebRequest(PlayFabConfig.Endpoint + api, UnityWebRequest.kHttpVerbPOST))
             {
                 byte[] bytes = Encoding.UTF8.GetBytes(json);
+                if (entityToken != null || api == "/Authentication/GetEntityToken") www.timeout = 8;
                 www.uploadHandler = new UploadHandlerRaw(bytes);
                 www.downloadHandler = new DownloadHandlerBuffer();
                 www.SetRequestHeader("Content-Type", "application/json");
                 if (!string.IsNullOrEmpty(sessionTicket))
                     www.SetRequestHeader("X-Authorization", sessionTicket);
+                if (!string.IsNullOrEmpty(entityToken))
+                    www.SetRequestHeader("X-EntityToken", entityToken);
 
                 var op = www.SendWebRequest();
                 var tcs = new TaskCompletionSource<bool>();

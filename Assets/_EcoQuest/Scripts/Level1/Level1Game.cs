@@ -99,6 +99,7 @@ namespace EcoQuest
         private readonly List<Renderer> tideHiddenRenderers = new List<Renderer>();
         private bool tideGirlHidden;
         private bool victoryOpen;
+        private float snowElapsed;       // level_new challenge timer (seconds)
 
         public int SortedCount => sorted.Count;
         internal bool IsSnowLevel => gameObject.scene.name == "level_new";
@@ -230,6 +231,8 @@ namespace EcoQuest
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
+            if (IsSnowLevel && !complete && !LoadingScreen.Busy) snowElapsed += Time.deltaTime;
+
             if (settingsOpen || LoadingScreen.Busy) return;
             if (savePromptOpen)
             {
@@ -356,7 +359,10 @@ namespace EcoQuest
             {
                 // The special map has no numbered campaign slot or story cutscene.
                 LevelProgress.Clear(sceneName);
-                StartCoroutine(LeaveSnowLevel());
+                victoryOpen = true;
+                if (backpackFrame != null) backpackFrame.enabled = false;
+                LeaderboardStore.Finish(SortedCount, snowElapsed);
+                StartCoroutine(NewYearFinale.Play(levelCamera, gate));
             }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
@@ -382,13 +388,6 @@ namespace EcoQuest
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
             ToggleOverlay(false, false);
-        }
-
-        private IEnumerator LeaveSnowLevel()
-        {
-            yield return new WaitForSecondsRealtime(1.1f);
-            Time.timeScale = 1f;
-            LoadingScreen.Go("Home");
         }
 
         private IEnumerator LeaveLevel(int level)
