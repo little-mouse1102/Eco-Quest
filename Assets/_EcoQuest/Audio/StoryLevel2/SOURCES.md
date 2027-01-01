@@ -6,7 +6,7 @@ Background ambience (new, downloaded from Pixabay, Pixabay Content License - fre
 
 Reused without changing any file (same clips as the Level 1 story, so footsteps, dog bark and character voices stay identical):
 - softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), disappear/bubble, grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav), birds (StoryLevel1/TownBirds.mp3), leaves (StoryLevel1/SummerLeaves.mp3), splash (Water/splash_01.ogg).
-- Music: Before_Level2_Story reuses story/i_want_to_go_home.wav and After_Level2_Story reuses Resources/003_Vaporware.mp3, the same tracks as the Level 1 stories. Original project music credit applies. No music downloaded, composed or generated.
+- Music: Before_Level2_Story reuses story/i_want_to_go_home.wav and After_Level2_Story reuses Resources/003_Vaporware.mp3. Original project music credit applies. No music downloaded, composed or generated.
 
 Cue map (story clock, seconds):
 - Before: wind bed all through; 10 grass footsteps 0.43 + n*0.30 (stop 3.45); turn 3.72; thinking bubble 4.3 + "hmm" 4.5 + dots 4.72/4.99; first line 5.7 + soft "hmm" 5.75; magic 7.5; sparkle 10.1; woof 8.8 + two dog hops 8.8/9.2; second line 10.2 + soft "oh" 10.25; last line 12.5 (brighter).

@@ -21,6 +21,8 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | chill_jungle_ambient.ogg | Music | Tausdei | [opengameart.org/content/chill-jungle-ambient](https://opengameart.org/content/chill-jungle-ambient) | CC-BY 3.0 | Level 4 background music |
 | Glizzy Elf Forest LOOP.wav | Music | Zane Little Music | [opengameart.org/content/glizzy-elf-forest-rpg-music-pack](https://opengameart.org/content/glizzy-elf-forest-rpg-music-pack) | CC0 1.0 | Ending / credits music |
 | `003_Vaporware.mp3` (“Vaporware”, from *Pixelsphere*) | Music | The Cynic Project (cynicmusic) | [opengameart.org/content/calm-piano-1-vaporware](https://opengameart.org/content/calm-piano-1-vaporware) | CC0 1.0 | Home / Map background piano |
+| Bittersweet.mp3 | Music | Kevin MacLeod | [incompetech.com/music/royalty-free/index.html?isrc=USUAN1700004](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700004) | CC-BY 4.0 | Before Level 1 Story background music (fade-in/out) |
+| Blue_Melancholy.MP3 | Music | FreeVibeVault | [freevibevault.com/track/y14xb63yj4d5t3t2secylybr](https://freevibevault.com/track/y14xb63yj4d5t3t2secylybr) | CC-BY 4.0 | After Level 1 Story background music (fade-in/out) |
 | ButtonClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #2364](https://assets.mixkit.co/active_storage/sfx/2364/2364-preview.mp3) | Mixkit SFX Free | UI button click |
 | MapLevelClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #2569](https://assets.mixkit.co/active_storage/sfx/2569/2569-preview.mp3) | Mixkit SFX Free | Map-level click |
 | TutorialClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1113](https://assets.mixkit.co/active_storage/sfx/1113/1113-preview.mp3) | Mixkit SFX Free | Tutorial / Home click |
@@ -60,6 +62,8 @@ These files are used by `StoryDirector`. Unless noted, they live in `Assets/_Eco
 
 - **Mixkit SFX Free** = Mixkit Sound Effects Free License: https://mixkit.co/license/#sfxFree
 - “Chill Jungle Ambient” by Tausdei is licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Source: https://opengameart.org/content/chill-jungle-ambient. No changes were made.
+- “Bittersweet” Kevin MacLeod (incompetech.com) is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700004. Used as the Before Level 1 Story background music with fade-in and fade-out.
+- “Blue Melancholy” by FreeVibeVault is licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://freevibevault.com/track/y14xb63yj4d5t3t2secylybr. Music by FreeVibeVault via FreeVibeVault. Used as the After Level 1 Story background music with fade-in and fade-out.
 - SIL OFL 1.1 is the SIL Open Font License 1.1. Mixkit (Envato) is the platform-level creator for Mixkit sound effects.
 - Kenney-derived files: BackpackFull.ogg ← sfx_bump.ogg; WrongSort.ogg ← sfx_hurt.ogg; TitleBloom.ogg ← sfx_magic.ogg.
 - **Vaporware** by The Cynic Project is CC0 1.0. The author's requested attribution is “The Cynic Project / cynicmusic.com / pixelsphere.org”.
