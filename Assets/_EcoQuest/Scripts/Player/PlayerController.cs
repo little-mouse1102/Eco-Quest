@@ -101,6 +101,15 @@ namespace EcoQuest
         private float jumpBufferTimer;
         private Vector3 initialScale;
 
+        // Read-only movement settings and successful take-offs for Ashi.
+        internal float RunSpeed => moveSpeed;
+        internal Collider2D CratePlatform => cratePlatform;
+        internal float JumpSpeed => jumpForce;
+        internal float GravityScale => gravityScale;
+        internal float EdgeGrace => coyoteTime;
+        internal float JumpBuffer => jumpBufferTime;
+        internal uint JumpSequence { get; private set; }
+
         public bool IsFacingRight { get; private set; } = true;
         public bool IsGrounded => isGrounded;
         public bool IsOnLadder => isOnLadder;
@@ -246,6 +255,7 @@ namespace EcoQuest
             {
                 StopClimbing();
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
+                JumpSequence++;
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
                 isGrounded = false;
@@ -254,6 +264,7 @@ namespace EcoQuest
             {
                 
                 rb.velocity = new Vector2(rb.velocity.x, jumpForce);
+                JumpSequence++;
                 jumpBufferTimer = 0f;
                 coyoteTimer = 0f;
                 isGrounded = false;
