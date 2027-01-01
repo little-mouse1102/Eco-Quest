@@ -27,6 +27,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<ParkLevel2Sound>();
             colourPark = NewLayer("Park_Dead", "Shared_Story/StoryTownReveal");
             LoadGarbage("After_Level2_Story", "Park_Litter", 1000f, 1001f);     // it stays: it disappears in the story after Level 2
         }

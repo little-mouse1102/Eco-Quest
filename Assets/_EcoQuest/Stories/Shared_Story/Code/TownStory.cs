@@ -113,6 +113,8 @@ namespace EcoQuest
             ShowSkip(leaving >= 0f ? Mathf.Clamp01(1f - leaving / 0.25f) : Ease(t, 0.8f, 1.8f));
             var storySound = GetComponent<TownLevel1Sound>();
             if (storySound != null) storySound.Tick(t, leaving);
+            var parkSound = GetComponent<ParkLevel2Sound>();
+            if (parkSound != null) parkSound.Tick(t, leaving);
             Draw(t);
             // black at the start, at the end and after Skip
             float black = Mathf.Max(1f - Ease(t, -0.5f, 0.4f), Ease(t, End - 0.7f, End - 0.1f));

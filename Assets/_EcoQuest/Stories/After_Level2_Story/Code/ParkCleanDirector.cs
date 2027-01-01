@@ -37,6 +37,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<ParkLevel2Sound>().after = true;
             cleanPark = NewGrowLayer("Park_Bright", "Park_Grow");
             LoadGarbage("After_Level2_Story", "Park_Litter", CleanStart, CleanEnd);
         }
