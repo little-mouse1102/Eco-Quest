@@ -17,11 +17,13 @@ MonoBehaviour:
   splash: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   birds: {fileID: 8300000, guid: 87cb51ce7b3f425788afd2f866f2d86b, type: 3}
   leaves: {fileID: 8300000, guid: 667ec7a2f5bd4473a3508a386db3269d, type: 3}
-  beforeMusic: {fileID: 8300000, guid: 654a5cafb1602da4eaaa3b31a5a4e30d, type: 3}
-  afterMusic: {fileID: 8300000, guid: 39a89203395e8ea4f89bc176cae7adfa, type: 3}
+  beforeMusic: {fileID: 8300000, guid: 27f791f982a84ec40879184ddb6d9e3d, type: 3}
+  afterMusic: {fileID: 8300000, guid: 46118075ee96d404eb00273ea1f563e1, type: 3}
   concern: {fileID: 8300000, guid: 1653b055b8e96d44ab45786efe89d48c, type: 3}
   encourage: {fileID: 8300000, guid: bd298fd6eb3749d4c8860b504f7144f3, type: 3}
   happy: {fileID: 8300000, guid: 147b5cbda61ec104b9fba8e8d95a4143, type: 3}
+  beforeThought: {fileID: 8300000, guid: aed20807322a4284a6b8921d1fe9fbef, type: 3}
+  beforeResolve: {fileID: 8300000, guid: e71126f2087c4ba7941df72c79e4d5ba, type: 3}
   softStep: {fileID: 8300000, guid: b2371b97f64e4ba18cd62b4988901091, type: 3}
   jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
   disappear: {fileID: 8300000, guid: f84960cf25a438e4f9e0ad0f1059e9f3, type: 3}
@@ -32,6 +34,4 @@ MonoBehaviour:
   magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
   sparkle: {fileID: 8300000, guid: 16f7efc1288671d4f90b5882c353e779, type: 3}
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
-  beforeThought: {fileID: 8300000, guid: aed20807322a4284a6b8921d1fe9fbef, type: 3}
-  beforeResolve: {fileID: 8300000, guid: e71126f2087c4ba7941df72c79e4d5ba, type: 3}
   cheer: {fileID: 8300000, guid: 1217c6a42a294af4a79618ef663fac9a, type: 3}
