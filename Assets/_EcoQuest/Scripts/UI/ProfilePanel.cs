@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace EcoQuest
 {
     // Profile page: pick an avatar, change the name shown on Home, set gender and age, Save / Close.
-    // Built in code, like the Garbage Book. Avatars: one Tayin (girl) and one Ashi (dog) per level step;
+    // It looks like an explorer card on a cord (Resources/HomeProfile/Profile_Card.png). Built in code, like the Garbage Book. Avatars: one Tayin (girl) and one Ashi (dog) per level step;
     // the first pair is free, the next pair opens after each cleared level.
     public class ProfilePanel : MonoBehaviour
     {
@@ -26,7 +26,8 @@ namespace EcoQuest
         static readonly Color Soft = new Color(0.90f, 0.86f, 0.74f);
         static readonly Color Bad = new Color(0.80f, 0.25f, 0.20f);
 
-        GameObject root;
+        PageShow show;       // opens and closes like the shop
+        GameObject root;     // everything on the page
         InputField nameInput;
         Image previewFace;
         Text msg, ageText, nameNote, avatarTitle;
@@ -34,7 +35,7 @@ namespace EcoQuest
         GameObject askBox;   // "Not saved yet" question shown when closing with changes
         string startName, startAvatar, startGender; int startAge;
         const string NoteText = "Shown on Home. Your login name stays the same.";
-        static readonly Color NoteColor = new Color(0.20f, 0.38f, 0.22f);
+        static readonly Color NoteColor = new Color(0.43f, 0.36f, 0.26f);      // soft brown, like the card
         Image[] genderImg = new Image[3];
         Text[] genderTxt = new Text[3];
         readonly string[] genders = { "Boy", "Girl", "Secret" };
@@ -62,7 +63,7 @@ namespace EcoQuest
 
         void Update()
         {
-            if (root == null || !root.activeSelf) return;
+            if (show == null || !show.IsOpen) return;
             if (Input.GetKeyDown(KeyCode.Escape)) RequestClose();
             if (closeAt > 0f && Time.unscaledTime >= closeAt) { closeAt = -1f; Close(); }
             if (toastAt > 0f)
@@ -77,6 +78,7 @@ namespace EcoQuest
         public void Open()
         {
             if (root == null) Build();
+            show.Open();
             var p = PlayerProfile.Current;
             nameInput.text = p.DisplayName;
             editAvatar = p.avatar; editGender = p.gender; editAge = p.age;
@@ -86,8 +88,6 @@ namespace EcoQuest
             closeAt = -1f;
             busy = false;
             if (rootGroup != null) rootGroup.interactable = true;
-            root.transform.SetAsLastSibling();
-            root.SetActive(true);
             Refresh();
             StartUnlockEffectIfNeeded();
         }
@@ -98,7 +98,7 @@ namespace EcoQuest
             if (rootGroup != null) rootGroup.interactable = true;
             HideToast();
             StopUnlockEffect();
-            if (root != null) root.SetActive(false);
+            if (show != null) show.Close();
         }
 
         // ---------------------------------------------------------------- avatar unlock effect
@@ -324,77 +324,72 @@ namespace EcoQuest
         void Build()
         {
             if (root != null) return;
-            root = new GameObject("ProfilePanel", typeof(RectTransform));
-            root.transform.SetParent(transform, false);
-            Stretch(root.GetComponent<RectTransform>());
+            show = PageShow.Create(transform, "ProfilePage", null);      // this page has its own Close button
+            root = show.Room.gameObject;
             rootGroup = root.AddComponent<CanvasGroup>();
+            Transform p = root.transform;
 
-            var dim = Img(root.transform, "Dim", null, new Color(0f, 0f, 0f, 0.5f), Vector2.zero, Vector2.zero);
-            Stretch(dim.rectTransform);
-            dim.raycastTarget = true;    // swallow clicks outside the panel; do not close or save
-
-            var panel = Img(root.transform, "Panel", panelSprite, Color.white, Vector2.zero, new Vector2(1090f, 994f));
-            panel.raycastTarget = true;
-            // everything sits in one scaled container so it stays inside the picture's frame
-            var content = new GameObject("Content", typeof(RectTransform));
-            content.transform.SetParent(panel.transform, false);
-            var crt = (RectTransform)content.transform;
-            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f); crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = new Vector2(4f, -2f); crt.sizeDelta = Vector2.zero;
-            crt.localScale = new Vector3(0.88f, 0.88f, 1f);
-            Transform p = content.transform;
-
-            Bubble(Label(p, "Title", "Profile", 56, Navy, TextAnchor.MiddleCenter, new Vector2(0f, 405f), new Vector2(500f, 70f)), 3.5f);
+            // the explorer card: it hangs from the top of the screen
+            var panel = Img(p, "Card", Resources.Load<Sprite>("HomeProfile/Profile_Card"), Color.white, new Vector2(-0.5f, 30.5f), new Vector2(1308.6f, 1066f));
+            if (panel.sprite == null) { Debug.LogWarning("Profile card picture missing"); panel.sprite = panelSprite; }
+            var head = Bubble(Label(p, "Title", "Profile", 58, Navy, TextAnchor.MiddleCenter, new Vector2(-311.5f, 238f), new Vector2(460f, 76f)), 3.5f);
+            head.GetComponent<Outline>().effectColor = new Color(0.24f, 0.41f, 0.13f);      // dark green, like the strip
 
             // avatar preview (face under the frame, the face fills the hole)
-            var fm = Img(p, "PreviewMask", circle, Color.white, new Vector2(-360f, 245f), new Vector2(196f, 196f));
+            var fm = Img(p, "PreviewMask", circle, Color.white, new Vector2(-426.5f, 12f), new Vector2(232f, 232f));
             fm.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             previewFace = Img(fm.transform, "Face", null, Color.white, Vector2.zero, Vector2.zero);
             Stretch(previewFace.rectTransform);
-            Img(p, "PreviewFrame", frame, Color.white, new Vector2(-360f, 245f), new Vector2(240f, 240f));
+            Img(p, "PreviewFrame", frame, Color.white, new Vector2(-426.5f, 12f), new Vector2(284f, 284f));
 
             // name
-            Bubble(Label(p, "NameLabel", "Name", 34, Navy, TextAnchor.MiddleLeft, new Vector2(-100f, 300f), new Vector2(160f, 50f), true));
-            BuildInput(p, new Vector2(195f, 300f), new Vector2(430f, 64f));
-            nameNote = Label(p, "NameNote", NoteText, 22, NoteColor, TextAnchor.MiddleLeft, new Vector2(200f, 252f), new Vector2(430f, 30f));
+            Bubble(Label(p, "NameLabel", "Name", 32, Navy, TextAnchor.MiddleLeft, new Vector2(-162.5f, 130f), new Vector2(160f, 46f)));
+            BuildInput(p, new Vector2(80.5f, 130f), new Vector2(400f, 58f));
+            nameNote = Label(p, "NameNote", NoteText, 20, NoteColor, TextAnchor.MiddleLeft, new Vector2(101.5f, 93f), new Vector2(430f, 26f));
 
             // gender
-            Bubble(Label(p, "GenderLabel", "Gender", 34, Navy, TextAnchor.MiddleLeft, new Vector2(-100f, 195f), new Vector2(160f, 50f), true));
+            Bubble(Label(p, "GenderLabel", "Gender", 32, Navy, TextAnchor.MiddleLeft, new Vector2(-162.5f, 52f), new Vector2(160f, 46f)));
             for (int i = 0; i < 3; i++)
             {
                 int k = i;
-                var b = MakeButton(p, "Gender" + genders[i], genders[i], new Vector2(60f + i * 175f, 195f), new Vector2(160f, 54f), Color.white, Navy, 28, genderOff);
+                var b = MakeButton(p, "Gender" + genders[i], genders[i], new Vector2(-49.5f, 52f) + new Vector2(i * 152f, 0f), new Vector2(140f, 48f), Color.white, Navy, 25, genderOff);
                 genderImg[i] = b.GetComponent<Image>();
                 genderTxt[i] = Bubble(b.GetComponentInChildren<Text>(), 2f);
                 b.onClick.AddListener(() => PickGender(k));
             }
 
-            // age (left edge lines up with the Name box and the Boy button: x = -20)
-            Bubble(Label(p, "AgeLabel", "Age", 34, Navy, TextAnchor.MiddleLeft, new Vector2(-100f, 112f), new Vector2(160f, 50f), true));
-            var minus = MakeButton(p, "AgeMinus", "", new Vector2(12f, 112f), new Vector2(64f, 64f), Color.white, Navy, 38, minusSprite);
+            // age
+            Bubble(Label(p, "AgeLabel", "Age", 32, Navy, TextAnchor.MiddleLeft, new Vector2(-162.5f, -6f), new Vector2(160f, 46f)));
+            var minus = MakeButton(p, "AgeMinus", "", new Vector2(-91.5f, -6f), new Vector2(54f, 54f), Color.white, Navy, 34, minusSprite);
             minus.onClick.AddListener(() => ChangeAge(-1));
-            ageText = Bubble(Label(p, "AgeValue", "--", 38, Navy, TextAnchor.MiddleCenter, new Vector2(107f, 112f), new Vector2(110f, 58f)));
-            var plus = MakeButton(p, "AgePlus", "", new Vector2(202f, 112f), new Vector2(64f, 64f), Color.white, Navy, 38, plusSprite);
+            ageText = Bubble(Label(p, "AgeValue", "--", 34, Navy, TextAnchor.MiddleCenter, new Vector2(-11.5f, -6f), new Vector2(100f, 50f)));
+            var plus = MakeButton(p, "AgePlus", "", new Vector2(68.5f, -6f), new Vector2(54f, 54f), Color.white, Navy, 34, plusSprite);
             plus.onClick.AddListener(() => ChangeAge(1));
-            Label(p, "AgeNote", "optional", 22, new Color(0.20f, 0.38f, 0.22f), TextAnchor.MiddleLeft, new Vector2(332f, 112f), new Vector2(160f, 30f));
+            Label(p, "AgeNote", "optional", 20, NoteColor, TextAnchor.MiddleLeft, new Vector2(190.5f, -6f), new Vector2(160f, 28f));
 
-            // divider + avatar grid
-            Img(p, "Divider", round, new Color(0.45f, 0.70f, 0.30f, 0.55f), new Vector2(0f, 38f), new Vector2(880f, 4f));
-            avatarTitle = Bubble(Label(p, "AvatarTitle", "Choose your avatar", 34, Navy, TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(600f, 50f)));
+            // avatars: the cells keep their own size (138) inside a smaller group
+            avatarTitle = Bubble(Label(p, "AvatarTitle", "Choose your avatar", 30, Navy, TextAnchor.MiddleCenter, new Vector2(153.5f, -60f), new Vector2(700f, 44f)));
+            const float CellScale = 106f / 138f;
+            var grid = (RectTransform)new GameObject("Avatars", typeof(RectTransform)).transform;
+            grid.SetParent(p, false);
+            grid.sizeDelta = Vector2.zero;
+            grid.anchoredPosition = new Vector2(153.5f, -128f);              // the middle avatar of the first row
+            grid.localScale = new Vector3(CellScale, CellScale, 1f);
             var pl = PlayerProfile.Current;
             for (int r = 0; r < 2; r++)
                 for (int t = 0; t < 5; t++)
-                    BuildCell(p, r, t, new Vector2(-400f + t * 200f, r == 0 ? -105f : -245f), pl);
+                    BuildCell(grid, r, t, new Vector2((t - 2) * 175f, -r * 108f) / CellScale, pl);
             for (int t = 0; t < 5; t++)
-                Bubble(Label(p, "Step" + t, t == 0 ? "Start" : "Level " + t, 26, Navy, TextAnchor.MiddleCenter, new Vector2(-400f + t * 200f, -330f), new Vector2(180f, 34f)), 2f);
+                Bubble(Label(p, "Step" + t, t == 0 ? "Start" : "Level " + t, 23, Navy, TextAnchor.MiddleCenter, new Vector2(153.5f, -305f) + new Vector2((t - 2) * 175f, 0f), new Vector2(160f, 30f)), 2f);
 
-            toast = Img(p, "SavedToast", goldSprite != null ? goldSprite : round, Color.white, new Vector2(0f, 60f), new Vector2(460f, 155f));
+            toast = Img(p, "SavedToast", goldSprite != null ? goldSprite : round, Color.white, new Vector2(0f, -60f), new Vector2(460f, 155f));
             toastText = Bubble(Label(toast.transform, "Text", "Saved!", 60, Navy, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(400f, 120f)), 3.5f);
             toast.gameObject.SetActive(false);
 
-            var save = MakeButton(p, "SaveButton", "", new Vector2(-150f, -428f), new Vector2(270f, 86f), Color.white, Navy, 38, saveSprite);
+            // Save on the left, Close on the right, in the middle of the card
+            var save = MakeButton(p, "SaveButton", "", new Vector2(-125.5f, -382f), new Vector2(232f, 74f), Color.white, Navy, 38, saveSprite);
             save.onClick.AddListener(Save);
-            var cancel = MakeButton(p, "CancelButton", "", new Vector2(150f, -428f), new Vector2(270f, 86f), Color.white, Navy, 38, closeBtnSprite);
+            var cancel = MakeButton(p, "CancelButton", "", new Vector2(125.5f, -382f), new Vector2(232f, 74f), Color.white, Navy, 38, closeBtnSprite);
             cancel.onClick.AddListener(RequestClose);
 
             // gold "Not saved yet" question, on top of everything
@@ -411,8 +406,6 @@ namespace EcoQuest
             var qc = MakeButton(askBox.transform, "CloseAnyway", "Close", new Vector2(150f, -95f), new Vector2(270f, 86f), Color.white, Navy, 38, null);
             qc.onClick.AddListener(() => { askBox.SetActive(false); Close(); });
             askBox.SetActive(false);
-
-            root.SetActive(false);
         }
 
         void BuildCell(Transform parent, int row, int tier, Vector2 pos, PlayerProfile pl)
@@ -429,7 +422,7 @@ namespace EcoQuest
             Stretch(shade.rectTransform); shade.gameObject.SetActive(locked);
             var ico = Img(mask.transform, "LockIcon", lockIcon, Color.white, new Vector2(0f, 8f), new Vector2(40f, 54f));
             ico.preserveAspect = true; ico.transform.SetParent(shade.transform, false);
-            var tx = Label(shade.transform, "LockText", "Lv " + tier, 24, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, -36f), new Vector2(110f, 30f));
+            var tx = Label(shade.transform, "LockText", "Lv " + tier, 27, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, -36f), new Vector2(110f, 30f));
             tx.gameObject.AddComponent<Outline>().effectColor = Navy;
             var ring = Img(cell.transform, "Ring", cellOff, Color.white, Vector2.zero, new Vector2(138f, 138f));
             rings[row, tier] = ring;
@@ -459,8 +452,8 @@ namespace EcoQuest
             var bg = Img(parent, "NameInput", inputSprite != null ? inputSprite : round, Color.white, pos, size);
             bg.type = inputSprite != null ? Image.Type.Simple : Image.Type.Sliced; bg.raycastTarget = true;
             nameInput = bg.gameObject.AddComponent<InputField>();
-            var ph = Label(bg.transform, "Placeholder", "Your name", 32, new Color(0.6f, 0.6f, 0.6f), TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
-            var tx = Label(bg.transform, "Text", "", 34, Navy, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
+            var ph = Label(bg.transform, "Placeholder", "Your name", 29, new Color(0.6f, 0.6f, 0.6f), TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
+            var tx = Label(bg.transform, "Text", "", 31, Navy, TextAnchor.MiddleLeft, Vector2.zero, Vector2.zero);
             foreach (var t in new[] { ph, tx })
             {
                 Stretch(t.rectTransform);

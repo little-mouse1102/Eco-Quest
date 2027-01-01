@@ -5,7 +5,7 @@ namespace EcoQuest
 {
     // The notice board on Home: a small wooden sign that hangs from the right edge of the screen, under the gear.
     // A click opens the notice page. It is open for every player from the start.
-    // The page is a big New Year's Eve board (green frame, blue sky) with a note. The words come later. The Enter button opens the New Year story (see NewYearStoryDirector.cs).
+    // The page is a big New Year's Eve board (white frame, purple night sky) with a note. The words come later. The Enter button opens the New Year story (see NewYearStoryDirector.cs).
     // A red dot shows when there is something new. The first click removes it, and this is saved for each account.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
@@ -30,7 +30,7 @@ namespace EcoQuest
         RectTransform sign, label, dot;
         public RectTransform Sign { get { return sign; } }      // for the new-player guide
         public bool Paused { get; set; }                        // true while the guide is open
-        GameObject page;
+        PageShow page;                                          // opens and closes like the shop
         bool opening;                                           // Enter was clicked
 
         // bookButton: the Garbage Book button. The sign goes next to it and copies the style of its words.
@@ -95,37 +95,21 @@ namespace EcoQuest
         void BuildPage(Transform parent)
         {
             var font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
-            page = new GameObject("NoticePage", typeof(RectTransform), typeof(Image));
-            page.transform.SetParent(parent, false);
-            var dim = page.GetComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.45f);
-            var drt = dim.rectTransform;
-            drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one;
-            drt.offsetMin = Vector2.zero; drt.offsetMax = Vector2.zero;
-            AddClick(dim, Close);                                  // a click outside the card closes it
+            page = PageShow.Create(parent, "NoticePage", Close);   // only the Back button closes it
 
             var board = Resources.Load<Sprite>("HomeGarden/Notice_Board");
             if (board == null) Debug.LogWarning("Notice board picture missing");
-            float w = 1340f, h = board != null ? w * board.rect.height / board.rect.width : 848f;
-            var card = NewImage(page.transform, "Board", board, new Vector2(w, h));
-            AddClick(card, null);                                  // a click on the board does nothing
+            float w = 1380f, h = board != null ? w * board.rect.height / board.rect.width : 919f;      // about as big as the two books
+            var card = NewImage(page.Room, "Board", board, new Vector2(w, h));
+            card.rectTransform.anchoredPosition = new Vector2(0f, -48f);      // under the Back button
 
-            // the paper is about 965 x 535, its middle is 5 right and 36 under the middle of the board
-            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(5f, 155f));
+            // the paper is about 1045 x 652, its middle is 4 left and 27 under the middle of the board
+            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-4f, 218f));
             var edge = title.gameObject.AddComponent<Outline>();
             edge.effectColor = TitleBlue; edge.effectDistance = new Vector2(3f, -3f);
-            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(5f, 0f));
+            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(-4f, 0f));
             message.lineSpacing = 1.25f;
             BuildEnter(card.transform, font);
-
-            var x = NewImage(card.transform, "Close", Picture("Close"), new Vector2(82f, 82f));
-            x.preserveAspect = true;
-            x.rectTransform.anchoredPosition = new Vector2(w / 2f - 34f, h / 2f - 45f);
-            x.raycastTarget = true;
-            var closeButton = x.gameObject.AddComponent<Button>();         // a normal button, so it grows and clicks like the Settings one
-            closeButton.targetGraphic = x;
-            closeButton.onClick.AddListener(Close);
-            page.SetActive(false);
         }
 
         // the button at the bottom of the paper
@@ -134,7 +118,7 @@ namespace EcoQuest
             var picture = Picture("Btn_Green");
             float w = 270f, h = picture != null ? 270f * picture.rect.height / picture.rect.width : 100f;
             var image = NewImage(board, "Enter", picture, new Vector2(w, h));
-            image.rectTransform.anchoredPosition = new Vector2(5f, -215f);
+            image.rectTransform.anchoredPosition = new Vector2(-4f, -264f);
             var word = NewText(image.transform, "Label", "Enter", font, 46, Color.white, new Vector2(0f, 3f));
             var edge = word.gameObject.AddComponent<Outline>();
             edge.effectColor = new Color(0.20f, 0.42f, 0.12f);
@@ -153,8 +137,7 @@ namespace EcoQuest
         void Open()
         {
             if (page == null || LoadingScreen.Busy) return;
-            page.transform.SetAsLastSibling();
-            page.SetActive(true);
+            page.Open();
             if (dot == null) return;
             Destroy(dot.gameObject);
             dot = null;
@@ -164,7 +147,7 @@ namespace EcoQuest
 
         void Close()
         {
-            if (page != null) page.SetActive(false);
+            if (page != null) page.Close();
         }
 
         void Update()
@@ -174,7 +157,6 @@ namespace EcoQuest
                 sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle * move);
             if (label != null) label.rotation = transform.rotation;           // the letters stay level
             if (dot != null) dot.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(Time.unscaledTime * 4f) * move);
-            if (page != null && page.activeSelf && Input.GetKeyDown(KeyCode.Escape)) Close();
         }
 
         // ---------- helpers ----------

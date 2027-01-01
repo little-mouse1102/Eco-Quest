@@ -25,7 +25,8 @@ namespace EcoQuest
 
         struct Slot { public Image badge; public GameObject padlock; public Achievements.Kind kind; public int level; }
 
-        GameObject root;
+        PageShow show;          // opens and closes like the shop
+        GameObject root;        // everything on the page
         Text countText;
         RectTransform levelsRoot, introRoot;
         RectTransform levelsLeft, levelsRight, introLeft, introRight;
@@ -45,16 +46,11 @@ namespace EcoQuest
 
         void Awake() { Build(); }
 
-        void Update()
-        {
-            if (root != null && root.activeSelf && Input.GetKeyDown(KeyCode.Escape)) Close();
-        }
-
         public void Open()
         {
             if (root == null) Build();
             StopTurn();
-            root.SetActive(true);
+            show.Open();
             spread = 0;             // always open on the new playing illustration page
             Refresh();
             PrepareFlipCopies(introRight, levelsLeft);   // ready before any page turn starts
@@ -63,9 +59,10 @@ namespace EcoQuest
 
         public void Close()
         {
+            if (show == null || !show.IsOpen) return;
             StopTurn();
             StopUnlockEffect();
-            if (root != null) root.SetActive(false);
+            show.Close();
         }
 
         void StopTurn()
@@ -165,13 +162,8 @@ namespace EcoQuest
         void Build()
         {
             if (root != null) return;
-            root = new GameObject("AchievementsBook", typeof(RectTransform));
-            root.transform.SetParent(transform, false);
-            Stretch(root.GetComponent<RectTransform>());
-
-            var dim = Img(root.transform, "Dim", null, new Color(0f, 0f, 0f, 0.6f));
-            Stretch(dim.rectTransform);
-            dim.gameObject.AddComponent<Button>().onClick.AddListener(Close);
+            show = PageShow.Create(transform, "AchievementsBook", Close, 0.94f, 8f);
+            root = show.Room.gameObject;
 
             var book = Img(root.transform, "Book", bookSprite, bookSprite != null ? Color.white : new Color(0.33f, 0.52f, 0.36f));
             book.raycastTarget = false;
@@ -187,7 +179,7 @@ namespace EcoQuest
             else Txt(root.transform, "Title", "Achievements", 52, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 470f), new Vector2(560f, 70f), true);
             countText = Txt(root.transform, "Count", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(520f, 462f), new Vector2(200f, 70f), true);
 
-            // no close (X) button on the book: tap outside the book or press Esc to close it
+            // only the Back button closes the book
 
             // load the new intro-page art from Resources (no Home scene changes needed)
             if (arrowSprite == null) arrowSprite = LoadSprite("Achievements/Arrow");
@@ -234,8 +226,6 @@ namespace EcoQuest
             // page arrows, the same blue left/right arrows as the Garbage Book
             prevBtn = Arrow("Prev", new Vector2(-150f, -465f), false, PrevPage);
             nextBtn = Arrow("Next", new Vector2(150f, -465f), true, NextPage);
-
-            root.SetActive(false);
         }
 
         // A nested canvas: moving or fading what is inside it only redraws this part, not the whole
@@ -358,13 +348,13 @@ namespace EcoQuest
 
         void NextPage()
         {
-            if (busy || spread >= 1) return;
+            if (busy || spread >= 1 || !show.IsOpen) return;
             turnRoutine = StartCoroutine(Turn(1));
         }
 
         void PrevPage()
         {
-            if (busy || spread <= 0) return;
+            if (busy || spread <= 0 || !show.IsOpen) return;
             if (unlockRoutine != null) StopUnlockEffect();
             turnRoutine = StartCoroutine(Turn(-1));
         }

@@ -55,7 +55,8 @@ namespace EcoQuest
         readonly List<GameObject> unlockFx = new List<GameObject>();
         readonly List<RectTransform> fxCards = new List<RectTransform>();
 
-        GameObject root;
+        PageShow show;          // opens and closes like the shop
+        GameObject root;        // everything on the page
         RectTransform leftPage, rightPage, flip;
         Image flipBg;
         Text countText;
@@ -70,8 +71,7 @@ namespace EcoQuest
 
         void Update()
         {
-            if (root == null || !root.activeSelf) return;
-            if (Input.GetKeyDown(KeyCode.Escape)) Close();
+            if (show == null || !show.IsOpen) return;
             if (Input.GetKeyDown(KeyCode.LeftArrow)) Prev();
             if (Input.GetKeyDown(KeyCode.RightArrow)) Next();
         }
@@ -81,17 +81,18 @@ namespace EcoQuest
             if (root == null) Build();
             spread = 0; busy = false;
             flip.gameObject.SetActive(false);
-            root.SetActive(true);
+            show.Open();
             Refresh();
             ShowNewCardsOnPages(leftPage, rightPage);
         }
 
         public void Close()
         {
+            if (show == null || !show.IsOpen) return;
             StopNewCardEffect();
             StopAllCoroutines();
             busy = false;
-            if (root != null) root.SetActive(false);
+            show.Close();
         }
 
         // ---------------------------------------------------------------- new entry effect
@@ -194,20 +195,15 @@ namespace EcoQuest
 
         static float EaseOutCubic(float x) { return 1f - Mathf.Pow(1f - x, 3f); }
 
-        void Prev() { if (!busy && spread > 0) StartCoroutine(Turn(-1)); }
-        void Next() { if (!busy && spread < SpreadCount - 1) StartCoroutine(Turn(1)); }
+        void Prev() { if (!busy && spread > 0 && show.IsOpen) StartCoroutine(Turn(-1)); }
+        void Next() { if (!busy && spread < SpreadCount - 1 && show.IsOpen) StartCoroutine(Turn(1)); }
 
         // ---------- building ----------
         void Build()
         {
             if (root != null) return;
-            root = new GameObject("BookPanel", typeof(RectTransform));
-            root.transform.SetParent(transform, false);
-            Stretch(root.GetComponent<RectTransform>());
-
-            var dim = Img(root.transform, "Dim", null, new Color(0f, 0f, 0f, 0.6f));
-            Stretch(dim.rectTransform);
-            dim.gameObject.AddComponent<Button>().onClick.AddListener(Close);
+            show = PageShow.Create(transform, "BookPanel", Close, 0.94f, 8f);
+            root = show.Room.gameObject;
 
             if (bookSprite != null)
             {
@@ -240,13 +236,11 @@ namespace EcoQuest
             else Txt(root.transform, "Title", "Garbage Book", 52, Color.white, TextAnchor.MiddleCenter, new Vector2(0f, 470f), new Vector2(560f, 70f), true);
             countText = Txt(root.transform, "Count", "", 44, Color.white, TextAnchor.MiddleCenter, new Vector2(520f, 462f), new Vector2(200f, 70f), true);
 
-            // no close (X) button on the book: tap outside the book or press Esc to close it
+            // only the Back button closes the book
 
             // under the pages, on the bottom edge of the book (stays on screen in narrow Game windows)
             prevBtn = Arrow("Prev", new Vector2(-130f, -498f), false, Prev);
             nextBtn = Arrow("Next", new Vector2(130f, -498f), true, Next);
-
-            root.SetActive(false);
         }
 
         // one Text per letter, placed and turned along a circle so the title bends with the ribbon

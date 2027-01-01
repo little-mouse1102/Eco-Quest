@@ -14,7 +14,7 @@ namespace EcoQuest
     {
         public const string SceneName = "New_Year_Story";
         const string LevelScene = "";                    // the scene name of the ranking level. Empty = the story ends on Home
-        const float FilmLength = 67.5f;                  // in seconds
+        const float FilmLength = 69.25f;                 // in seconds
 
         protected override float End { get { return broken ? 1f : FilmLength + 0.5f; } }      // the film is black at its end
         protected override void MarkSeen(PlayerProfile p) { }
