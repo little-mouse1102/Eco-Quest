@@ -38,8 +38,12 @@ namespace EcoQuest
         {
             Bounds pad = button.bounds;
             Bounds box = weight.bounds;
-            return box.min.y >= pad.min.y - .04f && box.min.y <= pad.max.y &&
-                   box.max.x > pad.min.x && box.min.x < pad.max.x;
+            if (box.min.y < pad.min.y - .04f || box.min.y > pad.max.y) return false;
+            // The box loads the whole plate. Leave standing room at the
+            // boarding edge, and require Tayin to step onto the pad.
+            return weight == player
+                ? box.center.x >= pad.min.x && box.center.x <= pad.max.x
+                : box.max.x > pad.min.x && box.min.x < pad.max.x;
         }
 
         private void FixedUpdate()
@@ -50,7 +54,9 @@ namespace EcoQuest
             // A horizontal lever normally drives a wall down. Here its second
             // position winds the hoist up after allowing time to board.
             bool raised = lever.Lowered;
-            if (raised && !wasRaised) delay = boardingTime;
+            // After recalling the deck with the plate, allow another boarding
+            // window at the middle stop, even with the upper lever still set.
+            if (raised && (!wasRaised || held)) delay = boardingTime;
             wasRaised = raised;
             delay = Mathf.Max(0f, delay - Time.fixedDeltaTime);
             lift.SetLowered(!held && raised && delay <= 0f);

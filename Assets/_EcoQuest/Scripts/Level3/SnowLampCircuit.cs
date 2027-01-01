@@ -16,6 +16,7 @@ namespace EcoQuest
         private Texture2D falloff;
         private Sprite mask;
         private SpriteRenderer blackout;
+        private static readonly Color32 Night = new Color32(3, 7, 22, 238);
         private float elapsed;
         public bool Connected { get; private set; }
         public override string GetPrompt() => "E   Restore power";
@@ -37,7 +38,7 @@ namespace EcoQuest
                 var point = new Vector2(x - width / 2f, y - height / 2f) / pixelsPerUnit;
                 float d = Vector2.Distance(point, light);
                 float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.48f, 5.45f, d));
-                pixels[y * width + x] = new Color32(2, 4, 14, (byte)(8 + 244 * edge));
+                pixels[y * width + x] = new Color32(Night.r, Night.g, Night.b, (byte)(8 + (Night.a - 8) * edge));
             }
             falloff.SetPixels32(pixels);
             falloff.Apply(false, true);
@@ -53,7 +54,7 @@ namespace EcoQuest
             blackout.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width, Texture2D.whiteTexture.height),
                 new Vector2(.5f, .5f), Texture2D.whiteTexture.width, 0, SpriteMeshType.FullRect);
             blackout.transform.localScale = new Vector3(16, 11, 1);
-            blackout.color = Color.black;
+            blackout.color = Night;
             blackout.sortingOrder = 91;
             SetPilot(true);
         }
@@ -69,6 +70,7 @@ namespace EcoQuest
         private void SetPilot(bool lit)
         {
             lamps[0].sprite = lit ? lampOn : lampOff;
+            shade.enabled = lit;
             blackout.enabled = !lit;
         }
 

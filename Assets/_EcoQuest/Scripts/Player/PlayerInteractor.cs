@@ -68,7 +68,13 @@ namespace EcoQuest
                     if (requireClearReach)
                     {
                         RaycastHit2D obstruction = Physics2D.Linecast(interactionOrigin.position, hit.bounds.center, groundMask);
-                        if (obstruction && !obstruction.transform.IsChildOf(hit.transform)) continue;
+                        if (obstruction && !obstruction.transform.IsChildOf(hit.transform))
+                        {
+                            // The lamp switch sits behind the movable box. Its handle
+                            // remains reachable, but never through a solid wall.
+                            if (!hit.TryGetComponent<SnowLampCircuit>(out _) || obstruction.rigidbody == null ||
+                                !obstruction.rigidbody.TryGetComponent<FloatingCrate>(out _)) continue;
+                        }
                     }
                     MonoBehaviour[] behaviours = hit.GetComponentsInParent<MonoBehaviour>();
                     foreach (MonoBehaviour behaviour in behaviours)

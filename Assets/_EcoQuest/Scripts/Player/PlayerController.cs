@@ -337,6 +337,7 @@ namespace EcoQuest
         private void FixedUpdate()
         {
             float horizontalEdgeSlide = 0f;
+            float raftVelocity = 0f;
             if (!isOnLadder && ignoredLadderTop != null)
             {
                 Bounds landing = ignoredLadderTop.bounds;
@@ -415,6 +416,10 @@ namespace EcoQuest
                             continue;
                         }
                         isGrounded = true;
+                        // Follow the current while standing on a snow-level raft.
+                        if (deckBody != null && deckBody.TryGetComponent(out FloatingCrate raft) &&
+                            raft.InFloatChannel && playerBounds.min.y >= deck.max.y - .045f)
+                            raftVelocity = deckBody.velocity.x;
                         supportedByCratePlatform |= floor == cratePlatform;
                     }
                     // A downward cast reports a side face when the player balances on a
@@ -492,6 +497,7 @@ namespace EcoQuest
             float targetHorizontalSpeed = horizontalInput * moveSpeed;
             if (Mathf.Abs(horizontalInput) < .01f && !isOnLadder && crate == null)
                 targetHorizontalSpeed = horizontalEdgeSlide;
+            if (isGrounded) targetHorizontalSpeed += raftVelocity;
             if (isOnLadder && levelLadderTop != null && nearbyLadder != null)
             {
                 float feet = bodyCollider.bounds.min.y;

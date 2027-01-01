@@ -14,6 +14,7 @@ namespace EcoQuest
         private float drySurface;
         private Vector2 start;
         private bool falling;
+        private bool drifting;
         private bool tidal;
 
         private void Awake()
@@ -60,6 +61,11 @@ namespace EcoQuest
         public void Push(float speed)
         {
             if (LeavingShelf) return;
+            // Keep a foothold between the shelf crate and the garden step.
+            // Once off the shelf, the counterweight is free to move in the basin.
+            if (speed > 0f && dropShelf != null && solid.bounds.min.y >= dropShelf.bounds.max.y - .04f &&
+                body.position.x >= start.x + .15f)
+                speed = 0f;
             // Keep the launch speed if the player releases the box mid-fall.
             if (speed == 0f && body.velocity.y < -.1f && !IsInWater) return;
             LockHorizontal(speed == 0f);
@@ -113,13 +119,21 @@ namespace EcoQuest
 
             if (!IsInWater)
             {
+                // Re-lock the horizontal axis even after a gentle ebb with no fall.
+                // Only the player's E grip can start a new push on dry ground.
+                if (drifting)
+                {
+                    drifting = false;
+                    LockHorizontal(true);
+                }
                 if (body.velocity.y < -.1f) falling = true;
                 else if (falling) Push(0f);
                 return;
             }
             // In the narrow basin the incoming current carries the lower box
             // into the opening beside the hoist before it reaches the deck.
-            LockHorizontal(floatChannel == null);
+            drifting = floatChannel != null;
+            if (!drifting) LockHorizontal(true);
             if (floatChannel != null)
             {
                 Vector2 channel = floatChannel.position;
@@ -137,6 +151,9 @@ namespace EcoQuest
                         targetX = Mathf.Max(targetX, overheadDeck.bounds.max.x + solid.bounds.extents.x + .18f);
                 }
                 float drift = Mathf.Clamp((targetX - body.position.x) * 10f, -2.4f, 2.4f);
+                bool settled = Mathf.Abs(targetX - body.position.x) < .01f;
+                LockHorizontal(settled);
+                if (settled) drift = 0f;
                 body.velocity = new Vector2(drift, body.velocity.y);
             }
 
