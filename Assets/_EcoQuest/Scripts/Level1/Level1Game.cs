@@ -119,6 +119,7 @@ namespace EcoQuest
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
             gearIcon = Resources.Load<Texture2D>("Settings/Gear");
             LayoutProgressCounter();
+            if (IsSnowLevel) snowLights = FindObjectOfType<SnowLampCircuit>();
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             PlaceBackpackBottomCenter();

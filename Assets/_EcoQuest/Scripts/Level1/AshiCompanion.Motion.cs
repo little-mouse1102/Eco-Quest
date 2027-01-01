@@ -55,7 +55,7 @@ namespace EcoQuest
 
             private static bool IsTidalRaft(RaycastHit2D floor) =>
                 floor.rigidbody != null && floor.rigidbody.TryGetComponent(out FloatingCrate raft) &&
-                raft.InFloatChannel;
+                raft.IsTidalRaft;
 
             public bool TryClearLaunch(Vector2 paw, Collider2D crate, Vector2 takeoff,
                 out Vector2 launch)

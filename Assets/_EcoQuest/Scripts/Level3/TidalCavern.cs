@@ -20,6 +20,7 @@ namespace EcoQuest
         private bool InBasin(float x) =>
             basin == null || (x >= basin.bounds.min.x && x <= basin.bounds.max.x);
 
+        private SnowHoist snowHoist;
         private Rigidbody2D playerBody;
         private Collider2D playerShape;
         private Vector3 waterStart;
@@ -35,6 +36,7 @@ namespace EcoQuest
 
         private void Start()
         {
+            if (counterweight != null) snowHoist = FindObjectOfType<SnowHoist>();
             playerBody = level.Player.GetComponent<Rigidbody2D>();
             playerShape = level.Player.GetComponent<Collider2D>();
             lastPosition = playerBody.position;
@@ -79,7 +81,14 @@ namespace EcoQuest
                 bool girlInWater = InBasin(playerBody.position.x) && playerShape.bounds.min.y < surface;
                 Vector3 dog = level.ashi.transform.position;
                 bool ashiInWater = InBasin(dog.x) && dog.y < surface - .06f;
-                if (girlInWater || ashiInWater)
+                // The lift may move away under Ashi when Tayin recalls it.
+                // If the rider on the pad is safe, recover only the companion.
+                if (ashiInWater && !girlInWater && snowHoist != null && snowHoist.PlayerOnPlate)
+                {
+                    float behind = level.Player.IsFacingRight ? -.55f : .55f;
+                    level.ashi.RestorePosition(new Vector2(playerBody.position.x + behind, playerShape.bounds.min.y));
+                }
+                else if (girlInWater || ashiInWater)
                 {
                     waiting = true;
                     stillTime = 0f;

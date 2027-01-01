@@ -53,11 +53,15 @@ namespace EcoQuest
     public sealed partial class Level1Game
     {
         private Canvas characterForeground;
+        private SnowLampCircuit snowLights;
         private CharacterForegroundGraphic girlForeground, dogForeground;
 
         private void LateUpdate()
         {
-            bool visible = !settingsOpen && !paused && !guideOpen && !complete &&
+            // The overlay copies are drawn above the world lighting. Before
+            // power returns, use the original sprites under the light mask.
+            bool visible = (snowLights == null || snowLights.Connected) &&
+                !settingsOpen && !paused && !guideOpen && !complete &&
                 lesson == Lesson.None && !waitingForTide && !LoadingScreen.Busy;
             if (!visible)
             {

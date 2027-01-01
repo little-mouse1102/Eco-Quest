@@ -20,6 +20,7 @@ namespace EcoQuest
         [SerializeField] private Sprite released;
         [SerializeField] private float boardingTime = 2.5f;
 
+        public bool PlayerOnPlate => OnButton(player);
         private bool wasRaised;
         private float delay;
         private float ropeLength;
@@ -48,7 +49,7 @@ namespace EcoQuest
 
         private void FixedUpdate()
         {
-            bool held = OnButton(crate) || OnButton(player);
+            bool held = OnButton(crate) || PlayerOnPlate;
             indicator.sprite = held ? pressed : released;
 
             // A horizontal lever normally drives a wall down. Here its second
