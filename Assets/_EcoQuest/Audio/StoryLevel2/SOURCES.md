@@ -4,9 +4,12 @@ Background ambience (new, downloaded from Pixabay, Pixabay Content License - fre
 - ParkWindLoop.mp3: "Wind ambience" by freesound_community (Pixabay sound 7073 page family), 2:56, gentle hollow wind for the grey park (Before_Level2_Story). https://pixabay.com/sound-effects/search/wind-ambience/
 - ParkFountainLoop.mp3: "small fountain" by freesound_community, 0:45, gentle fountain trickle for the waking park (After_Level2_Story). https://pixabay.com/sound-effects/nature-small-fountain-7073/
 
-Reused without changing any file (same clips as the Level 1 story, so footsteps, dog bark and character voices stay identical):
+Reused without changing any file (the same sound effects as the Level 1 story, so footsteps, dog bark and character voices stay identical):
 - softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), disappear/bubble, grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav), birds (StoryLevel1/TownBirds.mp3), leaves (StoryLevel1/SummerLeaves.mp3), splash (Water/splash_01.ogg).
-- Music: Before_Level2_Story reuses story/i_want_to_go_home.wav and After_Level2_Story reuses Resources/003_Vaporware.mp3. Original project music credit applies. No music downloaded, composed or generated.
+
+Music (changed for the Level 2 stories):
+- Before_Level2_Story: Audio/BGM/Calmant.mp3 by Kevin MacLeod, CC BY 4.0. Played with Music-slider support and fade-in/fade-out; see Docs/Asset_Credits.md.
+- After_Level2_Story: Audio/BGM/Touching%20Moments%20Four%20-%20Melody.mp3 by Kevin MacLeod, CC BY 4.0. Played with Music-slider support and fade-in/fade-out; see Docs/Asset_Credits.md.
 
 Cue map (story clock, seconds):
 - Before: wind bed all through; 10 grass footsteps 0.43 + n*0.30 (stop 3.45); turn 3.72; thinking bubble 4.3 + "hmm" 4.5 + dots 4.72/4.99; first line 5.7 + soft "hmm" 5.75; magic 7.5; sparkle 10.1; woof 8.8 + two dog hops 8.8/9.2; second line 10.2 + soft "oh" 10.25; last line 12.5 (brighter).
