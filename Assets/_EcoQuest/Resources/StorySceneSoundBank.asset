@@ -26,6 +26,8 @@ MonoBehaviour:
   afterMusic: {fileID: 8300000, guid: 39a89203395e8ea4f89bc176cae7adfa, type: 3}
   beachBeforeMusic: {fileID: 8300000, guid: b65ea9f10526ac14589118cca9524286, type: 3}
   beachAfterMusic: {fileID: 8300000, guid: 7e55ed3fbab5e294ca15303118954d68, type: 3}
+  portalBeforeMusic: {fileID: 8300000, guid: b6eb35775c156834691229a3fc46153d, type: 3}
+  portalAfterMusic: {fileID: 8300000, guid: 556437578e56fd44facae5f8eae7246d, type: 3}
   softStep: {fileID: 8300000, guid: b2371b97f64e4ba18cd62b4988901091, type: 3}
   jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
   disappear: {fileID: 8300000, guid: f84960cf25a438e4f9e0ad0f1059e9f3, type: 3}
