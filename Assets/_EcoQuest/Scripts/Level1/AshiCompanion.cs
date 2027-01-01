@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace EcoQuest
@@ -28,7 +27,6 @@ namespace EcoQuest
         private Collider2D playerCollider;
         private int groundMask;
         private Vector3 startingPosition;
-        private Vector3 smoothingVelocity;
         private bool celebrating;
         private bool barking;
         private bool sniffing;
@@ -98,7 +96,6 @@ namespace EcoQuest
         {
             ClearFollow();
             transform.position = startingPosition;
-            smoothingVelocity = Vector3.zero;
             celebrating = false;
             followDir = 1f;
             sticker.flipX = false;
@@ -111,7 +108,6 @@ namespace EcoQuest
         {
             ClearFollow();
             transform.position = new Vector3(position.x, position.y, startingPosition.z);
-            smoothingVelocity = Vector3.zero;
             celebrating = false;
             stillTime = 0f;
             lastPosition = playerCollider.bounds.center;
@@ -156,375 +152,201 @@ namespace EcoQuest
             return sniffing && sniff != null ? sniff : pose;
         }
 
-        private struct Footstep
+        private readonly RaycastHit2D[] floorHits = new RaycastHit2D[8];
+        private readonly Collider2D[] obstacles = new Collider2D[1];
+        private const float TrailDelay = .15f;
+        private struct TrailPoint
         {
+            public float time;
             public Vector2 feet;
-            public bool jump, grounded, right;
-            public float dx;
+            public bool grounded, ladder, right;
+            public bool rising;
+            public Collider2D floor;
+            public Vector2 localFeet;
+
+            public Vector2 Position => floor != null && floor.enabled && floor.gameObject.activeInHierarchy
+                ? (Vector2)floor.transform.TransformPoint(localFeet) : feet;
         }
 
-        private readonly Queue<Footstep> history = new Queue<Footstep>(20);
-        private Motion autoMotion;
-        private uint lastJump;
-        private bool ridePlatform;
-        private bool followingJump;
-        private float? dropTarget;
-        private float dropDirection;
-        private bool jumpPending;
-        private float? previousFeetX;
-        private float jumpSpacing;
-        private float takeoffY;
-        private float? shortJumpRise;
-        private float takeoffX;
-        private float? approachX;
-        private float approachTime;
-        private bool useLaunchPoint;
-        private bool replayRight;
-        private bool retryAvailable;
-        private readonly RaycastHit2D[] landingHits = new RaycastHit2D[8];
+        private readonly System.Collections.Generic.Queue<TrailPoint> trail =
+            new System.Collections.Generic.Queue<TrailPoint>(48);
+        private TrailPoint previous;
+        private bool hasPrevious;
+        private enum AirPose { Ground, Rising, Falling }
+        private AirPose airPose;
+        private float walkHold;
+        private float stridePhase;
+        private Vector2 lastAnchor;
+        private Collider2D support;
+        private Vector2 localPaw;
 
         private void ClearFollow()
         {
-            history.Clear();
-            shortJumpRise = null;
-            previousFeetX = null;
-            approachX = null;
-            useLaunchPoint = false;
-            retryAvailable = false;
-            jumpPending = false;
-            dropTarget = null;
-            autoMotion = null;
-            lastJump = player.JumpSequence;
-            ridePlatform = false;
-            followingJump = false;
-            smoothingVelocity = Vector3.zero;
+            trail.Clear();
+            hasPrevious = false;
+            airPose = AirPose.Ground;
+            walkHold = stridePhase = 0f;
+            support = null;
+            lastAnchor = playerCollider.bounds.center;
         }
 
-        private void FixedUpdate()
+        private bool FloorAt(float x, float y, out RaycastHit2D floor)
         {
-            if (celebrating || Time.timeScale == 0f || !player.isActiveAndEnabled) return;
-            FollowStep(Time.fixedDeltaTime);
-        }
-
-        private void FollowStep(float dt)
-        {
-            Bounds bounds = playerCollider.bounds;
-            Vector2 feet = new Vector2(bounds.center.x, bounds.min.y);
-            // Ladders and moving surfaces retain their original alignment for now.
-            if (player.IsOnLadder)
-            {
-                if (autoMotion != null) ClearFollow();
-                lastJump = player.JumpSequence;
-                return;
-            }
-            if (player.IsGrounded)
-            {
-                var floor = Physics2D.Raycast(feet + Vector2.up * .08f, Vector2.down, .17f, groundMask);
-                if (floor.collider != null && !floor.collider.isTrigger &&
-                    ((floor.rigidbody != null && floor.rigidbody.bodyType != RigidbodyType2D.Static) ||
-                     floor.normal.y < .98f))
-                {
-                    if (!ridePlatform) ClearFollow();
-                    ridePlatform = true;
-                    return;
-                }
-            }
-            ridePlatform = false;
-            if (autoMotion == null) autoMotion = new Motion(this);
-            bool tookOff = lastJump != player.JumpSequence;
-            if (tookOff && !followingJump && !approachX.HasValue) jumpPending = true;
-            history.Enqueue(new Footstep { feet = feet, jump = tookOff, grounded = player.IsGrounded,
-                right = player.IsFacingRight, dx = feet.x - (previousFeetX ?? feet.x) });
-            previousFeetX = feet.x;
-            lastJump = player.JumpSequence;
-            // At running speed the delay itself accounts for the normal gap.
-            int delay = Mathf.Clamp(Mathf.RoundToInt(leadDistance / (Mathf.Max(.1f, player.RunSpeed) * dt)), 1, 30);
-            float target = transform.position.x;
-            // On reset or ladder exit the starting point can be on a lip.
-            // Steer back onto supported ground while the first samples accumulate.
-            if (history.Count <= delay && player.IsGrounded &&
-                Mathf.Abs(feet.y - transform.position.y) < .12f &&
-                !Physics2D.Raycast((Vector2)transform.position + Vector2.up * .08f,
-                    Vector2.down, .16f, groundMask))
-                target = FindLeadX(feet.x, feet.y, player.IsFacingRight ? -1f : 1f);
-            // Keep airborne samples queued while Ashi walks to the launch point.
-            // Leave the takeoff and subsequent route queued until the motor can jump.
-            // A fall onto a crate can outlast the normal input buffer.
-            if (history.Count > delay && !approachX.HasValue &&
-                !(history.Peek().jump && !autoMotion.Grounded &&
-                  (followingJump || !autoMotion.HasEdgeGrace)))
-            {
-                if (autoMotion.Grounded && !followingJump && history.Count > delay + 1 &&
-                    history.Peek().grounded && !history.Peek().jump)
-                    history.Dequeue();
-                var past = history.Dequeue();
-                replayRight = past.right;
-                if (past.grounded && autoMotion.Grounded && followingJump)
-                {
-                    followingJump = false;
-                    if (player.IsGrounded && retryAvailable && !jumpPending &&
-                        Mathf.Abs(transform.position.y - takeoffY) < .15f &&
-                        TryHigherLanding(feet, out float retryX) &&
-                        Mathf.Abs(retryX - transform.position.x) < player.RunSpeed * .55f)
-                    {
-                        RequestFollowJump(true);
-                    }
-                    retryAvailable = false;
-                }
-                if (past.jump)
-                {
-                    takeoffX = past.feet.x;
-                    takeoffY = past.feet.y;
-                    shortJumpRise = EarlyReversalRise(takeoffY, dt);
-                    jumpSpacing = Mathf.Clamp(takeoffX - transform.position.x, -leadDistance, leadDistance);
-                    retryAvailable = true;
-                    // Small in-place hops retain their own starting positions.
-                    float travel = Mathf.Abs(feet.x - takeoffX);
-                    bool travelling = travel > .45f || Mathf.Abs(past.dx) > .04f ||
-                        (travel > .04f && autoMotion.UnderCeiling(transform.position));
-                    RequestFollowJump(travelling);
-                }
-                target = past.feet.x;
-                bool replaying = jumpPending || followingJump;
-                bool sameDeck = Mathf.Abs(past.feet.y - transform.position.y) < .12f;
-                if (past.grounded && player.IsGrounded && sameDeck && !replaying &&
-                    Mathf.Abs(feet.y - past.feet.y) < .12f)
-                {
-                    float side = player.IsFacingRight ? -1f : 1f;
-                    float rest = FindLeadX(feet.x, feet.y, side);
-                    target = side < 0f ? Mathf.Min(target, rest) : Mathf.Max(target, rest);
-                }
-                // Keep walking off the lip if Tayin stopped just below the edge.
-                if (replaying || past.feet.y >= transform.position.y - .12f)
-                    dropTarget = null;
-                else if (autoMotion.Grounded && !dropTarget.HasValue)
-                {
-                    dropDirection = Mathf.Sign(target - transform.position.x);
-                    dropTarget = target + dropDirection * height * .6f;
-                }
-                if (dropTarget.HasValue)
-                    target = dropDirection > 0f ? Mathf.Max(target, dropTarget.Value) : Mathf.Min(target, dropTarget.Value);
-                if (replaying) target = JumpTarget(past, feet, dt);
-            }
-            if (approachX.HasValue)
-            {
-                float launch = approachX.Value;
-                approachTime -= dt;
-                target = Mathf.MoveTowards(transform.position.x, launch, player.RunSpeed * dt);
-                if (Mathf.Abs(transform.position.x - launch) < .005f &&
-                    autoMotion.Grounded && autoMotion.CanLaunchAt(transform.position))
-                {
-                    StartFollowJump();
-                    target = transform.position.x;
-                }
-                else if (approachTime <= 0f)
-                {
-                    approachX = null;
-                    jumpPending = false;
-                    if (autoMotion.Grounded) StartFollowJump();
-                }
-            }
-            if (followingJump && autoMotion.Rising)
-            {
-                Vector2 paw = transform.position;
-                Vector2 proposed = new Vector2(target, paw.y);
-                if (autoMotion.Headroom(proposed) + .01f < autoMotion.Headroom(paw))
-                    target = paw.x;
-            }
-            if (!autoMotion.Rising && player.IsGrounded && !jumpPending && !followingJump &&
-                !approachX.HasValue && !dropTarget.HasValue &&
-                Mathf.Abs(feet.y - transform.position.y) < .12f)
-                target = autoMotion.SupportedRestX(transform.position, target, bounds);
-            autoMotion.Aim(target);
-            autoMotion.Step(this, dt);
-        }
-
-        // At a low overhang Tayin may already be coming down before Ashi takes off.
-        // Read only this jump's delayed samples, without consuming the walking route.
-        private float? EarlyReversalRise(float startY, float dt)
-        {
-            float peak = 0f;
-            int remaining = Mathf.RoundToInt(.14f / dt);
-            foreach (var step in history)
-            {
-                if (remaining-- <= 0 || step.jump) break;
-                float rise = step.feet.y - startY;
-                peak = Mathf.Max(peak, rise);
-                if (peak > .6f) break;
-                if (peak > .02f && rise < peak - .01f) return peak;
-                if (step.grounded) break;
-            }
-            return null;
-        }
-
-        private void RequestFollowJump(bool travel)
-        {
-            jumpPending = false;
-            Vector2 paw = transform.position;
-            // Tayin can start moving sideways only after clearing the summit lip.
-            // Check headroom even when the delayed samples are still vertical.
-            if (!shortJumpRise.HasValue && autoMotion.TryClearLaunch(paw, player.CratePlatform,
-                new Vector2(takeoffX, takeoffY), out var launch))
-            {
-                useLaunchPoint = true;
-                transform.position = new Vector3(paw.x, launch.y, transform.position.z);
-                ApproachLaunch(launch.x);
-                return;
-            }
-            useLaunchPoint = travel;
-            if (travel)
-            {
-                // A slightly wider dog may need to stand back from a riser.
-                // Prefer the recorded X, then correct toward the approach side.
-                float back = replayRight ? -1f : 1f;
-                for (int i = 0; i <= 16; i++)
-                {
-                    float offset = ((i + 1) / 2) * .05f * (i % 2 == 0 ? -back : back);
-                    float x = takeoffX + offset;
-                    if (!autoMotion.CanLaunchAt(new Vector2(x, paw.y))) continue;
-                    if (Mathf.Abs(x - paw.x) < .005f && autoMotion.Grounded) break;
-                    ApproachLaunch(x);
-                    return;
-                }
-            }
-            // When the exact point is unavailable, keep the motor's normal jump
-            // buffer and collision checks instead of cancelling the whole jump.
-            StartFollowJump();
-        }
-
-        private void ApproachLaunch(float x)
-        {
-            approachX = x;
-            approachTime = Mathf.Abs(x - transform.position.x) / Mathf.Max(.1f, player.RunSpeed) + .18f;
-            jumpPending = true;
-        }
-
-        private void StartFollowJump()
-        {
-            approachX = null;
-            jumpPending = false;
-            autoMotion.QueueFollowJump(shortJumpRise);
-            shortJumpRise = null;
-            followingJump = true;
-        }
-
-        private bool TryHigherLanding(Vector2 live, out float targetX)
-        {
-            targetX = 0f;
-            float rise = live.y - takeoffY;
-            if (rise <= .15f) return false;
             var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
-            int count = Physics2D.Raycast(live + Vector2.up * .08f, Vector2.down,
-                filter, landingHits, rise + .08f);
+            int count = Physics2D.Raycast(new Vector2(x, y + .16f), Vector2.down, filter, floorHits, .32f);
             for (int i = 0; i < count; i++)
             {
-                var hit = landingHits[i];
-                if (hit.distance <= .001f || hit.normal.y < .98f) continue;
-                if (!(hit.collider is BoxCollider2D) ||
-                    (hit.rigidbody != null && hit.rigidbody.bodyType != RigidbodyType2D.Static) ||
-                    hit.point.y <= takeoffY + .15f) return false;
-                if (player.IsGrounded && Mathf.Abs(live.y - hit.point.y) > .1f) return false;
-                Bounds deck = hit.collider.bounds;
-                float inset = Mathf.Min(deck.extents.x, autoMotion.HalfWidth + .02f);
-                // Stay on the approach side even if Tayin turns at the top.
-                float side = Mathf.Sign(jumpSpacing);
-                targetX = Mathf.Clamp(live.x - side * leadDistance, deck.min.x + inset, deck.max.x - inset);
+                var hit = floorHits[i];
+                if (hit.distance <= 0f || hit.normal.y < .6f) continue;
+                floor = hit;
                 return true;
             }
+            floor = default;
             return false;
         }
 
-        private float JumpTarget(Footstep past, Vector2 live, float dt)
+        // Search outwards from Tayin. Stop at the first gap or obstruction.
+        private Vector2 SafeOffset(Vector2 origin, float offset, bool grounded, float width)
         {
-            // Replay travel from Ashi's own position, including the steps before takeoff.
-            float x = transform.position.x;
-            float step = player.RunSpeed * dt;
-            float next = x + Mathf.Clamp(past.dx, -step, step);
-            if (jumpPending) return next;
-            if (useLaunchPoint && past.jump) return x;
-            if (useLaunchPoint && !past.grounded)
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
+            Vector2 safe = origin;
+            float surfaceY = origin.y;
+            int steps = Mathf.CeilToInt(Mathf.Abs(offset) / .06f);
+            for (int i = 1; i <= steps; i++)
             {
-                // Reproduce stops and reversals relative to Ashi's corrected X.
-                // Keep vertical travel entirely under the dog's motor.
-                if (autoMotion.Rising || Mathf.Abs(past.dx) > .001f) return next;
+                Vector2 point = new Vector2(origin.x + offset * i / steps, origin.y);
+                if (grounded)
+                {
+                    if (!FloorAt(point.x, surfaceY, out var floor)) break;
+                    surfaceY = floor.point.y;
+                    point.y = floor.point.y + .025f;
+                    if (Mathf.Abs(point.y - origin.y) > .45f) break;
+                    // Keep the uphill paw above a tilting deck.
+                    point.y += Mathf.Abs(floor.normal.x) * width * .5f / floor.normal.y;
+                }
+                Vector2 centre = point + Vector2.up * (height * .5f);
+                if (Physics2D.OverlapBox(centre, new Vector2(width, height), 0f, filter, obstacles) > 0) break;
+                safe = point;
             }
-
-            // Correct the landing after replaying the horizontal input.
-            if (TryHigherLanding(live, out float landingX) &&
-                (player.IsGrounded || transform.position.y > takeoffY + .15f))
-                return Mathf.MoveTowards(x, landingX, step);
-
-            // For level jumps keep the original spacing.
-            float side = Mathf.Sign(jumpSpacing);
-            float route = past.feet.x;
-            if (Mathf.Abs(jumpSpacing) > .04f)
-            {
-                float behind = live.x - jumpSpacing;
-                if ((route - behind) * side > 0f) route = behind;
-                if ((next - behind) * side > 0f && (next - x) * side > 0f)
-                    next = x + side * Mathf.Max(0f, (behind - x) * side);
-            }
-            if ((route - next) * side <= 0f) return next;
-            return Mathf.MoveTowards(next, route, step * .18f);
+            return safe;
         }
 
         private void LateUpdate()
         {
             if (Time.timeScale == 0f || celebrating) return;
+            Bounds bounds = playerCollider.bounds;
+            if (scentBushes != null && scentBushes.Length > 0) CheckBushes(bounds);
+            var sample = new TrailPoint
+            {
+                time = Time.time,
+                feet = new Vector2(bounds.center.x, bounds.min.y + .025f),
+                ladder = player.IsOnLadder,
+                grounded = player.IsGrounded && !player.IsOnLadder,
+                rising = !player.IsGrounded && player.VerticalSpeed > .1f,
+                right = player.IsFacingRight
+            };
+            if (sample.grounded && FloorAt(sample.feet.x, sample.feet.y, out var ground))
+            {
+                sample.floor = ground.collider;
+                sample.localFeet = ground.collider.transform.InverseTransformPoint(sample.feet);
+            }
+            bool stopped = Mathf.Abs(sample.feet.x - lastAnchor.x) < .001f;
+            lastAnchor = sample.feet;
+            trail.Enqueue(sample);
+            float playback = sample.time - TrailDelay;
+            while (trail.Count > 0 && trail.Peek().time <= playback)
+            {
+                previous = trail.Dequeue();
+                hasPrevious = true;
+            }
+            if (!hasPrevious || trail.Count == 0) return;
 
-            Bounds playerBounds = playerCollider.bounds;
-            if (scentBushes != null && scentBushes.Length > 0) CheckBushes(playerBounds);
-            float playerX = playerBounds.center.x;
-            // Follow the player facing: edge sliding, platform motion and resets can move
-            // the body without the player turning.
-            followDir = player.IsFacingRight ? 1f : -1f;
-            float feet = playerBounds.min.y;
+            var next = trail.Peek();
+            float t = Mathf.InverseLerp(previous.time, next.time, playback);
+            Vector2 from = previous.Position;
+            Vector2 to = next.Position;
+            Vector2 target = Vector2.Lerp(from, to, t);
+            var state = t < .5f ? previous : next;
+            Vector2 start = transform.position;
+            if (support != null && support.enabled && support.gameObject.activeInHierarchy)
+                start = support.transform.TransformPoint(localPaw);
+            support = null;
+            float width = Mathf.Clamp(bounds.size.x - .02f, .1f, height * 1.08f);
+
+            // The delay already provides spacing while running. Only settle back
+            // when Tayin has stopped on the same continuous stretch of ground.
+            if (stopped && state.grounded && sample.grounded && Mathf.Abs(target.y - sample.feet.y) < .1f &&
+                Mathf.Abs(target.x - sample.feet.x) < leadDistance &&
+                Mathf.Abs(start.y - target.y) < .12f)
+            {
+                float side = start.x < sample.feet.x ? -1f : 1f;
+                if (Mathf.Abs(start.x - sample.feet.x) < .02f) side = sample.right ? -1f : 1f;
+                float spacing = Mathf.Min(leadDistance, Mathf.Abs(start.x - sample.feet.x));
+                Vector2 rest = SafeOffset(sample.feet, side * spacing, true, width);
+                if ((rest.x - target.x) * side > 0f && Mathf.Abs(rest.y - target.y) < .12f)
+                    target = rest;
+            }
+            if (state.ladder) target.y += .67f;
+            float stride = player.RunSpeed * 1.25f * Time.deltaTime;
+            Vector2 paw = new Vector2(Mathf.MoveTowards(start.x, target.x, stride),
+                Mathf.MoveTowards(start.y, target.y, 24f * Time.deltaTime));
+
+            // Only correct an obstructed interpolation. An open ledge is a valid
+            // part of the trail, even after Tayin has landed on another floor.
+            var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
+            if (!state.ladder && Physics2D.OverlapBox(paw + Vector2.up * (height * .5f),
+                new Vector2(width, height), 0f, filter, obstacles) > 0)
+            {
+                Vector2 corrected = SafeOffset(target, paw.x - target.x, false, width);
+                paw = corrected;
+            }
+            RaycastHit2D contact = default;
+            bool onFloor = !state.ladder && FloorAt(paw.x, paw.y, out contact) &&
+                Mathf.Abs(paw.y - contact.point.y) < .07f;
+            if (onFloor)
+            {
+                support = contact.collider;
+                localPaw = support.transform.InverseTransformPoint(paw);
+            }
+            float dx = paw.x - start.x;
+            // Adjacent render frames can share one physics sample. Keep the
+            // current phase through those frames, including at the apex.
+            float dy = paw.y - start.y;
+            bool takingOff = !state.ladder && (state.rising ||
+                (next.rising && dy > .001f));
+            if (state.ladder || (state.grounded && !takingOff &&
+                (onFloor || Mathf.Abs(paw.y - target.y) < .001f)))
+                airPose = AirPose.Ground;
+            else if (takingOff)
+                airPose = AirPose.Rising;
+            else if ((airPose == AirPose.Rising && dy < -.001f) ||
+                (airPose == AirPose.Ground && !onFloor))
+                airPose = AirPose.Falling;
+
+            // Measure paw travel relative to the support. A render frame without
+            // a new physics sample should not interrupt a slow walking cycle.
+            bool moving = Mathf.Abs(dx) > .28f * Time.deltaTime;
+            if (state.ladder || airPose != AirPose.Ground)
+                walkHold = stridePhase = 0f;
+            else if (moving)
+            {
+                if (walkHold <= 0f) stridePhase = 0f;
+                walkHold = .07f;
+                stridePhase = Mathf.Repeat(stridePhase + Mathf.Min(
+                    Mathf.Abs(dx) / .52f, 6f * Time.deltaTime), 1f);
+            }
+            else
+                walkHold = Mathf.Max(0f, walkHold - Time.deltaTime);
+
+            if (moving) followDir = Mathf.Sign(dx);
+            else if (walkHold <= 0f) followDir = state.right ? 1f : -1f;
             sticker.flipX = followDir < 0f;
-            if (!player.IsOnLadder && !ridePlatform)
-            {
-                if (approachX.HasValue) sticker.flipX = approachX.Value < transform.position.x;
-                else if (followingJump) sticker.flipX = !replayRight;
-                SetPose(WithCue(autoMotion?.Pose ?? idle));
-                return;
-            }
-            float x = FindLeadX(playerX, feet, -followDir);
-            float y = feet + .025f;
-
-            if (player.IsOnLadder)
-            {
-                x = playerBounds.center.x;
-                y += .67f;
-            }
-
-            Vector3 goal = new Vector3(x, y, startingPosition.z);
-            Vector3 next = Vector3.SmoothDamp(transform.position, goal, ref smoothingVelocity,
-                .09f, 24f);
-            Sprite pose = idle;
-            if (player.IsOnLadder) pose = climb;
-            else if (!player.IsGrounded) pose = player.VerticalSpeed > 0f ? jump : fall;
-            else if (Mathf.Abs(smoothingVelocity.x) > .28f && Mathf.FloorToInt(Time.time * 12f) % 2 == 0)
-                pose = walk;
-
-            SetPose(player.IsOnLadder ? pose : WithCue(pose));
-            float limit = 7.64f - sticker.bounds.extents.x - .02f;
-            next.x = Mathf.Clamp(next.x, -limit, limit);
-            transform.position = next;
-        }
-
-        private float FindLeadX(float playerX, float feet, float direction)
-        {
-            float fullLead = Mathf.Clamp(playerX + direction * leadDistance, -7.12f, 7.12f);
-            if (!player.IsGrounded) return fullLead;
-
-            for (int step = 4; step > 0; step--)
-            {
-                float x = Mathf.Lerp(playerX, fullLead, step / 4f);
-                RaycastHit2D ground = Physics2D.Raycast(new Vector2(x, feet + .14f), Vector2.down,
-                    .23f, groundMask);
-                if (ground.collider != null) return x;
-            }
-
-            return playerX;
+            Sprite pose = walkHold > 0f && stridePhase < .6f ? walk : idle;
+            if (state.ladder) SetPose(climb);
+            else if (airPose == AirPose.Rising) SetPose(jump);
+            else if (airPose == AirPose.Falling) SetPose(fall);
+            else SetPose(WithCue(pose));
+            transform.position = new Vector3(paw.x, paw.y, startingPosition.z);
         }
 
         private void SetPose(Sprite pose)
