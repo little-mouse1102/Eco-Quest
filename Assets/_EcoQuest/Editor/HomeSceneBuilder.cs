@@ -141,6 +141,7 @@ namespace EcoQuest
             {
                 var d = AssetDatabase.LoadAssetAtPath<TrashData>(AssetDatabase.GUIDToAssetPath(guid));
                 if (d == null || string.IsNullOrEmpty(d.displayName)) continue;
+                if (d.name == "level_new_Diaper") continue; // unused prototype
                 if (d.name.StartsWith("Trash_")) continue;   // old test data: same items with Chinese names
                 string key = d.displayName.Trim().ToLowerInvariant();
                 if (!found.ContainsKey(key) || (found[key].Icon == null && d.Icon != null)) found[key] = d;
@@ -189,6 +190,12 @@ namespace EcoQuest
 
             // controller
             var ctrl = new GameObject("HomeMenu").AddComponent<HomeMenu>();
+            ctrl.noticeLamp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Environment/street_lamp_on.png");
+            ctrl.noticeCrate = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Environment/Level4-Kenney/block_planks.png");
+            ctrl.noticeWater = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Environment/Water/Level5/water_top_l5.png");
+            ctrl.noticeGate = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Environment/Level1-Stickers/Gate Open Sticker.png");
+            ctrl.noticeFirework = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Trash/trash_2027_firework_box_other.png");
+            codexBook.lockBadge = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Trash_Lock/lock.png");
             ctrl.nameText = nameT; ctrl.initialText = initial;
             ctrl.profileButton = profileBtn; ctrl.codexButton = codexBtn; ctrl.achievementButton = achBtn; ctrl.mapButton = mapBtn; ctrl.codexBook = codexBook;
             ctrl.achievementsPanel = achPanel; ctrl.profilePanel = profilePanel; ctrl.faceImage = faceArt; ctrl.hintObject = hint.gameObject;

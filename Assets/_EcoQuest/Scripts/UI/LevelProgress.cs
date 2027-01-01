@@ -65,8 +65,10 @@ namespace EcoQuest
 
         static readonly string[] LevelScenes =
         {
-            "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks"
+            "Level1_AFreshBeginning", "Level2_WaterwayCleanup", "Level3_TidalCavern", "Level4_Stoneworks", "level_new"
         };
+
+        public static bool HasSavedRun(string level) => PlayerPrefs.HasKey(Base(level) + ".World");
 
         public static void ClearAll()
         {

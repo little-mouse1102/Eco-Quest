@@ -54,6 +54,12 @@ namespace EcoQuest
 #if UNITY_EDITOR
             if (Input.GetKeyDown(KeyCode.F9)) TrashCodex.Reset();
 #endif
+            if (IsSnowLevel && (paused || guideOpen || settingsOpen || savePromptOpen))
+            {
+                // Keep a new discovery visible for its full duration after Continue.
+                if (unlockItem != null) unlockShownAt += Time.unscaledDeltaTime;
+                return;
+            }
             if (unlockItem == null)
             {
                 if (unlockQueue.Count == 0) return;

@@ -10,6 +10,7 @@ namespace EcoQuest
         [SerializeField] private float fadeSpeed = 5f;
         [SerializeField] private float fadeMargin = .6f;
 
+        private float clockAlpha = 1f;
         private float bagAlpha = 1f;
         private float hudAlpha = 1f;
         private float progressAlpha = 1f;
@@ -42,6 +43,9 @@ namespace EcoQuest
             Rect nearBox = ScreenBox(near);
             Rect toolbar = Rect.MinMaxRect(PauseButton.x, PauseButton.y, HasTutorial ? TutorialButton.xMax : BoardButton.xMax, PauseButton.yMax);
             hudAlpha = StepAlpha(hudAlpha, toolbar.Overlaps(nearBox));
+
+            if (challengeClock)
+                clockAlpha = StepAlpha(clockAlpha, new Rect(Width * .5f - 85f, 26f, 170f, 54f).Overlaps(nearBox));
 
             if (IsSnowLevel && backpackFrame != null)
             {

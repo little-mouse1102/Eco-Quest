@@ -15,6 +15,7 @@ namespace EcoQuest
         public Sprite circle;
         public Sprite bookSprite, ribbonSprite, arrowSprite, cardFound, cardUnknown, discSprite;
         public Sprite cardBlank;
+        public Sprite lockBadge;
         public Sprite introGirl;
         public Sprite[] categoryBins = new Sprite[0];
         public string[] categoryDescriptions = new string[0];
@@ -447,13 +448,21 @@ namespace EcoQuest
             bg.gameObject.AddComponent<CodexCardInfo>().data = d;
             var t = bg.transform;
 
-            Sprite pic = found ? d.Icon : d.LockedIcon;
+            bool silhouette = !found && !d.LockedIcon && d.Icon && lockBadge;
+            Sprite pic = found || silhouette ? d.Icon : d.LockedIcon;
             if (pic != null)
             {
                 var im = Img(t, "Icon", pic, Color.white);
                 im.preserveAspect = true;
                 im.raycastTarget = false;
                 PlacePicture(im.rectTransform, pic, new Vector2(-190f, found ? BodyY : 0f));
+                if (silhouette)
+                {
+                    im.color = new Color32(60, 55, 54, 184);
+                    var padlock = Img(t, "Lock", lockBadge, Color.white);
+                    padlock.raycastTarget = false;
+                    Place(padlock.rectTransform, new Vector2(-190f, 0f), new Vector2(132, 132));
+                }
             }
             else if (!found)
             {

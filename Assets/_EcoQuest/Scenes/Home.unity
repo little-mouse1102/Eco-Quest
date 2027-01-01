@@ -498,6 +498,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: fe85508d7dc658e7a3f227093562cd4e, type: 3}
   - {fileID: 21300000, guid: e4e5f2548fce5e74937f5c9ca215385f, type: 3}
   categoryDescriptions: []
+  lockBadge: {fileID: 21300000, guid: c3899fc2355ca994990fb08d37a66afb, type: 3}
   items:
   - {fileID: 11400000, guid: 90486b706fd35ec08e1ae45c15b5063b, type: 2}
   - {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
@@ -512,6 +513,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 565ddaa47bad5492a4a3fdd1cc98c308, type: 2}
   - {fileID: 11400000, guid: 4f3c9241532052e39e8ce63753fb8102, type: 2}
   - {fileID: 11400000, guid: 669e304c46f15a76a626b4ac975e2656, type: 2}
+  - {fileID: 11400000, guid: 32e116b964c35aeab7f15023660c0bba, type: 2}
+  - {fileID: 11400000, guid: a805b2176afa5181aadd324ca6afb945, type: 2}
+  - {fileID: 11400000, guid: a846d524af8156e8a8bc981065664406, type: 2}
 --- !u!1 &272773968
 GameObject:
   m_ObjectHideFlags: 0
@@ -2195,6 +2199,11 @@ MonoBehaviour:
   faceImage: {fileID: 1635980414}
   hintObject: {fileID: 638471538}
   mapScene: Map
+  noticeLamp: {fileID: 21300000, guid: 5725df0c591a55faaab368bd78ea1765, type: 3}
+  noticeCrate: {fileID: 21300000, guid: 2b6d178f22e751fc8e6c3238618403bb, type: 3}
+  noticeWater: {fileID: 21300000, guid: a873ccfb1ca8d5f4fa8436075342eeaa, type: 3}
+  noticeGate: {fileID: 21300000, guid: 4bde64b612b35c1e900bb4535f049a87, type: 3}
+  noticeFirework: {fileID: 21300000, guid: f6b4e8c3f09958a5aebb1b8707fac6a5, type: 3}
 --- !u!4 &1385983304
 Transform:
   m_ObjectHideFlags: 0

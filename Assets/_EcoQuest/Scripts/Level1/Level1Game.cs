@@ -99,6 +99,7 @@ namespace EcoQuest
         private readonly List<Renderer> tideHiddenRenderers = new List<Renderer>();
         private bool tideGirlHidden;
         private bool victoryOpen;
+        private ChallengeDigits challengeClock;
         private float snowElapsed;       // level_new challenge timer (seconds)
 
         public int SortedCount => sorted.Count;
@@ -120,7 +121,11 @@ namespace EcoQuest
             progressFrame = GameObject.Find("Leaf progress sticker")?.GetComponent<SpriteRenderer>();
             gearIcon = Resources.Load<Texture2D>("Settings/Gear");
             LayoutProgressCounter();
-            if (IsSnowLevel) snowLights = FindObjectOfType<SnowLampCircuit>();
+            if (IsSnowLevel)
+            {
+                snowLights = FindObjectOfType<SnowLampCircuit>();
+                challengeClock = ChallengeDigits.Hud(transform);
+            }
             playerRenderer = Player.GetComponent<SpriteRenderer>();
             backpackFrame = GameObject.Find("Backpack sticker")?.GetComponent<SpriteRenderer>();
             PlaceBackpackBottomCenter();
@@ -231,7 +236,13 @@ namespace EcoQuest
             displayedProgress = Mathf.MoveTowards(displayedProgress, (float)SortedCount / config.totalTrashCount,
                 Time.unscaledDeltaTime * .8f);
 
-            if (IsSnowLevel && !complete && !LoadingScreen.Busy) snowElapsed += Time.deltaTime;
+            if (challengeClock && !complete)
+            {
+                if (!paused && !settingsOpen && !savePromptOpen && !guideOpen && !LoadingScreen.Busy)
+                    snowElapsed += Time.deltaTime;
+                challengeClock.Tick(snowElapsed, clockAlpha * (paused || guideOpen || settingsOpen ? .5f : 1f),
+                    levelCamera.rect.yMax);
+            }
 
             if (settingsOpen || LoadingScreen.Busy) return;
             if (savePromptOpen)
@@ -360,6 +371,7 @@ namespace EcoQuest
                 // The special map has no numbered campaign slot or story cutscene.
                 LevelProgress.Clear(sceneName);
                 victoryOpen = true;
+                if (challengeClock) challengeClock.gameObject.SetActive(false);
                 if (backpackFrame != null) backpackFrame.enabled = false;
                 LeaderboardStore.Finish(SortedCount, snowElapsed);
                 StartCoroutine(NewYearFinale.Play(levelCamera, gate));

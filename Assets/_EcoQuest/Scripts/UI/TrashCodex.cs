@@ -206,6 +206,9 @@ namespace EcoQuest
 
         static readonly Dictionary<string, string> notes = new Dictionary<string, string>
         {
+            { "burst balloon", "A red balloon popped at midnight. Its ribbon is still caught in the snowy bush." },
+            { "firework box", "The last rocket lit up the sky. A box of empty tubes stayed behind on the ledge." },
+            { "insect spray", "The tide left this spray bottle by the rocks. A little liquid still sloshes inside." },
             { "newspaper", "Yesterday's headlines, dropped here by someone in a hurry. Paper like this rots into the soil within weeks." },
             { "cardboard box", "The goods are gone, but the box is still here." },
             { "paper bag", "Every supermarket trip means another paper bag to carry things home." },
@@ -223,6 +226,9 @@ namespace EcoQuest
 
         static readonly Dictionary<string, string> materialNotes = new Dictionary<string, string>
         {
+            { "burst balloon", "Thin rubber and a ribbon." },
+            { "firework box", "Cardboard tubes with traces of soot." },
+            { "insect spray", "A plastic bottle with pesticide residue." },
             { "newspaper", "Made of paper." },
             { "cardboard box", "Made of cardboard." },
             { "paper bag", "Made of paper." },
