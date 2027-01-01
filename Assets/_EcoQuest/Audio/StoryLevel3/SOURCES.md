@@ -7,7 +7,7 @@ New background beds, downloaded from Pixabay (Pixabay Content License - free for
 Reused without changing any file (shared with Level 1 and Level 2, so the characters sound the same in every story):
 - softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav).
 - Water: wash (Audio/Water/wave_02_cc0-11505__transitking__wavesound.flac) for the small waves, splash (Audio/Water/splash_01.ogg) for the big wave.
-- Music: Before_Level3_Story reuses story/i_want_to_go_home.wav and After_Level3_Story reuses Resources/003_Vaporware.mp3. These original project tracks are unchanged.
+- Music: Before_Level3_Story uses Audio/BGM/With%20the%20Sea.mp3 by Kevin MacLeod, CC BY 4.0. After_Level3_Story uses Audio/BGM/P203A_Ramune_and_Marbles.mp3 by 無料BGM音楽堂 (free BOOTH download; commercial use OK; credit optional; AI-generated). Both play with Music-slider support and fade-in/fade-out; see Docs/Asset_Credits.md. The Level 4 stories keep the original before/after tracks.
 
 Cue map (story clock, seconds):
 - Before (End 14.8): sea bed all through, soft wind, small wave washes follow the same formula as TownStory.SmallWaves (from -4, every 2.7 s, 4.2 s travel) -> washes at 0.2 / 3.17 / 5.2 / 8.62 / 10.93 / 13.49. Ten grass footsteps 0.43 + n*0.30 (stop 3.45), turn 3.72, thinking bubble 4.3 + "hmm" 4.5 + dots 4.72/4.99, first line 5.7 + soft "hmm" 5.75, magic 7.5, sparkle 10.1, woof 8.8 + two dog hops, second line 10.2 + soft "oh" 10.25, last line 12.5.
@@ -43,7 +43,7 @@ Kept because they fit and match Level 1 and Level 2:
 - footsteps / landings / turns (TayinSoftStep), bubbles (BubblePop), dog bark (dog_barking_mono, louder in the after-stories with the rest ducked to 7%), jumps (sfx_jump), garbage pops (BubblePop), growth glints (sfx_magic), magic (magical-focus-energy), sparkles (cartoon-wink-sparkle).
 - Beach: gentle sea bed (BeachSeaGentle), soft wind (ParkWindLoop), small waves (wave_02), big wave (splash_01), gulls (BeachSeagulls).
 - Portal: wind (ParkWindLoop), warm birds (ForestBirdsAmbience), falling lights (MeteorImpact), rising stones (EndingStonesGlow), portal opening (EndingPortalOut), the two jumps into the hole (EndingJump).
-- Music unchanged: i_want_to_go_home.wav (before) and 003_Vaporware.mp3 (after).
+- Music: Before_Level4_Story and After_Level4_Story keep i_want_to_go_home.wav / 003_Vaporware.mp3; the Level 3 stories now use their own before/after tracks (see the music line above).
 
 
 - After_Level4_Story: Tayin's happy voices are louder - the cheer bus is raised from .24 to .38 in this story only, and the cue gains are .88 (Goodbye, garbage!), .84 (My power... it is back!), .82 (Now our worlds are connected!), .90 (Let's go, Ashi!). After_Level3_Story and the before-stories keep .24.
