@@ -362,7 +362,7 @@ namespace EcoQuest
                 victoryOpen = true;
                 if (backpackFrame != null) backpackFrame.enabled = false;
                 LeaderboardStore.Finish(SortedCount, snowElapsed);
-                StartCoroutine(NewYearFinale.Play(levelCamera, gate));
+                StartCoroutine(NewYearVictory.Enter());
             }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();

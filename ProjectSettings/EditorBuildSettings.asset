@@ -74,4 +74,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_EcoQuest/Scenes/leaderboard.unity
     guid: 492dda03b56840a4d9328b215c5a7eda
+  - enabled: 1
+    path: Assets/_EcoQuest/Scenes/NewYear_Victory.unity
+    guid: 8b513343206753644b88b22de9ef146a
   m_configObjects: {}

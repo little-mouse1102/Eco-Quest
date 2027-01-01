@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace EcoQuest
@@ -9,7 +10,7 @@ namespace EcoQuest
     {
         public Sprite[] sparks;              // the coloured streaks and dots
         public Sprite flash;                 // the whole burst picture, used as the bright pop
-        public Sprite[] bursts;              // drawn firework pictures: each burst opens one of these
+        public Sprite[] bursts;              // not empty = each burst opens a firework of small lights (Bloom)
         public Vector2 burstSize = new Vector2(3.4f, 4.6f);   // width of an opened firework (world units)
         public Vector2 xRange = new Vector2(-7f, 7f);
         public Vector2 yRange = new Vector2(2.6f, 6.2f);
@@ -153,41 +154,79 @@ namespace EcoQuest
             else if (popSound != null) audioSource.PlayOneShot(popSound, popVolume);
         }
 
-        // a drawn firework opens fast from the centre, then droops a little and fades away
+        // a firework of small lights opens, falls a little and goes out. The look is in FireworkLook, drawn 100 times bigger
         IEnumerator Bloom(Vector3 at)
         {
-            var pic = bursts[UnityEngine.Random.Range(0, bursts.Length)];
-            var go = new GameObject("Bloom");
+            int color = nextColor++;
+            var go = new GameObject("Bloom", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);
             go.transform.position = at;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(-25f, 25f));
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = pic;
-            sr.sortingOrder = order;
-            sr.flipX = UnityEngine.Random.value < 0.5f;
-            float size = UnityEngine.Random.Range(burstSize.x, burstSize.y) / Mathf.Max(pic.bounds.size.x, pic.bounds.size.y);
-            const float open = 0.18f, fade = 1.2f;
-            for (float t = 0f; t < open + fade; t += Time.deltaTime)
+            go.transform.localScale = Vector3.one * .01f;
+            if (lightMaterial == null)
             {
-                float grow, a;
-                if (t < open)
-                {
-                    float k = t / open;
-                    grow = Mathf.Lerp(0.12f, 1f, 1f - (1f - k) * (1f - k) * (1f - k));   // fast, then slows
-                    a = 1f;
-                }
-                else
-                {
-                    float k = (t - open) / fade;
-                    grow = 1f + 0.08f * k;                                           // keeps spreading a little
-                    a = 1f - k * k;                                                  // fades out, faster at the end
-                    go.transform.position = at + Vector3.down * 0.45f * k * k;       // droops down
-                }
-                go.transform.localScale = Vector3.one * size * grow;
-                sr.color = new Color(1f, 1f, 1f, a);
+                lightMaterial = new Material(Shader.Find("Sprites/Default"));
+                lightMaterial.mainTexture = FireworkLook.Light;
+            }
+            var view = go.GetComponent<MeshRenderer>();
+            view.sharedMaterial = lightMaterial;
+            view.sortingOrder = order;
+            var mesh = new Mesh();
+            mesh.MarkDynamic();
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+
+            float radius = UnityEngine.Random.Range(burstSize.x, burstSize.y) * 50f;
+            var dots = new List<SparkSheet.Dot>();
+            for (float t = 0f; t < FireworkLook.Life; t += Time.deltaTime)
+            {
+                dots.Clear();
+                FireworkLook.Burst(dots, Vector2.zero, radius, t, FireworkLook.Outside(color), FireworkLook.Inside(color), true);
+                Fill(mesh, dots);
                 yield return null;
             }
+            Destroy(mesh);
             Destroy(go);
+        }
+
+        static Material lightMaterial;
+        int nextColor;
+        readonly List<Vector3> corners = new List<Vector3>();
+        readonly List<Vector2> places = new List<Vector2>();
+        readonly List<Color> colors = new List<Color>();
+        readonly List<int> triangles = new List<int>();
+
+        void Fill(Mesh mesh, List<SparkSheet.Dot> dots)
+        {
+            corners.Clear();
+            places.Clear();
+            colors.Clear();
+            triangles.Clear();
+            bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+            for (int i = 0; i < dots.Count; i++)
+            {
+                var d = dots[i];
+                Color c = linear ? d.color.linear : d.color;
+                int v = corners.Count;
+                corners.Add(new Vector3(d.at.x - d.radius, d.at.y - d.radius));
+                corners.Add(new Vector3(d.at.x - d.radius, d.at.y + d.radius));
+                corners.Add(new Vector3(d.at.x + d.radius, d.at.y + d.radius));
+                corners.Add(new Vector3(d.at.x + d.radius, d.at.y - d.radius));
+                places.Add(new Vector2(0f, 0f));
+                places.Add(new Vector2(0f, 1f));
+                places.Add(new Vector2(1f, 1f));
+                places.Add(new Vector2(1f, 0f));
+                for (int k = 0; k < 4; k++) colors.Add(c);
+                triangles.Add(v);
+                triangles.Add(v + 1);
+                triangles.Add(v + 2);
+                triangles.Add(v);
+                triangles.Add(v + 2);
+                triangles.Add(v + 3);
+            }
+            mesh.Clear();
+            mesh.SetVertices(corners);
+            mesh.SetUVs(0, places);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(triangles, 0);
         }
 
         IEnumerator Flash(Vector3 at)
