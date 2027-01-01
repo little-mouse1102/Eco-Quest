@@ -224,6 +224,8 @@ namespace EcoQuest
             AudioClip musicClip = After ? clips.afterMusic : clips.beforeMusic;
             if (scene == StoryScene.BeachBefore && clips.beachBeforeMusic != null) musicClip = clips.beachBeforeMusic;
             else if (scene == StoryScene.BeachAfter && clips.beachAfterMusic != null) musicClip = clips.beachAfterMusic;
+            else if (scene == StoryScene.PortalBefore && clips.portalBeforeMusic != null) musicClip = clips.portalBeforeMusic;
+            else if (scene == StoryScene.PortalAfter && clips.portalAfterMusic != null) musicClip = clips.portalAfterMusic;
             music = Source(musicClip, true);
 
             feet = Source(clips.softStep, false);
