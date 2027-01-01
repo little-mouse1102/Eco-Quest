@@ -9,6 +9,7 @@ namespace EcoQuest
         [SerializeField] private float waterHeight = -4.14f;
         [SerializeField] private BoxCollider2D dropShelf;
         [SerializeField] private Transform floatChannel;
+        [SerializeField] private BoxCollider2D overheadDeck;
         private Rigidbody2D body;
         private float drySurface;
         private Vector2 start;
@@ -81,6 +82,7 @@ namespace EcoQuest
             if (IsInWater && body != null && body.IsSleeping()) body.WakeUp();
         }
 
+        internal bool InFloatChannel => floatChannel != null && IsInWater;
         private bool IsInWater => solid.bounds.min.y < waterHeight;
 
         internal bool IsFloatingSurface(Collider2D surface) => surface == solid && IsInWater;
@@ -120,7 +122,21 @@ namespace EcoQuest
             LockHorizontal(floatChannel == null);
             if (floatChannel != null)
             {
-                float drift = Mathf.Clamp((floatChannel.position.x - body.position.x) * 5f, -1.25f, 1.25f);
+                Vector2 channel = floatChannel.position;
+                float targetX = channel.x;
+                if (dropShelf != null)
+                {
+                    // Follow the current towards the other raft only above the ridge.
+                    // On the ebb, guide the counterweight back into its deep channel.
+                    float lowX = dropShelf.bounds.min.x - solid.bounds.extents.x - .09f;
+                    float flood = Mathf.InverseLerp(channel.y - 1.6f, channel.y - .22f, waterHeight);
+                    targetX = Mathf.SmoothStep(lowX, channel.x, flood);
+                    // A player can stand on the plate while the other box is afloat.
+                    // Allow room for it to drift clear before the deck reaches the water.
+                    if (overheadDeck != null && overheadDeck.bounds.min.y < channel.y + solid.bounds.size.y * 1.8f)
+                        targetX = Mathf.Max(targetX, overheadDeck.bounds.max.x + solid.bounds.extents.x + .18f);
+                }
+                float drift = Mathf.Clamp((targetX - body.position.x) * 10f, -2.4f, 2.4f);
                 body.velocity = new Vector2(drift, body.velocity.y);
             }
 

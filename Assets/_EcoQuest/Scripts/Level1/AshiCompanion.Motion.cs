@@ -53,6 +53,10 @@ namespace EcoQuest
 
             public bool HasEdgeGrace => graceLeft > 0f;
 
+            private static bool IsTidalRaft(RaycastHit2D floor) =>
+                floor.rigidbody != null && floor.rigidbody.TryGetComponent(out FloatingCrate raft) &&
+                raft.InFloatChannel;
+
             public bool TryClearLaunch(Vector2 paw, Collider2D crate, Vector2 takeoff,
                 out Vector2 launch)
             {
@@ -60,12 +64,13 @@ namespace EcoQuest
                 if (!grounded) return false;
                 Sweep(paw, Vector2.down, .015f, out var floor);
                 if (floor.collider == null) return false;
-                bool onCrate = floor.collider == crate;
+                bool floating = IsTidalRaft(floor);
+                bool onCrate = floor.collider == crate || floating;
                 if (!onCrate && (!(floor.collider is BoxCollider2D) || floor.normal.y < .98f ||
                     (floor.rigidbody != null && floor.rigidbody.bodyType != RigidbodyType2D.Static)))
                     return false;
                 Bounds deck = floor.collider.bounds;
-                if (Mathf.Abs(takeoff.y - deck.max.y) > .06f ||
+                if (Mathf.Abs(takeoff.y - deck.max.y) > (floating ? .38f : .06f) ||
                     Mathf.Abs(paw.y - deck.max.y) > .12f ||
                     paw.x < deck.min.x - HalfWidth || paw.x > deck.max.x + HalfWidth ||
                     takeoff.x < deck.min.x - HalfWidth || takeoff.x > deck.max.x + HalfWidth)
@@ -146,6 +151,11 @@ namespace EcoQuest
                 Vector2 feet = dog.transform.position;
                 Sweep(feet, Vector2.down, .015f, out var floor);
                 grounded = vy <= 0f && floor.collider != null;
+                // The box rises again as Tayin jumps off. Keep the paws on its
+                // moving top so Ashi can walk out from under the hoist before jumping.
+                if (grounded && IsTidalRaft(floor) &&
+                    Mathf.Abs(feet.y - floor.collider.bounds.max.y) < .12f)
+                    feet.y = floor.collider.bounds.max.y + Skin;
                 if (grounded) graceLeft = grace;
                 if (bufferLeft > 0f && (grounded || graceLeft > 0f))
                 {

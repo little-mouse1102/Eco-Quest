@@ -69,6 +69,7 @@ namespace EcoQuest
     public class LevelWorldSnapshot
     {
         public bool valid;
+        public bool lampsConnected;
         public Vector2 playerPosition;
         public Vector2 ashiPosition;
         public List<BushState> bushes = new List<BushState>();
@@ -121,6 +122,11 @@ namespace EcoQuest
         public string CaptureWorldSnapshot()
         {
             var snap = new LevelWorldSnapshot { valid = true };
+            if (IsSnowLevel)
+            {
+                var circuit = FindObjectOfType<SnowLampCircuit>();
+                snap.lampsConnected = circuit != null && circuit.Connected;
+            }
             snap.playerPosition = Player.transform.position;
             snap.ashiPosition = ashi.transform.position;
 
@@ -201,6 +207,7 @@ namespace EcoQuest
                 catch (Exception e) { Debug.LogWarning("Could not read level snapshot: " + e.Message); }
             }
             if (snap == null || !snap.valid) return;
+            if (IsSnowLevel && snap.lampsConnected) FindObjectOfType<SnowLampCircuit>()?.Connect();
 
             // Components must be looked up while their objects are still active; later
             // snapshots may intentionally hide a searched bush or revealed trash item.

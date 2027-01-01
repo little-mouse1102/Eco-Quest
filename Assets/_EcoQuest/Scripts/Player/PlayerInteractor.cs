@@ -77,7 +77,8 @@ namespace EcoQuest
                         if (target != null && target != candidate) continue;
                         float distance = (behaviour.transform.position - interactionOrigin.position).sqrMagnitude;
                         // The west bush overlaps the left pushing position in Stoneworks.
-                        int rank = candidate is TrashItem item && item.PrioritizePickup ? 2 :
+                        int rank = candidate is SnowLampCircuit ? 3 :
+                            candidate is TrashItem item && item.PrioritizePickup ? 2 :
                             candidate is FloatingCrate crate && crate.CanPushFrom(playerShape) ? 1 : 0;
                         if (rank < priority || (rank == priority && distance >= nearestDistance)) continue;
                         priority = rank;
