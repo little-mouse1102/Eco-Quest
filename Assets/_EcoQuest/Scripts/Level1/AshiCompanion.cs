@@ -20,6 +20,8 @@ namespace EcoQuest
         [SerializeField] private Sprite barkB;
         [SerializeField] private AudioClip barkSfx;
         [SerializeField] private float barkInterval = 2.5f;
+        [SerializeField] private AudioClip sniffSfx;
+        [SerializeField] private float sniffVolume = .7f;
         [SerializeField] private SearchBush[] scentBushes;
 
         private SpriteRenderer sticker;
@@ -34,7 +36,9 @@ namespace EcoQuest
         private Vector2 lastPosition;
         private float followDir = -1f;
         private AudioSource barkAudio;
+        private AudioSource sniffAudio;
         private float nextBark;
+        private float nextSniff;
 
         public void SetTideCue(bool warning, bool scent)
         {
@@ -58,8 +62,36 @@ namespace EcoQuest
             barkAudio.playOnAwake = false;
             barkAudio.Stop();
             barkAudio.spatialBlend = 0f;
+            sniffAudio = gameObject.AddComponent<AudioSource>();
+            sniffAudio.playOnAwake = false;
+            sniffAudio.loop = false;
+            sniffAudio.spatialBlend = 0f;
+            sniffAudio.volume = sniffVolume;
+            sniffAudio.clip = sniffSfx;
+            sniffAudio.Stop();
             SetPose(idle);
             ClearFollow();
+        }
+
+        private void Update()
+        {
+            if (sniffAudio == null || sniffSfx == null) return;
+            bool wanted = sniffing && !barking && !celebrating && Time.timeScale > 0f;
+            if (wanted)
+            {
+                if (!sniffAudio.isPlaying && Time.time >= nextSniff)
+                {
+                    sniffAudio.clip = sniffSfx;
+                    sniffAudio.Play();
+                    nextSniff = Time.time + 2f;
+                }
+            }
+            else
+            {
+                nextSniff = 0f;
+                if (sniffAudio.isPlaying)
+                    sniffAudio.Stop();
+            }
         }
 
         public void ResetToStart()

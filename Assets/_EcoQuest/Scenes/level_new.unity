@@ -467,8 +467,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 218f838d63c25f81b991deeae8debf07, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   fadeAlpha: 0.25
   unlockFadeAlpha: 0.4
   fadeSpeed: 5
@@ -499,7 +499,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 55bc7cb6207c515aa0b2b151c6447975, type: 3}
   hasWater: 0
   waterHeight: 0
-  nextScene:
+  nextScene: 
   pauseIcon: {fileID: 2800000, guid: 2b2a93ef93cd48145a9c108a6be1a9dd, type: 3}
   resumeIcon: {fileID: 2800000, guid: 53faa61885cc00943b20084f9a334ff6, type: 3}
   recycleIcon: {fileID: 2800000, guid: f92f71bc92092484a9f44cd3d81956f3, type: 3}
@@ -624,8 +624,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 1
@@ -802,8 +802,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 0
@@ -980,8 +980,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 0
@@ -1158,8 +1158,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 0
@@ -1336,8 +1336,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 0
@@ -1514,8 +1514,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 36c1be9fe9bb5928a93f3046417081d2, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   level: {fileID: 1928}
   isExit: 0
@@ -1799,8 +1799,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6c372938db351648ecedc8ca5d41d6c, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   solid: {fileID: 2102}
   waterHeight: -3.97
@@ -2081,7 +2081,7 @@ Animator:
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -2096,8 +2096,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 40000000000000000000000000000001, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   moveSpeed: 6.5
   jumpForce: 10.65
   climbSpeed: 3
@@ -2125,12 +2125,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 40000000000000000000000000000002, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   animator: {fileID: 2134}
   playerController: {fileID: 2135}
   rb: {fileID: 2131}
   speedThreshold: 0.1
+  walkSfx: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
+  walkVolume: 1
   pushingPose: {fileID: 21300000, guid: 68444b680aee50edb70f8049e79f15c4, type: 3}
 --- !u!114 &2137
 MonoBehaviour:
@@ -2142,8 +2144,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000004, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   capacity: 4
   english: 1
   items: []
@@ -2157,8 +2159,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000005, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   interactionOrigin: {fileID: 2130}
   interactionRadius: 1.02
   drawInteractionGizmo: 0
@@ -2258,8 +2260,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd3e809843c5ee0866ed3b22284e417, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   player: {fileID: 2135}
   idle: {fileID: 21300000, guid: 2c7e9add7846502aa4de103594702fb2, type: 3}
   walk: {fileID: 21300000, guid: 532cc8f62b7c59e18dcb7d010ee90baf, type: 3}
@@ -2274,6 +2276,8 @@ MonoBehaviour:
   barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
   barkSfx: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
   barkInterval: 2.5
+  sniffSfx: {fileID: 8300000, guid: 4723f808fa89e46438eb2291a4d76ee7, type: 3}
+  sniffVolume: 0.7
   scentBushes: []
 --- !u!1 &2143
 GameObject:
@@ -3029,8 +3033,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 45ed730fc2cb8ca4b9ce9306fed4e373, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   clip: {fileID: 8300000, guid: 78d0474222ac49843b94a2018271affc, type: 3}
   volume: 0.32
 --- !u!1 &10004
@@ -17597,8 +17601,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ae6a4dc8604b599bbeb6d4713df93eee, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   travel: -4.97
   horizontal: 0
 --- !u!50 &10555
@@ -17638,8 +17642,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 129d151eff4f5f22a75fb5c6662a9cd5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   ashi: {fileID: 2142}
   player: {fileID: 2135}
   movingAnchor: {fileID: 10553}
@@ -18046,8 +18050,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fee34066963953b588d5c415a2a11d92, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   rail: {fileID: 10554}
   artwork: {fileID: 10572}
@@ -18312,8 +18316,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3bf180ddeeb75642a6d457c69b25280a, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   lift: {fileID: 10554}
   lever: {fileID: 10573}
   middleStop: {fileID: 10558}
@@ -18607,11 +18611,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6c372938db351648ecedc8ca5d41d6c, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   solid: {fileID: 10590}
   waterHeight: -3.97
+  dropShelf: {fileID: 0}
 --- !u!1 &10597
 GameObject:
   m_ObjectHideFlags: 0
@@ -26341,8 +26346,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 150a866f176f5a1fa02b1b12f90e63a9, type: 2}
   english: 1
@@ -26520,8 +26525,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 26cf817a048a523595f929ad25565696, type: 2}
   english: 1
@@ -26699,8 +26704,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: aebcc5d1ecee531c8f0ddfccc2bfc6de, type: 2}
   english: 1
@@ -26878,8 +26883,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: b5f35f269f0353e7b800a02c23e35027, type: 2}
   english: 1
@@ -27057,8 +27062,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 50fde027640b559d8cd1bf0ec9a2cc95, type: 2}
   english: 1
@@ -27236,8 +27241,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 76a51dfa4a085c2095c3dcca30f73c92, type: 2}
   english: 1
@@ -27415,8 +27420,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 32e116b964c35aeab7f15023660c0bba, type: 2}
   english: 1
@@ -27594,8 +27599,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39e7e29be09d57c8936c3cb1e6ae7cc0, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   hiddenTrash: {fileID: 10910}
   objectLabel: bush
@@ -27772,8 +27777,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: 5bb59834183e5cbbb9f5fc631961e46e, type: 2}
   english: 1
@@ -27951,8 +27956,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39e7e29be09d57c8936c3cb1e6ae7cc0, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   hiddenTrash: {fileID: 10924}
   objectLabel: bush
@@ -28129,8 +28134,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: a846d524af8156e8a8bc981065664406, type: 2}
   english: 1
@@ -28308,8 +28313,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39e7e29be09d57c8936c3cb1e6ae7cc0, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   hiddenTrash: {fileID: 10938}
   objectLabel: rock
@@ -28486,8 +28491,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: c90a3208a3f6593fb378441683f48736, type: 2}
   english: 1
@@ -28665,8 +28670,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 39e7e29be09d57c8936c3cb1e6ae7cc0, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   hiddenTrash: {fileID: 10952}
   objectLabel: bush
@@ -28927,8 +28932,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: a805b2176afa5181aadd324ca6afb945, type: 2}
   english: 1
@@ -29106,8 +29111,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81000000000000000000000000000003, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   trashData: {fileID: 11400000, guid: f938c245206f5129aadc0492c74a7893, type: 2}
   english: 1
@@ -29206,8 +29211,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2c02c55697805fd0830f6c1ab130f295, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   crate: {fileID: 10590}
   trash: {fileID: 10976}
   clearDistance: 0.6
@@ -29221,8 +29226,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: aea8c1dd1695506c94ff3fd2bffd33e3, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   level: {fileID: 1928}
   water: {fileID: 10601}
   hiddenRocks:
@@ -29231,7 +29236,7 @@ MonoBehaviour:
   - {fileID: 10946}
   - {fileID: 10960}
   dryHeight: -3.97
-  floodHeight: -0.3600000000000003
+  floodHeight: -0.36
   tideLoop: {fileID: 8300000, guid: 3c25d6ee2531f4d42b89ab0ba6dec1a4, type: 3}
   tideLoopVolume: 0.35
   basin: {fileID: 10599}
@@ -29273,8 +29278,8 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 0.08, y: 0.08}
-    newSize: {x: 1, y: 1}
+    oldSize: {x: 1.28, y: 1.28}
+    newSize: {x: 1.96, y: 3.42}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
@@ -29292,8 +29297,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 586bbf12999a5499bd5b1f758b2f729b, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   canInteract: 1
   switchHandle: {fileID: 10576}
   connectedHandle: {fileID: 21300000, guid: fea54d5c8b9ef8d4b850d7c3d601d91d, type: 3}
@@ -32699,8 +32704,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3a587ad092bdde149870cc1a78502195, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   scrollSpeed: 0.16
 --- !u!212 &205841955
 SpriteRenderer:
@@ -34041,8 +34046,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 70333dfaede47844bb760c2aa8f2f25f, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   stars:
   - {fileID: 1795449945}
   - {fileID: 2094051408}
@@ -43090,8 +43095,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12b81c5d6b90f104e9629218cd07e346, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   movers:
   - {fileID: 1121423932}
   - {fileID: 1413356911}
@@ -43170,8 +43175,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 91d973a5af683b04b8938ccc42afb26a, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   tide: {fileID: 10984}
   calmSurfaces:
   - {fileID: 10604}

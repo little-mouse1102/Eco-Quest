@@ -14,6 +14,8 @@ namespace EcoQuest
 
         [Header("动画参数阈值")]
         [SerializeField] private float speedThreshold = 0.1f; // 来源：Step 2 动画过渡要求
+        [SerializeField] private AudioClip walkSfx;
+        [SerializeField] private float walkVolume = 1f;
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsGroundedHash = Animator.StringToHash("IsGrounded");
@@ -30,6 +32,7 @@ namespace EcoQuest
         private bool showingPushPose;
         private Sprite celebratePose;
         private bool celebrating;
+        private AudioSource walkAudio;
 
         private void LateUpdate()
         {
@@ -54,15 +57,26 @@ namespace EcoQuest
             if (animator == null) animator = GetComponent<Animator>();
             if (playerController == null) playerController = GetComponent<PlayerController>();
             if (rb == null) rb = GetComponent<Rigidbody2D>();
+            walkAudio = gameObject.AddComponent<AudioSource>();
+            walkAudio.playOnAwake = false;
+            walkAudio.loop = true;
+            walkAudio.spatialBlend = 0f;
+            walkAudio.volume = walkVolume;
+            walkAudio.clip = walkSfx;
+            walkAudio.Stop();
         }
 
         private void Update()
         {
+            if (celebrating)
+            {
+                if (walkAudio != null && walkAudio.isPlaying) walkAudio.Stop();
+                return;
+            }
             if (animator == null || playerController == null || rb == null)
             {
                 return;
             }
-            if (celebrating) return;
 
             float horizontalSpeed = Mathf.Abs(rb.velocity.x);
             animator.SetFloat(SpeedHash, horizontalSpeed > speedThreshold ? horizontalSpeed : 0f);
@@ -78,6 +92,23 @@ namespace EcoQuest
                 state.normalizedTime * state.length >= MovingCollectSeconds);
             // Climbing: the legs only change while moving up or down (key pressed), like walking
             animator.speed = playerController.IsOnLadder && Mathf.Abs(playerController.VerticalSpeed) < speedThreshold ? 0f : 1f;
+
+            bool walking = playerController.IsGrounded && !playerController.IsOnLadder && horizontalSpeed > speedThreshold;
+            if (walkAudio != null && walkSfx != null)
+            {
+                if (walking)
+                {
+                    if (!walkAudio.isPlaying)
+                    {
+                        walkAudio.clip = walkSfx;
+                        walkAudio.Play();
+                    }
+                }
+                else if (walkAudio.isPlaying)
+                {
+                    walkAudio.Stop();
+                }
+            }
         }
 
         public void Celebrate()

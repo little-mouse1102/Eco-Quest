@@ -12,6 +12,7 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | Completion sound — gmae.wav | Sound | Brandon Morris (submitted by HaelDB) | [opengameart.org/content/completion-sound](https://opengameart.org/content/completion-sound) | CC0 1.0 / OGA-BY 3.0 | Victory sparkle |
 | dog_barking_mono.wav | Sound | Brandon Morris | [opengameart.org/content/dog-barking-mono](https://opengameart.org/content/dog-barking-mono) | CC0 1.0 | Ashi's warning bark; Story dog bark (26.0–27.5 s) |
 | splash_01.ogg | Sound | rubberduck | [opengameart.org/content/40-cc0-water-splash-slime-sfx](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | CC0 1.0 | Water splash |
+| 721000__burp_f_fury__dog-sniffing.wav (0.4 s dog sniff) | Sound | Burp_F_Fury | [freesound.org/people/Burp_F_Fury/sounds/721000](https://freesound.org/people/Burp_F_Fury/sounds/721000) | CC0 1.0 | Ashi sniffing, played every 2 s while sniffing |
 | wave_02_cc0-11505__transitking__wavesound.flac | Sound | transitking | [opengameart.org/content/water-waves](https://opengameart.org/content/water-waves) | CC0 1.0 | Water loop (L3–L4) |
 | menumusicloop-tiggo.ogg | Music | qubodup | [opengameart.org/content/two-simple-game-music-loops](https://opengameart.org/content/two-simple-game-music-loops) | CC0 1.0 | Level 1 background music |
 | feel_good_island_loop.ogg | Music | Brandon Morris (original); AntumDeluge (loop edit) | [opengameart.org/content/feel-good-island-loop](https://opengameart.org/content/feel-good-island-loop) | CC0 1.0 / OGA-BY 3.0 | Login intro music |
@@ -52,7 +53,7 @@ These files are used by `StoryDirector`. Unless noted, they live in `Assets/_Eco
 | `215474__thewavlab__cardboardboxes_02.wav` | Sound | TheWAVLab | [freesound.org/people/TheWAVLab/sounds/215474](https://freesound.org/people/TheWAVLab/sounds/215474/) | CC0 1.0 | Falling cardboard box (14.4–15.0 s) |
 | `875198__cb9382__empty-metal-can-falling-on-mic.flac` | Sound | cb9382 | [freesound.org/people/cb9382/sounds/875198](https://freesound.org/people/cb9382/sounds/875198/) | CC0 1.0 | Falling can (14.4–15.16 s); trash into bin (25.7–26.0 s) |
 | `880770__qvantor__cartoon-wink-sparkle.wav` | Sound | Qvantor | [freesound.org/people/Qvantor/sounds/880770](https://freesound.org/people/Qvantor/sounds/880770/) | CC0 1.0 | Final magic spark (16.7 s) |
-| `800337__foleymakers__foley-footsteps-grass-foley-makers.wav` | Sound | FoleyMakers | [freesound.org/people/FoleyMakers/sounds/800337](https://freesound.org/people/FoleyMakers/sounds/800337/) | CC0 1.0 | Grass footsteps (19.0–20.5 s, 21.2–25.0 s, 27.0–28.0 s) |
+| `800337__foleymakers__foley-footsteps-grass-foley-makers.wav` | Sound | FoleyMakers | [freesound.org/people/FoleyMakers/sounds/800337](https://freesound.org/people/FoleyMakers/sounds/800337/) | CC0 1.0 | Grass footsteps; Opening Story and level walking loop |
 | `Elevate Inspirate.mp3` | Music | Bryan Teoh (FreePD) | [uncommonear.com/t/fp-83a9f751b7/elevate-inspirate](https://uncommonear.com/t/fp-83a9f751b7/elevate-inspirate) | CC0 1.0 | Ending BGM (31.0–36.2 s) |
 
 ## Licence notes
@@ -65,3 +66,4 @@ These files are used by `StoryDirector`. Unless noted, they live in `Assets/_Eco
 - **I Want to go Home** by Eldritch Grim is CC0 1.0 and is a more sentimental version of Rafael Krux's “Nostalgic Piano”. The author asks that Rafael Krux be credited.
 - **Elevate Inspirate** was composed and dedicated to the public domain in 2020 by Bryan Teoh; it is listed under CC0 1.0 in the FreePD collection, preserved in the [SoundSafari CC0-1.0-Music archive](https://github.com/SoundSafari/CC0-1.0-Music).
 - The Story sound effects from Freesound are uploaded by the credited authors and licensed CC0 1.0; no attribution is required.
+- `721000__burp_f_fury__dog-sniffing.wav` is “Dog Sniffing” by Burp_F_Fury from Freesound, CC0 1.0.
