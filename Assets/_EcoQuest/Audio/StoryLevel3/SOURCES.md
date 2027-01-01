@@ -1,0 +1,32 @@
+# Level 3 (beach) story sound effects
+
+New background beds, downloaded from Pixabay (Pixabay Content License - free for commercial use, no attribution required):
+- BeachSeaGentle.mp3: "Sea gently lapping waves far away" by JonathanSlatterM, 1:15. Gentle, warm sea for both beach stories; quiet and a little dull in Before_Level3_Story, fuller in After_Level3_Story, with a swell under the big wave.
+- BeachSeagulls.mp3: "Seagulls by the sea", 3:14. Soft distant gulls that come in with the clean blue sea in After_Level3_Story.
+
+Reused without changing any file (shared with Level 1 and Level 2, so the characters sound the same in every story):
+- softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav).
+- Water: wash (Audio/Water/wave_02_cc0-11505__transitking__wavesound.flac) for the small waves, splash (Audio/Water/splash_01.ogg) for the big wave.
+- Music: Before_Level3_Story reuses story/i_want_to_go_home.wav and After_Level3_Story reuses Resources/003_Vaporware.mp3, the same tracks as the Level 1 and Level 2 stories.
+
+Cue map (story clock, seconds):
+- Before (End 14.8): sea bed all through, soft wind, small wave washes follow the same formula as TownStory.SmallWaves (from -4, every 2.7 s, 4.2 s travel) -> washes at 0.2 / 3.17 / 5.2 / 8.62 / 10.93 / 13.49. Ten grass footsteps 0.43 + n*0.30 (stop 3.45), turn 3.72, thinking bubble 4.3 + "hmm" 4.5 + dots 4.72/4.99, first line 5.7 + soft "hmm" 5.75, magic 7.5, sparkle 10.1, woof 8.8 + two dog hops, second line 10.2 + soft "oh" 10.25, last line 12.5.
+- After (End 14.2): greeting 0.9 + light happy voice (Audio/StoryAfter/AfterYipee.mp3) 1.02, magic 2.8, garbage pops follow TownStory.LoadGarbage (TX 820, start 3.0, span 1.4, +0.22 s), grow 5.4/8.0/10.4, big wave swells 5.6-7.3 and crashes 7.3, follow waves 10.4 and 13.3, small waves 11.7 and 14.67, sparkle 7.9 when the sea starts to shine, gulls fade in 7.3-9.5, woof 7.3 + bark 7.3, last line 11.1 + bright "oh" 11.2.
+
+Playback only: quiet gain, story-clock cue timing, Music slider support, and fade on Skip/end.
+
+## Before first two lines: warm falling reactions (no question tone)
+- First line "Nobody plays here anymore..." (5.83 s) now plays Audio/StoryBefore/BeforeAww.mp3: "disappointed aww" by kanyonwyvern, CC0, 1.58 s, https://freesound.org/people/kanyonwyvern/sounds/727358/ (preview https://cdn.freesound.org/previews/727/727358_15125504-hq.mp3). Replaces the rising "hmm" excerpt (ParkThoughtful).
+- Second line "Even the fountain is dry." (10.34 s) now plays Audio/StoryBefore/BeforeSigh.mp3: "Girl sighs" by BlueSiren, CC0, 2.57 s, https://freesound.org/people/BlueSiren/sounds/377736/ (preview https://cdn.freesound.org/previews/377/377736_6769439-hq.mp3). Replaces the previous sigh (ParkGentleSigh).
+- Both are soft and falling, so the grey park sounds sad and warm instead of asking a question. ParkConcern / ParkResolved / ParkHappy are unchanged.
+
+## After bark louder
+- After_Level2_Story: bark source volume .34 -> .52, and every other layer ducks to 7% around the bark (was 15%), 160 ms lead-in and the same smooth recovery. Bark still stops before the recording's later barks.
+
+## Before_Level3_Story / Before_Level4_Story first two lines
+- First line at 5.83 s: Audio/StoryBefore/BeforeAww.mp3 ("disappointed aww", kanyonwyvern, CC0, https://freesound.org/people/kanyonwyvern/sounds/727358/).
+- Second line at 10.34 s: Audio/StoryBefore/BeforeSigh.mp3 ("Girl sighs", BlueSiren, CC0, https://freesound.org/people/BlueSiren/sounds/377736/).
+- The questioning "hmm" and the startle "oh" are no longer used on these two lines (the "hmm" stays on the thinking dots and "Let's go, Ashi!").
+
+## After stories: bark louder
+- After_Level3_Story (7.3 s), After_Level4_Story (13.2 s and 19.2 s): bark source volume .20 -> .48, all other layers duck to 7% around each bark (was 25%), and the 13.2 s bark now gets the same ducking as the 19.2 s one.

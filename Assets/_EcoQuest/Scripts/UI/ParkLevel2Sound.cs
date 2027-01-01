@@ -13,13 +13,13 @@ namespace EcoQuest
 
         ParkLevel2SoundBank clips;
         AudioSource wind, fountain, splash, birds, leaves, feet, magic, sparkle, bark, music;
-        AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, dialogueFx;
+        AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, dialogueFx, cheerFx;
         float previous = -10f;
         float voiceUntil = -1f;
         bool ready;
         int triggeredCues;
 
-        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Concern, Encourage, Happy, Thoughtful, Sigh, Resolve }
+        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Concern, Encourage, Happy, Thoughtful, Sigh, Resolve, Cheer }
 
         struct Event
         {
@@ -58,7 +58,8 @@ namespace EcoQuest
             }
 
             // After_Level2: "Park, wake up!" -> the garbage goes -> the stream and the fountain wake -> the park grows.
-            Add(.9f, Kind.Bubble, .75f, 1.08f); Add(1.02f, Kind.Encourage, .55f);
+            // The first line is a light, happy call (AfterYipee), not the questioning "hmm" of the grey scenes.
+            Add(.9f, Kind.Bubble, .75f, 1.08f); Add(1.02f, Kind.Cheer, .62f);
             Add(2.8f, Kind.Turn, .45f);
             Add(5.1f, Kind.Turn, .4f); Add(5.4f, Kind.Turn, .5f);
             Add(6.95f, Kind.Turn, .5f);
@@ -110,6 +111,7 @@ namespace EcoQuest
                 case Kind.Bubble: source = bubbleFx; clip = clips.bubble; break;
                 case Kind.Hmm: source = voiceFx; clip = clips.hmm; voiceUntil = t + 1f; break;
                 case Kind.Oh: source = voiceFx; clip = clips.oh; voiceUntil = t + .85f; break;
+                case Kind.Cheer: source = cheerFx; clip = clips.cheer; voiceUntil = t + .9f; break;
                 case Kind.Thoughtful: source = voiceFx; clip = clips.beforeThought; voiceUntil = t + .85f; break;
                 case Kind.Sigh: source = voiceFx; clip = clips.beforeSigh; voiceUntil = t + 1.25f; break;
                 case Kind.Resolve: source = voiceFx; clip = clips.beforeResolve; voiceUntil = t + .85f; break;
@@ -156,6 +158,7 @@ namespace EcoQuest
             landingFx = Source(clips.softStep, false);
             bubbleFx = Source(clips.bubble, false);
             voiceFx = Source(clips.hmm, false);
+            cheerFx = Source(clips.cheer, false);
             vanishFx = Source(clips.disappear, false);
             growthFx = Source(clips.grow, false);
             clothFx = Source(clips.softStep, false);
@@ -188,7 +191,7 @@ namespace EcoQuest
             // Make room for Ashi: ease down just before the bark, then restore gently.
             float barkFocus = Mathf.SmoothStep(0f, 1f, Ramp(t, woof - .16f, woof)) *
                 (1f - Mathf.SmoothStep(0f, 1f, Ramp(t, woof + .98f, woof + 1.4f)));
-            float otherFade = fade * Mathf.Lerp(1f, .15f, barkFocus);
+            float otherFade = fade * Mathf.Lerp(1f, after ? .07f : .15f, barkFocus);
 
             // Grey park: hollow wind and dry leaves. Waking park: fountain, birds and fresh leaves.
             Bed(wind, after ? 0f : .16f * otherFade);
@@ -209,6 +212,7 @@ namespace EcoQuest
 
             jumpFx.volume = .17f * otherFade; landingFx.volume = .25f * otherFade;
             bubbleFx.volume = .18f * otherFade; voiceFx.volume = .26f * otherFade;
+            cheerFx.volume = .24f * otherFade;
             vanishFx.volume = .18f * otherFade; growthFx.volume = .10f * otherFade;
             clothFx.volume = .12f * otherFade;
             dialogueFx.volume = .18f * otherFade;
@@ -219,7 +223,7 @@ namespace EcoQuest
 
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
             splash.volume = .30f * otherFade;
-            bark.volume = .34f * fade * (1f - Ramp(t, woof + .82f, woof + 1.02f));
+            bark.volume = (after ? .52f : .34f) * fade * (1f - Ramp(t, woof + .82f, woof + 1.02f));
             // Preserve both short woofs; stop before the recording's later barks.
             if (t >= woof + 1.02f && bark.isPlaying) bark.Stop();
 

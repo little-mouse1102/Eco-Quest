@@ -32,6 +32,7 @@ MonoBehaviour:
   magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
   sparkle: {fileID: 8300000, guid: 16f7efc1288671d4f90b5882c353e779, type: 3}
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
-  beforeThought: {fileID: 8300000, guid: 49f71be79ce94152b8027eabe79e8beb, type: 3}
-  beforeSigh: {fileID: 8300000, guid: aed20807322a4284a6b8921d1fe9fbef, type: 3}
+  beforeThought: {fileID: 8300000, guid: a66618b420004115ad3f46036f14bcab, type: 3}
+  beforeSigh: {fileID: 8300000, guid: 5e8173e370464bcba94c6e7794edf279, type: 3}
   beforeResolve: {fileID: 8300000, guid: e71126f2087c4ba7941df72c79e4d5ba, type: 3}
+  cheer: {fileID: 8300000, guid: dbeff2fc12504a5db6bfea34775deb9a, type: 3}

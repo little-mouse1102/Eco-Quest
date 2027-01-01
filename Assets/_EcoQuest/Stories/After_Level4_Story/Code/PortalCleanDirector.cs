@@ -58,6 +58,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<StorySceneSound>().scene = StoryScene.PortalAfter;
             cleanPlace = NewGrowLayer("Portal_Bright", "Portal_Grow");
             LoadGarbage("After_Level4_Story", "Portal_Litter", CleanStart, CleanEnd);
         }

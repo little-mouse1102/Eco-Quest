@@ -27,6 +27,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<StorySceneSound>().scene = StoryScene.BeachBefore;
             greyBeach = NewBackBeach("Beach_Grey");
             colourBeach = NewLayer("Beach_Dead", "Shared_Story/StoryTownReveal");
             SeaMoves(colourBeach);

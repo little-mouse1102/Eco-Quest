@@ -29,3 +29,14 @@ Only Before_Level2_Story changed; the After story, bark ducking, ambience, actio
 - Excerpts converted to mono PCM WAV, gently filtered 100-6500 Hz, peak-limited by normalization (.28 sigh, .32 other reactions), with 18 ms attack / 65 ms release. No synthesized voice.
 - Thinking dots at 4.3/4.72/4.99: very quiet bubble cues only, no forced vocal reaction. "Nobody plays here anymore..." at 5.83: brief reflective murmur. "Even the fountain is dry." at 10.34: soft breathy sigh rather than repeated "oh". "Let's wake up the park!" at 12.64: short affirmative murmur rather than a confirmation notification.
 - Girl dialogue bubble gains reduced to .22-.30; dot gains .10. Voice gains .60 / .55 / .65 through the existing .26 voice bus. Ashi's bubble and bark unchanged.
+
+## After first line: light happy voice (replaces the notification / questioning tone)
+- After_Level2_Story first bubble "Park, wake up!" (1.02 s) now plays Audio/StoryAfter/AfterYipee.mp3: "yipee" by freesound_community, Pixabay sound 45360, https://pixabay.com/sound-effects/film-special-effects-yipee-45360/ (file https://cdn.pixabay.com/audio/2022/03/10/audio_77417e67df.mp3). Pixabay Content License. 1 s, joyful cartoon voice; used unchanged, gain .62, source volume .24. The Kenney confirmation_002 clip stays in the bank for other uses.
+
+## Before first two lines: warm falling reactions (no question tone)
+- First line "Nobody plays here anymore..." (5.83 s) now plays Audio/StoryBefore/BeforeAww.mp3: "disappointed aww" by kanyonwyvern, CC0, 1.58 s, https://freesound.org/people/kanyonwyvern/sounds/727358/ (preview https://cdn.freesound.org/previews/727/727358_15125504-hq.mp3). Replaces the rising "hmm" excerpt (ParkThoughtful).
+- Second line "Even the fountain is dry." (10.34 s) now plays Audio/StoryBefore/BeforeSigh.mp3: "Girl sighs" by BlueSiren, CC0, 2.57 s, https://freesound.org/people/BlueSiren/sounds/377736/ (preview https://cdn.freesound.org/previews/377/377736_6769439-hq.mp3). Replaces the previous sigh (ParkGentleSigh).
+- Both are soft and falling, so the grey park sounds sad and warm instead of asking a question. ParkConcern / ParkResolved / ParkHappy are unchanged.
+
+## After bark louder
+- After_Level2_Story: bark source volume .34 -> .52, and every other layer ducks to 7% around the bark (was 15%), 160 ms lead-in and the same smooth recovery. Bark still stops before the recording's later barks.

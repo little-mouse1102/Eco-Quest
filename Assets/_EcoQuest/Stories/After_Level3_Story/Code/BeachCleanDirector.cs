@@ -37,6 +37,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<StorySceneSound>().scene = StoryScene.BeachAfter;
             deadBeach = NewBackBeach("Beach_Dead");
             cleanBeach = NewGrowLayer("Beach_Bright", "Beach_Grow");
             SeaMoves(cleanBeach);

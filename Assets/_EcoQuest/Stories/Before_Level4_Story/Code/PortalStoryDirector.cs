@@ -30,6 +30,7 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            gameObject.AddComponent<StorySceneSound>().scene = StoryScene.PortalBefore;
             colourPlace = NewLayer("Portal_Dead", "Shared_Story/StoryTownReveal");
             LoadGarbage("After_Level4_Story", "Portal_Litter", 1000f, 1001f);     // it stays: it disappears in the story after Level 4
         }
