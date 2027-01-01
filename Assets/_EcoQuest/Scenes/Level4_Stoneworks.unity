@@ -30087,6 +30087,7 @@ MonoBehaviour:
   canInteract: 1
   solid: {fileID: 2102}
   waterHeight: -3.58
+  dropShelf: {fileID: 0}
 --- !u!114 &2107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30802,6 +30803,8 @@ MonoBehaviour:
   playerController: {fileID: 2135}
   rb: {fileID: 2131}
   speedThreshold: 0.1
+  walkSfx: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
+  walkVolume: 1
   pushingPose: {fileID: 21300000, guid: 68444b680aee50edb70f8049e79f15c4, type: 3}
 --- !u!114 &2137
 MonoBehaviour:
@@ -30945,6 +30948,8 @@ MonoBehaviour:
   barkB: {fileID: 21300000, guid: 0c8898d0cb235bad8870b9bb7c9c83c0, type: 3}
   barkSfx: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
   barkInterval: 2.5
+  sniffSfx: {fileID: 8300000, guid: 4723f808fa89e46438eb2291a4d76ee7, type: 3}
+  sniffVolume: 0.7
   scentBushes: []
 --- !u!1 &2143
 GameObject:
@@ -31704,6 +31709,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ashi: {fileID: 2142}
   player: {fileID: 2135}
+  movingAnchor: {fileID: 0}
 --- !u!114 &2172
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31727,6 +31733,7 @@ MonoBehaviour:
   tideLoopVolume: 0.35
   basin: {fileID: 0}
   tideCrate: {fileID: 0}
+  counterweight: {fileID: 0}
 --- !u!114 &2173
 MonoBehaviour:
   m_ObjectHideFlags: 0

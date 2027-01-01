@@ -10358,6 +10358,8 @@ MonoBehaviour:
   playerController: {fileID: 1402}
   rb: {fileID: 1398}
   speedThreshold: 0.1
+  walkSfx: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
+  walkVolume: 1
   pushingPose: {fileID: 0}
 --- !u!114 &1404
 MonoBehaviour:
@@ -10501,6 +10503,8 @@ MonoBehaviour:
   barkB: {fileID: 0}
   barkSfx: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
   barkInterval: 2.5
+  sniffSfx: {fileID: 8300000, guid: 4723f808fa89e46438eb2291a4d76ee7, type: 3}
+  sniffVolume: 0.7
   scentBushes: []
 --- !u!1 &1410
 GameObject:
