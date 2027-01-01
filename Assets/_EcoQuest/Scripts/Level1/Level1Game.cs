@@ -374,7 +374,7 @@ namespace EcoQuest
                 if (challengeClock) challengeClock.gameObject.SetActive(false);
                 if (backpackFrame != null) backpackFrame.enabled = false;
                 LeaderboardStore.Finish(SortedCount, snowElapsed);
-                StartCoroutine(NewYearVictory.Enter());
+                StartCoroutine(NewYearVictory.Enter(levelCamera, gate));
             }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();

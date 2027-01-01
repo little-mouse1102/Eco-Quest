@@ -121,7 +121,7 @@ namespace EcoQuest
             scroll.viewport = viewport.rectTransform;
 
             BuildMessage(font);
-            PageWheel.Attach(page.gameObject, scroll, 23f, TitleBlue);
+            ShopSlider.Attach(page.gameObject, scroll, 23f, 40f);      // the same slider and soft wheel as in the shop
             BuildEnter(card.transform, font);
         }
 

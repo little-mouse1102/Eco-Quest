@@ -106,8 +106,11 @@ namespace EcoQuest.EditorTools
             page.tayinShadow = Picture(page.ground, "Tayin Shadow", Art + "Shadow.png", -95f, -498f, 190f, 34f);
             page.ashiShadow = Picture(page.ground, "Ashi Shadow", Art + "Shadow.png", 110f, -502f, 170f, 32f);
             page.tayin = Picture(page.ground, "Tayin", "Assets/_EcoQuest/Art/Characters/Tayin/Tayin_Back.png", -95f, -337.5f, 161f, 323f);
-            page.ashi = Picture(page.ground, "Ashi", "Assets/_EcoQuest/Art/Characters/Ashi/Ashi_Idle_Sticker.png", 110f, -406f, 180f, 190f);
-            page.ashi.localScale = new Vector3(-1f, 1f, 1f);      // looks at Tayin
+            const string Town = "Assets/_EcoQuest/Stories/Shared_Story/Resources/Shared_Story/";
+            page.ashi = Picture(page.ground, "Ashi", Town + "Town_Ashi_Body.png", 110f, -399.5f, 155.3f, 215f);      // from behind, he looks up too
+            var tail = Picture(page.ashi, "Tail", Town + "Town_Ashi_Tail.png", 0f, 0f, 0f, 0f);
+            tail.pivot = new Vector2(.5026f, .125f);                // the root of the tail, it wags around this point
+            Stretch(tail);
             page.snow = Sheet(root.transform, "Snow");
             page.flakes = Sheet(root.transform, "Snowflakes", "Snow_Flake.png");
             page.dark = Group(root.transform, "Dark").gameObject.AddComponent<Image>();

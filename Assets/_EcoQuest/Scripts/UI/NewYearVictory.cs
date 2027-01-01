@@ -6,9 +6,10 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // The page after the snow level (scene NewYear_Victory): the view goes up from the snow hill, fireworks open in the
-    // night sky, "Happy" and "New Year" light up behind them, then the leaderboard opens.
-    // Everything you can see is an object in the scene, so it can be moved there. A firework opens at the place of its "Firework" object and is as big as it.
+    // The page after the snow level (scene NewYear_Victory): a light flies up from the gate and the camera
+    // goes up with it, it opens as a firework in the night sky, "Happy", "New" and "Year" light up, then the leaderboard opens.
+    // Everything you can see is an object in the scene, so it can be moved there.
+    // A firework opens at the place of its "Firework" object and is as big as it.
     public sealed class NewYearVictory : MonoBehaviour
     {
         [System.Serializable]
@@ -58,29 +59,137 @@ namespace EcoQuest
 
         Vector2 skyHome, groundHome, tayinHome, ashiHome;
         float clock;
+        Image skyImage;
+        Transform tail;                      // the tail of Ashi, a child of his picture
         readonly List<Part> parts = new List<Part>();
 
         const string SceneName = "NewYear_Victory";
 
-        // called by the snow level when the player goes through the gate: a moment to cheer, then it gets dark and this page opens
-        public static IEnumerator Enter()
+        // ---- from the snow level: this scene opens on top of the level. A light flies up from the gate, the camera goes
+        // up with it, the level stays below, and the light opens as the firework of "Happy".
+        const float Begin = -1f, RiseFrom = -.65f, RiseTo = 1.35f, SnowFrom = 2f;     // clock times of the way up
+        static Camera fromCamera;
+        static Vector2 fromGate;
+        bool fromLevel, levelGone;
+        float snowing = 1f;                  // how strong the snow is: 0 = none
+        Camera levelCamera, myCamera;
+        AudioListener myEars;
+        Vector3 cameraStart, backStart;
+        Transform levelBack;
+        Vector2 gatePlace;
+        readonly List<AudioSource> levelMusic = new List<AudioSource>();
+
+        // called by the snow level when the player goes through the gate
+        public static IEnumerator Enter(Camera camera, SpriteRenderer gate)
         {
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime) yield return null;
-            var cover = new GameObject("To New Year Victory", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
-            cover.renderMode = RenderMode.ScreenSpaceOverlay;
-            cover.sortingOrder = 5000;
-            var image = new GameObject("Dark", typeof(RectTransform)).AddComponent<Image>();
-            image.transform.SetParent(cover.transform, false);
-            image.rectTransform.anchorMin = Vector2.zero;
-            image.rectTransform.anchorMax = Vector2.one;
-            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
-            for (float t = 0f; t < .4f; t += Time.unscaledDeltaTime)
+            Vector3 at = gate != null ? camera.WorldToViewportPoint(gate.bounds.center) : new Vector3(.29f, .9f, 0f);
+            for (float t = 0f; t < .6f; t += Time.unscaledDeltaTime)                         // a moment to cheer
             {
-                image.color = new Color32(12, 18, 58, (byte)(255f * t / .4f));
                 yield return null;
+                Time.timeScale = 1f;                                                        // the snow of the level goes on falling
             }
-            image.color = new Color32(12, 18, 58, 255);
-            SceneManager.LoadScene(SceneName);
+            fromCamera = camera;
+            fromGate = new Vector2((at.x - .5f) * 1810f, (at.y - .5f) * 1280f);
+            yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Additive);
+        }
+
+        void TakeOver()
+        {
+            fromLevel = fromCamera != null;
+            levelCamera = fromCamera;
+            gatePlace = fromGate;
+            fromCamera = null;
+            if (!fromLevel) return;
+
+            clock = Begin;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                var cam = root.GetComponent<Camera>();
+                if (cam == null) continue;
+                myCamera = cam;
+                myEars = root.GetComponent<AudioListener>();
+            }
+            if (myCamera != null) myCamera.enabled = false;              // the level is still to be seen
+            if (myEars != null) myEars.enabled = false;
+            cameraStart = levelCamera.transform.position;
+            foreach (var root in levelCamera.gameObject.scene.GetRootGameObjects())
+            {
+                if (root.name == "Animated Snowfall Background") levelBack = root.transform;
+                foreach (var player in root.GetComponentsInChildren<MusicPlayer>())
+                    levelMusic.AddRange(player.GetComponents<AudioSource>());
+            }
+            if (levelBack != null) backStart = levelBack.position;
+            levelCamera.backgroundColor = new Color32(10, 13, 44, 255);         // the same dark blue above the picture of the sky
+        }
+
+        static float Rise(float at)
+        {
+            return Mathf.SmoothStep(0f, 1f, (at - RiseFrom) / (RiseTo - RiseFrom));
+        }
+
+        // The level and this page have the same night sky. Here it is 330 lower, so both skies go down together and
+        // this one takes over, while everything in front of them goes down much faster.
+        void GoUp()
+        {
+            float k = Rise(clock), cover = Mathf.SmoothStep(0f, 1f, (k - .5f) / .38f);
+            sky.anchoredPosition = skyHome + Vector2.up * (330f * (1f - k));
+            var c = skyImage.color;
+            c.a = cover;
+            skyImage.color = c;
+            behind.canvasRenderer.SetAlpha(cover);
+            // while the camera moves only the snow of the level falls; the snow of this page starts when everything stands still
+            snowing = Mathf.SmoothStep(0f, 1f, (clock - SnowFrom) / 1.3f);
+            // at the top the camera comes down a little, and the snow hill with Tayin and Ashi comes into view
+            ground.anchoredPosition = groundHome + Vector2.down * (620f * (1f - Mathf.SmoothStep(0f, 1f, (clock - .85f) / 1.15f)));
+
+            if (levelGone) return;
+            if (levelCamera != null)
+            {
+                float tall = 2f * levelCamera.orthographicSize;
+                levelCamera.transform.position = cameraStart + Vector3.up * (tall * 1.15f * k);
+                if (levelBack != null) levelBack.position = backStart + Vector3.up * (tall * (1.15f - 330f / 1280f) * k);
+            }
+            if (k < 1f) return;
+            levelGone = true;                                            // now nothing of the level can be seen
+            if (myCamera != null) myCamera.enabled = true;
+            if (myEars != null) myEars.enabled = true;
+            if (levelCamera == null) return;
+            var level = levelCamera.gameObject.scene;
+            SceneManager.SetActiveScene(gameObject.scene);
+            SceneManager.UnloadSceneAsync(level);
+        }
+
+        // the music of the level gets quiet on the way up (this page has no music)
+        void LateUpdate()
+        {
+            if (!fromLevel || levelGone) return;
+            foreach (var music in levelMusic) if (music != null) music.volume *= 1f - Rise(clock);
+        }
+
+        // the light from the gate to the place of the first firework, with a long tail that stays behind
+        void GateLight(List<SparkSheet.Dot> dots, Part first)
+        {
+            float from = Begin + .1f, time = first.time - from, now = (clock - from) / time;
+            if (now < 0f) return;
+            for (int i = 0; i < 64; i++)
+            {
+                float ago = i * .011f, k = now - ago / time;
+                if (k < 0f || k > 1f) continue;
+                // the camera is faster at first, so the light is lower on the screen for a while, but it always flies up
+                var p = new Vector2(Mathf.Lerp(gatePlace.x, first.middle.x, Mathf.SmoothStep(0f, 1f, k)), 0f);
+                p.y = k < .6f ? Mathf.Lerp(gatePlace.y, 90f, Mathf.SmoothStep(0f, 1f, k / .6f))
+                    : Mathf.Lerp(90f, first.middle.y, Mathf.SmoothStep(0f, 1f, (k - .6f) / .4f));
+                p.y -= 1472f * (Rise(clock) - Rise(clock - ago)) + 90f * ago * ago;       // the camera goes up, the old lights stay
+                p.x += (Noise(i * 3 + Mathf.FloorToInt(clock * 24f)) - .5f) * (2f + 15f * ago);
+                float old = i / 64f;
+                var c = Color.Lerp(Color.white, first.color, Mathf.Clamp01(i / 7f));
+                c.a = (1f - old) * (1f - old) * Mathf.Clamp01(now * 9f);
+                dots.Add(new SparkSheet.Dot(p, i == 0 ? 19f : 13f * (1f - .75f * old), c));
+                if (i % 6 != 0) continue;
+                c = first.color;
+                c.a = .22f * (1f - old);
+                dots.Add(new SparkSheet.Dot(p, 46f * (1f - .5f * old), c));
+            }
         }
 
         void Awake()
@@ -91,6 +200,9 @@ namespace EcoQuest
             tayinHome = tayin.anchoredPosition;
             ashiHome = ashi.anchoredPosition;
             foreach (var word in words) Split(word);
+            skyImage = sky.GetComponent<Image>();
+            tail = ashi.Find("Tail");
+            TakeOver();
             Draw();
         }
 
@@ -110,12 +222,18 @@ namespace EcoQuest
         void Draw()
         {
             // the view goes up: the hill goes down a long way, the far sky only a little
-            float up = 1f - Mathf.SmoothStep(0f, 1f, clock / Pan);
-            ground.anchoredPosition = groundHome + Vector2.up * (250f * up);
-            sky.anchoredPosition = skyHome + Vector2.up * (70f * up);
+            if (fromLevel) GoUp();
+            else
+            {
+                float up = 1f - Mathf.SmoothStep(0f, 1f, clock / Pan);
+                ground.anchoredPosition = groundHome + Vector2.up * (250f * up);
+                sky.anchoredPosition = skyHome + Vector2.up * (70f * up);
+            }
 
             Hop(tayin, tayinShadow, tayinHome, 20f, 0f);
             Hop(ashi, ashiShadow, ashiHome, 14f, .3f);
+
+            Wag();
 
             var far = behind.Begin();
             Snow(far, 110, 1, 28f, 26f, 3f, 2.8f, .6f);
@@ -124,6 +242,7 @@ namespace EcoQuest
             behind.End();
 
             var text = letters.Begin();
+            if (fromLevel) GateLight(text, parts[0]);
             foreach (var part in parts) Write(text, part);
             letters.End();
 
@@ -136,7 +255,7 @@ namespace EcoQuest
             Snow(stars, 15, 4, 46f, 30f, 17f, 12f, .9f, true);
             flakes.End();
 
-            float cover = Mathf.Max(1f - clock / .45f, (clock - endTime + .5f) / .5f);
+            float cover = Mathf.Max(fromLevel ? 0f : 1f - clock / .45f, (clock - endTime + .5f) / .5f);
             var c = dark.color;
             c.a = Mathf.Clamp01(cover);
             dark.color = c;
@@ -155,6 +274,14 @@ namespace EcoQuest
             shadow.localScale = Vector3.one * (1f - .2f * high);
         }
 
+        // the tail of Ashi wags softly, and wider and quicker once the fireworks open
+        void Wag()
+        {
+            if (tail == null) return;
+            float since = Mathf.Max(0f, clock - words[0].time), happy = Mathf.Clamp01(since);
+            tail.localRotation = Quaternion.Euler(0f, 0f, (5f + 7f * happy) * Mathf.Sin(clock * 4f + since * 6f));
+        }
+
         static float Noise(int i)
         {
             return FireworkLook.Noise(i);
@@ -163,6 +290,7 @@ namespace EcoQuest
         void Firework(List<SparkSheet.Dot> dots, Shot shot)
         {
             float age = clock - shot.time;
+            if (fromLevel && shot.time < parts[0].time) age -= .95f;       // the light from the gate opens first
             if (age < -Flight || age > FireworkLook.Life) return;
             Vector2 at = shot.place.anchoredPosition;
             float radius = shot.place.rect.width * .5f;
@@ -257,7 +385,8 @@ namespace EcoQuest
             if (age < -Flight) return;
             Color main = part.color, second = Color.Lerp(new Color(1f, .8f, .4f), part.color, .15f);
             if (part.color.b < .5f) second = new Color(1f, .55f, .74f);         // pink inside the golden one
-            FireworkLook.Rocket(dots, new Vector2(middle.x * .55f, -520f), middle, (age + Flight) / Flight, main);
+            if (!fromLevel || part != parts[0])
+                FireworkLook.Rocket(dots, new Vector2(middle.x * .55f, -520f), middle, (age + Flight) / Flight, main);
             if (age < 0f) return;
             if (age < .35f)
             {
@@ -323,6 +452,8 @@ namespace EcoQuest
         // falling snow: every flake has its own speed and goes a little to the left and the right
         void Snow(List<SparkSheet.Dot> dots, int count, int layer, float speed, float more, float size, float bigger, float alpha, bool turn = false)
         {
+            if (snowing <= 0f) return;
+            alpha *= snowing;
             Rect r = snow.rectTransform.rect;
             for (int i = 0; i < count; i++)
             {
