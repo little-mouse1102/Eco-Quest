@@ -221,7 +221,10 @@ namespace EcoQuest
             gulls = Source(clips.gulls, true);
             wind = Source(clips.wind, true);
             birds = Source(clips.birds, true);
-            music = Source(After ? clips.afterMusic : clips.beforeMusic, true);
+            AudioClip musicClip = After ? clips.afterMusic : clips.beforeMusic;
+            if (scene == StoryScene.BeachBefore && clips.beachBeforeMusic != null) musicClip = clips.beachBeforeMusic;
+            else if (scene == StoryScene.BeachAfter && clips.beachAfterMusic != null) musicClip = clips.beachAfterMusic;
+            music = Source(musicClip, true);
 
             feet = Source(clips.softStep, false);
             magic = Source(clips.magic, false);

@@ -15,6 +15,8 @@ namespace EcoQuest
         public AudioClip meteor, stones, portalOut, bigJump;
         // music
         public AudioClip beforeMusic, afterMusic;
+        // the Level 3 stories have their own tracks; Level 4 keeps beforeMusic and afterMusic
+        public AudioClip beachBeforeMusic, beachAfterMusic;
         // the same action clips as Level 1 and Level 2
         public AudioClip softStep, jump, disappear, bubble, hmm, oh, grow, magic, sparkle, bark;
         // the light, happy voice of the first line in the after-story (Audio/StoryAfter/AfterYipee.mp3)
