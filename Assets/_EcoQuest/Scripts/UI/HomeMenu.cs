@@ -20,6 +20,7 @@ namespace EcoQuest
         public ProfilePanel profilePanel; // profile page: avatar, name, gender, age
         public Image faceImage;           // the round avatar picture on the profile button
         public GameObject hintObject;     // "Click to edit", only for new players
+        public Sprite noticeLamp, noticeCrate, noticeWater, noticeGate, noticeFirework;
         public string mapScene = "Map";   // the level map scene (made in a later step)
 
         void Start()
@@ -33,7 +34,7 @@ namespace EcoQuest
             }
             SetIcon(achievementButton, -545f, 0f);      // the ribbon always touches the top of the screen
             SetIcon(codexButton, -330f, -60.2f);        // its words stay on one line with "Achievements"
-            HomeNotice.Create(codexButton);   // notice board sign on the right edge
+            HomeNotice.Create(codexButton, this);   // notice board sign on the right edge
             HomeShop.Create(codexButton);     // the seed shop under the avatar
             UseMouseClick(profileButton);
             UseMouseClick(achievementButton);

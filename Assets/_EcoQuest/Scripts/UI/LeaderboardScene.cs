@@ -12,9 +12,17 @@ namespace EcoQuest
         public class Slot
         {
             public Text rank, id, trash, time;
+            public Image portrait;
+            [System.NonSerialized] public LeaderboardStore.Entry bound;
 
-            public void Put(int index, LeaderboardStore.Entry entry)
+            public void Put(int index, LeaderboardStore.Entry entry, LeaderboardScene page = null)
             {
+                bound = entry;
+                if (portrait)
+                {
+                    portrait.transform.parent.gameObject.SetActive(entry != null);
+                    if (entry != null) portrait.sprite = page.Avatar(entry.avatar);
+                }
                 if (rank) rank.text = (index + 1).ToString();
                 id.text = entry?.id ?? "------";
                 trash.text = entry?.count.ToString() ?? "--";
@@ -22,6 +30,7 @@ namespace EcoQuest
             }
         }
 
+        public Sprite[] tayin, ashi;
         public RectTransform board;
         public RawImage sky;
         public Button close;
@@ -37,10 +46,12 @@ namespace EcoQuest
 
         void Awake()
         {
+            scroll.vertical = false;
             scroll.viewport.GetComponent<RectMask2D>().padding = new Vector4(0, 18, 0, 6);
             if (!FindObjectOfType<EventSystem>())
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             stars = NewYearFinale.Sky(sky);
+            PageWheel.Attach(gameObject, scroll, 26, new Color32(74, 147, 83, 214));
             close.onClick.AddListener(GoHome);
             scroll.onValueChanged.AddListener(_ => RefreshRows());
             board.anchoredPosition = StartPosition();
@@ -75,7 +86,7 @@ namespace EcoQuest
             // Open on blank fields. Reveal the podium, then the three visible rows.
             for (revealed = 0; revealed <= Mathf.Min(6, results.Count); ++revealed)
             {
-                for (int i = 0; i < 3; ++i) podium[i].Put(i, At(i));
+                for (int i = 0; i < 3; ++i) podium[i].Put(i, At(i), this);
                 RefreshRows(true);
                 if (revealed < Mathf.Min(6, results.Count))
                     for (float t = 0; t < .135f; t += Time.unscaledDeltaTime) yield return null;
@@ -100,12 +111,50 @@ namespace EcoQuest
                 int index = first + i + 3;
                 rect.gameObject.SetActive(index < Mathf.Max(6, results.Count));
                 rect.anchoredPosition = Vector2.down * ((index - 3) * Step);
-                row.Put(index, At(index));
+                row.Put(index, At(index), this);
             }
+        }
+
+        Sprite Avatar(string key)
+        {
+            PlayerProfile.ParseAvatar(key, out var species, out int tier);
+            return (species == "Ashi" ? ashi : tayin)[tier];
+        }
+
+        // Limit traffic to currently visible accounts. Recycled rows must never
+        // receive the portrait of a player that has already scrolled offscreen.
+        int pending;
+        void RequestPortraits(Slot[] slots)
+        {
+            foreach (var slot in slots)
+            {
+                if (pending >= 3) return;
+                var entry = slot.bound;
+                if (entry == null || !entry.needsPortrait) continue;
+                entry.needsPortrait = false;
+                _ = FetchPortrait(entry);
+            }
+        }
+
+        async System.Threading.Tasks.Task FetchPortrait(LeaderboardStore.Entry entry)
+        {
+            pending++;
+            try
+            {
+                var value = await PlayFabClient.GetAvatarAsync(CloudSave.SessionTicket, entry.id);
+                if (!this || string.IsNullOrEmpty(value)) return;
+                entry.avatar = value;
+                foreach (var slot in podium) if (slot.bound == entry) slot.portrait.sprite = Avatar(value);
+                foreach (var slot in rows) if (slot.bound == entry) slot.portrait.sprite = Avatar(value);
+            }
+            catch (System.Exception e) { Debug.LogWarning("Portrait unavailable: " + e.Message); }
+            finally { pending--; }
         }
 
         void Update()
         {
+            RequestPortraits(podium);
+            RequestPortraits(rows);
             stars.SetFloat("_Aspect", Screen.width / (float)Screen.height);
             if (Input.GetKeyDown(KeyCode.Escape)) GoHome();
             if (scroll.vertical)

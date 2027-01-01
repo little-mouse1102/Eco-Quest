@@ -182,6 +182,9 @@ namespace EcoQuest
                 var payload = JsonUtility.FromJson<CloudPayload>(json);
                 if (payload == null) return true;
                 ApplyPayload(payload);
+                // Migrate existing players, or retry a portrait update missed while offline.
+                if (r.Data?.Data?.challengeAvatar?.Value != PlayerProfile.Current.avatar)
+                    LeaderboardStore.AvatarChanged();
                 return true;
             }
             catch (Exception e)
