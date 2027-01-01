@@ -3,15 +3,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace EcoQuest
 {
-    // Local accounts, saved in a small file on this computer (no database, no internet).
-    // Passwords are never saved as plain text: only a salted SHA-256 hash is kept.
+    // Accounts. With a PlayFab Title ID configured (PlayFabConfig), accounts live in the
+    // PlayFab cloud and the game state is synced there, so the same name + password works on
+    // any device. Without a Title ID the game keeps its original behaviour: accounts are saved
+    // in a small local file, with only a salted SHA-256 hash of each password kept.
     public static class AccountManager
     {
-        [Serializable] class Account { public string name; public string salt; public string hash; }
+        [Serializable] class Account { public string name; public string salt; public string hash; public bool cloud; }
         [Serializable] class SaveData { public List<Account> accounts = new List<Account>(); public string lastUser = ""; public string rememberedUser = "";
                                     public List<string> remembered = new List<string>(); public bool autoLogin; }
 
@@ -55,7 +58,7 @@ namespace EcoQuest
             return Find(name) != null;
         }
 
-        // every login name (used to stop two players showing the same name)
+        // every login name known on this device (used to stop two players showing the same name)
         public static List<string> AllNames()
         {
             Load();
@@ -72,12 +75,36 @@ namespace EcoQuest
             return null;
         }
 
-        // Makes a new account and logs in with it. Returns false if the name is taken.
-        public static bool Register(string name, string password)
+        // Makes sure this device remembers a cloud account's name, so the "Remember me" list and
+        // local profile cache keep working after a cloud register / log in.
+        static void EnsureLocalAccount(string name)
         {
             Load();
-            name = name.Trim();
-            if (Find(name) != null) return false;
+            if (Find(name) == null)
+                data.accounts.Add(new Account { name = name, salt = "", hash = "", cloud = true });
+        }
+
+        // Makes a new account and logs in with it. Returns a status the UI can turn into a message.
+        public static async Task<AuthStatus> RegisterAsync(string name, string password)
+        {
+            name = (name ?? "").Trim();
+            if (string.IsNullOrEmpty(name)) return AuthStatus.Other;
+
+            if (PlayFabConfig.IsConfigured)
+            {
+                var status = await CloudSave.RegisterAsync(name, password);
+                if (status != AuthStatus.Success) return status;
+                EnsureLocalAccount(name);
+                data.lastUser = name;
+                CurrentUser = name;
+                PlayerProfile.CreateNew(name);   // a new account always gets a clean profile
+                ClearAccountScopedData();
+                Save();
+                return AuthStatus.Success;
+            }
+
+            Load();
+            if (Find(name) != null) return AuthStatus.NameTaken;
             string salt = Guid.NewGuid().ToString("N");
             data.accounts.Add(new Account { name = name, salt = salt, hash = Hash(salt, password) });
             data.lastUser = name;
@@ -85,20 +112,35 @@ namespace EcoQuest
             PlayerProfile.CreateNew(name);   // a new account always gets a clean profile, even with orphan files
             ClearAccountScopedData();
             Save();
-            return true;
+            return AuthStatus.Success;
         }
 
-        // Checks a name and password. Logs in and returns true if they match.
-        public static bool LogIn(string name, string password)
+        // Checks a name and password and logs in, downloading the account's cloud save if present.
+        public static async Task<AuthStatus> LogInAsync(string name, string password)
         {
+            name = (name ?? "").Trim();
+
+            if (PlayFabConfig.IsConfigured)
+            {
+                var status = await CloudSave.LoginAsync(name, password);
+                if (status != AuthStatus.Success) return status;
+                EnsureLocalAccount(name);
+                data.lastUser = name;
+                CurrentUser = name;
+                await CloudSave.PullAsync();
+                LoadOrCreateProfile(name);   // switch avatar / achievement / progress state with the account
+                Save();
+                return AuthStatus.Success;
+            }
+
             Load();
             var a = Find(name);
-            if (a == null || a.hash != Hash(a.salt, password)) return false;
+            if (a == null || a.hash != Hash(a.salt, password)) return AuthStatus.WrongCredentials;
             data.lastUser = a.name;
             CurrentUser = a.name;
             LoadOrCreateProfile(a.name);   // switch avatar / achievement / progress state with the account
             Save();
-            return true;
+            return AuthStatus.Success;
         }
 
         // Players who ticked "Remember me" (shown in the Log in drop-down list)
@@ -131,29 +173,60 @@ namespace EcoQuest
             data.remembered.RemoveAll(n => string.Equals(n, CurrentUser, StringComparison.OrdinalIgnoreCase));
             if (on) data.remembered.Add(CurrentUser);
             data.autoLogin = on;
+            if (PlayFabConfig.IsConfigured) CloudSave.RememberSession(CurrentUser, on);
             Save();
         }
 
-        // Log in as a remembered player without typing the password (picked from the drop-down list)
-        public static bool LogInRemembered(string name)
+        // Log in as a remembered player without typing the password (picked from the drop-down list).
+        // With cloud accounts this reuses a session ticket saved on this device; a new device asks for the password.
+        public static async Task<AuthStatus> LogInRememberedAsync(string name)
         {
             Load();
             var a = Find(name);
-            if (a == null || !IsRemembered(a.name)) return false;
+            if (a == null || !IsRemembered(a.name)) return AuthStatus.WrongCredentials;
+
+            if (PlayFabConfig.IsConfigured)
+            {
+                CurrentUser = a.name;   // set early so the pulled save scopes to this account
+                if (!await CloudSave.RestoreSessionAsync(a.name))
+                {
+                    CurrentUser = null;
+                    return AuthStatus.WrongCredentials;   // saved session expired -> type the password
+                }
+                data.lastUser = a.name;
+                LoadOrCreateProfile(a.name);
+                Save();
+                return AuthStatus.Success;
+            }
+
             CurrentUser = a.name;
             data.lastUser = a.name;
             LoadOrCreateProfile(a.name);
             Save();
-            return true;
+            return AuthStatus.Success;
         }
 
         // "Welcome back": at start, continue as the last player if they are remembered
-        public static bool ContinueRemembered()
+        public static async Task<bool> ContinueRememberedAsync()
         {
             Load();
             if (!data.autoLogin || !IsRemembered(data.lastUser) || Find(data.lastUser) == null) return false;
-            CurrentUser = Find(data.lastUser).name;
-            LoadOrCreateProfile(CurrentUser);
+            string name = Find(data.lastUser).name;
+
+            if (PlayFabConfig.IsConfigured)
+            {
+                CurrentUser = name;
+                if (!await CloudSave.RestoreSessionAsync(name))
+                {
+                    CurrentUser = null;
+                    return false;
+                }
+                LoadOrCreateProfile(name);
+                return true;
+            }
+
+            CurrentUser = name;
+            LoadOrCreateProfile(name);
             return true;
         }
 
@@ -162,7 +235,10 @@ namespace EcoQuest
         {
             Load();
             LevelSavePrompt.RollbackUnsavedAccountProgress();
+            if (PlayFabConfig.IsConfigured && !string.IsNullOrEmpty(CurrentUser))
+                CloudSave.Flush();   // best-effort final push before dropping the session
             CurrentUser = null;
+            CloudSave.ClearSession();
             PlayerProfile.Unload();
             LevelSavePrompt.Clear();
             Achievements.RestoreAttempt(false, false);

@@ -30,6 +30,7 @@ namespace EcoQuest
             PendingMapReveal = level;
             PlayerPrefs.SetInt(PendingMapRevealKey, level);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
         }
 
         public static int TakePendingMapReveal()
@@ -40,6 +41,7 @@ namespace EcoQuest
             PendingMapReveal = 0;
             PlayerPrefs.DeleteKey(PendingMapRevealKey);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
             return level;
         }
 
@@ -48,6 +50,18 @@ namespace EcoQuest
             PendingMapReveal = 0;
             PlayerPrefs.DeleteKey(PendingMapRevealKey);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
+        }
+
+        public static int ExportPendingMapReveal()
+        {
+            return PlayerPrefs.GetInt(PendingMapRevealKey, 0);
+        }
+
+        public static void ImportPendingMapReveal(int level)
+        {
+            if (level <= 0) { ClearPendingMapReveal(); return; }
+            RememberPendingMapReveal(level);
         }
     }
 

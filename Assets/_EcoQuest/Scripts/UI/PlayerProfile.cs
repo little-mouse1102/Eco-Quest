@@ -118,8 +118,26 @@ namespace EcoQuest
 
         public void Save()
         {
+            WriteFile();
+            CloudSave.MarkDirty();
+        }
+
+        void WriteFile()
+        {
             try { File.WriteAllText(PathFor(currentFor ?? AccountName), JsonUtility.ToJson(this, true)); }
             catch (Exception e) { Debug.LogWarning("Could not save profile: " + e.Message); }
+        }
+
+        // Cloud save: adopt a profile downloaded from the server, without scheduling another push.
+        public static void Import(PlayerProfile p)
+        {
+            if (p == null) return;
+            current = p;
+            currentFor = AccountName;
+            if (string.IsNullOrEmpty(p.avatar)) p.avatar = "Tayin_0";
+            p.levelsCleared = Mathf.Clamp(p.levelsCleared, 0, MaxLevel);
+            p.avatarUnlockSeen = Mathf.Clamp(p.avatarUnlockSeen, 0, p.levelsCleared);
+            p.WriteFile();
         }
 
         // true if another account already uses this custom in-game name (case ignored).

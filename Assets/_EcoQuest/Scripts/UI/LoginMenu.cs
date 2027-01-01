@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -44,16 +46,22 @@ namespace EcoQuest
             if (switchButton != null) switchButton.onClick.AddListener(OnSwitch);
             if (registerPanel != null) registerPanel.Registered += name => ShowWelcome("Welcome, " + name + "!");
             if (loginPanel != null) loginPanel.Registered += name => ShowWelcome("Welcome back, " + name + "!");
-            StartCoroutine(ShowWhenTitleDone());
+            _ = ShowWhenTitleDoneAsync();
         }
 
-        IEnumerator ShowWhenTitleDone()
+        async Task ShowWhenTitleDoneAsync()
         {
-            while (title != null && !title.Finished) yield return null;
-            if (AccountManager.ContinueRemembered())
-                ShowWelcome("Welcome back, " + AccountManager.CurrentUser + "!");
-            else
-                ShowChoice();
+            try
+            {
+                while (title != null && !title.Finished) await Task.Yield();
+                if (await AccountManager.ContinueRememberedAsync())
+                {
+                    ShowWelcome("Welcome back, " + AccountManager.CurrentUser + "!");
+                    return;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Auto-login failed: " + e.Message); }
+            ShowChoice();
         }
 
         void ShowChoice()

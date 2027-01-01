@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -63,6 +64,20 @@ namespace EcoQuest
             for (int i = 0; i < TutorialScenes.Length; i++)
                 SetTutorialFlag("EcoQuest.Tutorial." + TutorialScenes[i] + "." + TutorialUser, flags[i + 1]);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
+        }
+
+        // Cloud save: export the tutorial flags in a fixed order [Newspaper, L1, L2, L3, L4].
+        public static List<int> ExportTutorial()
+        {
+            return new List<int>(CaptureTutorialFlags());
+        }
+
+        // Cloud save: restore tutorial flags downloaded from the cloud.
+        public static void ImportTutorial(List<int> values)
+        {
+            if (values == null || values.Count < 1 + TutorialScenes.Length) return;
+            ApplyTutorialFlags(values.ToArray());
         }
 
         static void SetTutorialFlag(string key, int value)
@@ -103,6 +118,7 @@ namespace EcoQuest
                 PlayerPrefs.DeleteKey("EcoQuest.Tutorial." + scene + "." + TutorialUser);
             CommitTutorialAttempt();
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
             restartingScene = null;
         }
 
@@ -212,6 +228,7 @@ namespace EcoQuest
             {
                 PlayerPrefs.SetInt(PreviewKey, 1);
                 PlayerPrefs.Save();
+                CloudSave.MarkDirty();
             }
             lesson = Lesson.None;
             ToggleOverlay(false, false);

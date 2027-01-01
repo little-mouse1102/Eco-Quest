@@ -298,6 +298,7 @@ namespace EcoQuest
             {
                 PlayerPrefs.SetInt(TutorialKey, NewspaperSorted);
                 PlayerPrefs.Save();
+                CloudSave.MarkDirty();
                 lesson = Lesson.None;
                 interactor.LessonTarget = null;
             }

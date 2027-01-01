@@ -35,6 +35,7 @@ namespace EcoQuest
 
         AudioSource audioSource;
         bool showPassword;
+        bool busy;
 
         const string Filler = "********";    // shown in the password box for a remembered player
         bool usingSaved;                     // true while a remembered player is picked and not changed
@@ -107,30 +108,60 @@ namespace EcoQuest
             if (eyeImage != null) eyeImage.sprite = showPassword ? eyeOpen : eyeClosed;
         }
 
-        void OnCreate()
+        async void OnCreate()
         {
             string name = nameField.text.Trim();
             string pw = passwordField.text;
 
             if (name.Length == 0) { ShowError("Please type your name"); return; }
             if (pw.Length == 0) { ShowError(loginMode ? "Please type your password" : "Please type a password"); return; }
+            if (!loginMode && pw.Length < minPasswordLength) { ShowError("Password must be at least " + minPasswordLength + " characters"); return; }
 
-            if (loginMode)
+            if (busy) return;
+            busy = true;
+            if (createButton != null) createButton.interactable = false;
+
+            AuthStatus status;
+            try
             {
-                bool ok = usingSaved ? AccountManager.LogInRemembered(name) : AccountManager.LogIn(name, pw);
-                if (!ok) { ShowError("Name or password is wrong"); return; }
+                if (loginMode)
+                    status = usingSaved ? await AccountManager.LogInRememberedAsync(name) : await AccountManager.LogInAsync(name, pw);
+                else
+                    status = await AccountManager.RegisterAsync(name, pw);
             }
-            else
+            catch (Exception e)
             {
-                if (pw.Length < minPasswordLength) { ShowError("Password must be at least " + minPasswordLength + " characters"); return; }
-                if (AccountManager.Exists(name)) { ShowError("This name is already used"); return; }
-                if (!AccountManager.Register(name, pw)) { ShowError("This name is already used"); return; }
+                Debug.LogError("Account request failed: " + e.Message);
+                status = AuthStatus.NetworkError;
             }
+
+            busy = false;
+            if (createButton != null) createButton.interactable = true;
+
+            if (status != AuthStatus.Success)
+            {
+                ShowError(MessageFor(status));
+                return;
+            }
+
             AccountManager.SetRemember(rememberToggle != null && rememberToggle.isOn);   // no box = not remembered
 
             StopAllCoroutines();
             StartCoroutine(Pop(false));
             Registered?.Invoke(AccountManager.CurrentUser);
+        }
+
+        string MessageFor(AuthStatus status)
+        {
+            switch (status)
+            {
+                case AuthStatus.NameTaken: return "This name is already used";
+                case AuthStatus.WrongCredentials: return "Name or password is wrong";
+                case AuthStatus.NetworkError: return "Can't reach the server. Check your connection.";
+                case AuthStatus.NotConfigured: return "Cloud sign-in is not set up yet.";
+                case AuthStatus.InvalidTitle: return "Cloud is not set up - check the Title ID in PlayFabConfig.cs.";
+                default: return loginMode ? "Could not log in. Try again." : "Could not create the account. Try again.";
+            }
         }
 
         void OnNameChanged(string text)

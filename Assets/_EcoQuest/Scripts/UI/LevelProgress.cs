@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace EcoQuest
             PlayerPrefs.SetInt(Base(level) + ".Respawned", respawned ? 1 : 0);
             PlayerPrefs.SetString(Base(level) + ".World", world ?? string.Empty);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
         }
 
         public static bool Load(string level, out List<string> sorted, out List<string> carried,
@@ -80,6 +82,61 @@ namespace EcoQuest
             PlayerPrefs.DeleteKey(Base(level) + ".Respawned");
             PlayerPrefs.DeleteKey(Base(level) + ".World");
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
+        }
+
+        [Serializable]
+        public class Entry
+        {
+            public string level;
+            public string sorted;
+            public string carried;
+            public string crates;
+            public bool wrongSort;
+            public bool respawned;
+            public string world;
+        }
+
+        // Snapshot all saved levels into serializable entries for the cloud save.
+        public static List<Entry> CaptureAll()
+        {
+            var list = new List<Entry>();
+            foreach (string level in LevelScenes)
+            {
+                List<string> sorted, carried;
+                string crates, world;
+                bool wrongSort, respawned;
+                if (!Load(level, out sorted, out carried, out crates, out wrongSort, out respawned, out world)) continue;
+                list.Add(new Entry
+                {
+                    level = level,
+                    sorted = string.Join("|", sorted),
+                    carried = string.Join("|", carried),
+                    crates = crates,
+                    wrongSort = wrongSort,
+                    respawned = respawned,
+                    world = world
+                });
+            }
+            return list;
+        }
+
+        // Restore saved levels from a cloud payload.
+        public static void ApplyAll(List<Entry> entries)
+        {
+            if (entries == null) return;
+            foreach (var e in entries)
+            {
+                if (e == null || string.IsNullOrEmpty(e.level)) continue;
+                Save(e.level, Split(e.sorted), Split(e.carried), e.crates, e.wrongSort, e.respawned, e.world);
+            }
+        }
+
+        static IEnumerable<string> Split(string value)
+        {
+            if (string.IsNullOrEmpty(value)) yield break;
+            foreach (string k in value.Split('|'))
+                if (!string.IsNullOrEmpty(k)) yield return k;
         }
     }
 

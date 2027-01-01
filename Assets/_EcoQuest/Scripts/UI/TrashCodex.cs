@@ -119,6 +119,7 @@ namespace EcoQuest
             if (!Persist) return;
             PlayerPrefs.SetString(PrefsKey, string.Join("|", seen));
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
         }
 
         static void SaveNotified()
@@ -126,6 +127,7 @@ namespace EcoQuest
             if (!Persist) return;
             PlayerPrefs.SetString(NotifiedKey, string.Join("|", notified));
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
         }
 
         // true while a found item has not yet shown its "new entry" unlock effect in the Garbage Book
@@ -174,6 +176,32 @@ namespace EcoQuest
             PlayerPrefs.DeleteKey(LegacyPrefsKey);
             PlayerPrefs.DeleteKey(LegacyNotifiedKey);
             PlayerPrefs.Save();
+            CloudSave.MarkDirty();
+        }
+
+        // Cloud save: copy the two sets out so they can be serialized.
+        public static void Export(out List<string> seenList, out List<string> notifiedList)
+        {
+            EnsureLoaded();
+            seenList = new List<string>(seen);
+            notifiedList = new List<string>(notified);
+        }
+
+        // Cloud save: replace the two sets from a downloaded payload.
+        public static void Import(List<string> seenList, List<string> notifiedList)
+        {
+            seen.Clear();
+            notified.Clear();
+            if (seenList != null)
+                foreach (string k in seenList)
+                    if (!string.IsNullOrEmpty(k)) seen.Add(k);
+            if (notifiedList != null)
+                foreach (string k in notifiedList)
+                    if (!string.IsNullOrEmpty(k)) notified.Add(k);
+            loaded = true;
+            account = Who;
+            Save();
+            SaveNotified();
         }
 
         static readonly Dictionary<string, string> notes = new Dictionary<string, string>
