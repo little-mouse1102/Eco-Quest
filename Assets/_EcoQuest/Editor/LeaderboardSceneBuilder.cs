@@ -33,10 +33,25 @@ namespace EcoQuest
             scaler.referenceResolution = new Vector2(2360, 1690);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var page = root.AddComponent<LeaderboardScene>();
+            // Use the same sprite references as Profile, including the two default portraits.
+            var home = EditorSceneManager.OpenScene("Assets/_EcoQuest/Scenes/Home.unity", OpenSceneMode.Additive);
+            try
+            {
+                foreach (var item in home.GetRootGameObjects())
+                {
+                    var profile = item.GetComponentInChildren<ProfilePanel>(true);
+                    if (!profile) continue;
+                    page.tayin = profile.tayin;
+                    page.ashi = profile.ashi;
+                    break;
+                }
+            }
+            finally { EditorSceneManager.CloseScene(home, true); }
+            if (page.tayin == null || page.ashi == null) throw new System.InvalidOperationException("Profile sprites missing");
             var sky = Box(root.transform, "Night sky", 0, 0, 0, 0);
             sky.anchorMin = Vector2.zero; sky.anchorMax = Vector2.one;
             page.sky = sky.gameObject.AddComponent<RawImage>();
-            page.sky.raycastTarget = false;
+            page.sky.raycastTarget = true;
             var panel = page.board = Picture(root.transform, "leaderboard_bg", 0, 0, 2360, 1690);
             panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
             panel.anchoredPosition = Vector2.zero;
@@ -57,7 +72,7 @@ namespace EcoQuest
             scroll.content = Box(view, "Entries", 0, 0, 2136, 596);
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 112;
+            scroll.scrollSensitivity = 190;
             page.rows = new Slot[4];
             for (int i = 0; i < 4; i++)
             {
@@ -70,6 +85,7 @@ namespace EcoQuest
                 stroke.effectDistance = new Vector2(4, -4);
                 var slot = new Slot { rank = rank, id = Label(row, "ID", 844, 99, 510, 58, 45),
                     trash = Label(row, "Trash", 1449, 99, 240, 58, 45), time = Label(row, "Time", 1904, 99, 260, 58, 45) };
+                slot.portrait = Portrait(row, 313, 97, 115);
                 slot.Put(i+3, null);
                 page.rows[i] = slot;
                 if (i == 3) row.gameObject.SetActive(false);
@@ -90,8 +106,22 @@ namespace EcoQuest
             Text Field(string key, int line) => gold ? Label(card, key, 415, 375 + 76*line, 294, 55, 43)
                 : Label(card, key, 355, 277 + 63*line, 242, 48, 37);
             slot.id = Field("ID", 0); slot.trash = Field("Trash", 1); slot.time = Field("Time", 2);
+            slot.portrait = gold ? Portrait(card, 350, 228, 166) : Portrait(card, 300, 164, 133);
             slot.Put(0, null);
             return slot;
+        }
+
+        static Image Portrait(Transform parent, float x, float y, float size)
+        {
+            var circle = Box(parent, "Portrait", x-size/2, y-size/2, size, size);
+            var mask = circle.gameObject.AddComponent<Image>();
+            mask.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Home/Mask_Circle.png");
+            mask.raycastTarget = false;
+            circle.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var face = Box(circle, "Face", 0, 0, size, size).gameObject.AddComponent<Image>();
+            face.raycastTarget = false;
+            circle.gameObject.SetActive(false);
+            return face;
         }
 
         static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)

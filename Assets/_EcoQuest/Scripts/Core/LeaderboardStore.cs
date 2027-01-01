@@ -15,7 +15,8 @@ namespace EcoQuest
         [Serializable]
         public class Entry
         {
-            public string id;
+            public string id, avatar;
+            [NonSerialized] public bool needsPortrait;
             public int count, timeSeconds;
             public int Score => Encode(count, timeSeconds);
         }
@@ -44,7 +45,22 @@ namespace EcoQuest
                     foreach (var entry in saved.entries) KeepBest(best, entry);
             }
             catch (ArgumentException) { Debug.LogWarning("Unreadable local challenge results."); }
+            if (best.TryGetValue(PlayerProfile.AccountName, out var mine))
+                mine.avatar = PlayerProfile.Current.avatar;
             return best;
+        }
+
+        static void SaveLocal(Dictionary<string, Entry> best)
+        {
+            PlayerPrefs.SetString(CacheKey, JsonUtility.ToJson(new Records { entries = new List<Entry>(best.Values) }));
+            PlayerPrefs.Save();
+        }
+
+        public static void AvatarChanged()
+        {
+            var best = ReadLocal();
+            if (best.ContainsKey(PlayerProfile.AccountName)) SaveLocal(best);
+            _ = PlayFabClient.PublishAvatarAsync(CloudSave.SessionTicket, PlayerProfile.Current.avatar);
         }
 
         static void KeepBest(Dictionary<string, Entry> best, Entry entry)
@@ -77,10 +93,11 @@ namespace EcoQuest
             var run = new Entry { id = id, count = count, timeSeconds = Mathf.FloorToInt(elapsed) };
             if (guest) best.Clear();
             KeepBest(best, run);
+            best[id].avatar = PlayerProfile.Current.avatar;
             if (!guest)
             {
-                PlayerPrefs.SetString(CacheKey, JsonUtility.ToJson(new Records { entries = new List<Entry>(best.Values) }));
-                PlayerPrefs.Save();
+                SaveLocal(best);
+                _ = PlayFabClient.PublishAvatarAsync(CloudSave.SessionTicket, best[id].avatar);
             }
             Preview = Rank(best, guest ? "Guest run" : "Local results");
             loading = guest ? Task.FromResult(Preview) : Sync(best[id], Preview);
@@ -136,6 +153,14 @@ namespace EcoQuest
                 }
                 // A freshly submitted statistic can take a moment to reach the leaderboard.
                 KeepBest(best, mine);
+                foreach (var local in fallback.entries)
+                    if (best.TryGetValue(local.id, out var row)) row.avatar = local.avatar;
+                foreach (var row in best.Values)
+                {
+                    if (string.Equals(row.id, AccountManager.CurrentUser, StringComparison.OrdinalIgnoreCase))
+                        row.avatar = PlayerProfile.Current.avatar;
+                    else row.needsPortrait = true;
+                }
                 return Rank(best, uploaded ? "" : "Your result is saved locally");
             }
             catch (Exception e)

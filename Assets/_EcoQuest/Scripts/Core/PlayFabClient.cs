@@ -28,6 +28,14 @@ namespace EcoQuest
         // ------------------------------------------------------------------ models
         [Serializable] class LoginWithPlayFabRequest { public string TitleId; public string Username; public string Password; }
         [Serializable] class RegisterPlayFabUserRequest { public string TitleId; public string Username; public string Email; public string Password; public bool RequireBothUsernameAndEmail; }
+        // Keep the avatar separate from the private save. Only the selected sprite key is public.
+        [Serializable] class AvatarData { public string challengeAvatar; }
+        [Serializable] class AvatarWrite { public AvatarData Data; public string Permission; }
+        [Serializable] class AvatarRead { public string PlayFabId; public List<string> Keys; }
+        [Serializable] class Lookup { public string Username; }
+        [Serializable] class AccountId { public string PlayFabId; }
+        [Serializable] class AccountResult { public AccountId AccountInfo; }
+        [Serializable] class AccountResponse { public AccountResult data; }
         [Serializable] class GetUserDataRequest { public List<string> Keys; }
         [Serializable] class UpdateUserDataRequest { public UpdateDataContainer Data; public string Permission; }
         [Serializable] class UpdateDataContainer { public string save; }
@@ -36,7 +44,7 @@ namespace EcoQuest
         [Serializable] public class EntityTokenResponse { public string EntityToken; public string TokenExpiration; }
         [Serializable] public class LoginResult { public string SessionTicket; public string PlayFabId; public bool NewlyCreated; public EntityTokenResponse EntityToken; }
         [Serializable] public class GetUserDataResult { public SaveDataContainer Data; public int DataVersion; }
-        [Serializable] public class SaveDataContainer { public SaveDataRecord save; }
+        [Serializable] public class SaveDataContainer { public SaveDataRecord save, challengeAvatar; }
         [Serializable] public class SaveDataRecord { public string Value; public string LastUpdated; public string Permission; }
         [Serializable] public class UpdateUserDataResult { public int DataVersion; }
 
@@ -106,7 +114,7 @@ namespace EcoQuest
 
         public static async Task<ApiResult<GetUserDataResult>> GetUserDataAsync(string sessionTicket)
         {
-            var req = new GetUserDataRequest { Keys = new List<string> { SaveKey } };
+            var req = new GetUserDataRequest { Keys = new List<string> { SaveKey, "challengeAvatar" } };
             var raw = await PostAsync("/Client/GetUserData", req, sessionTicket);
             var result = new ApiResult<GetUserDataResult> { Ok = raw.Ok, Error = raw.Error };
             if (raw.Ok)
@@ -132,6 +140,30 @@ namespace EcoQuest
                 result.Data = w != null ? w.data : null;
             }
             return result;
+        }
+
+        public static async Task PublishAvatarAsync(string ticket, string avatar)
+        {
+            if (string.IsNullOrEmpty(ticket)) return;
+            try
+            {
+                var request = new AvatarWrite { Data = new AvatarData { challengeAvatar = avatar }, Permission = "Public" };
+                var result = await PostAsync("/Client/UpdateUserData", request, ticket);
+                if (!result.Ok) Debug.LogWarning("Could not update leaderboard portrait: " + result.Error);
+            }
+            catch (Exception e) { Debug.LogWarning("Could not update leaderboard portrait: " + e.Message); }
+        }
+
+        public static async Task<string> GetAvatarAsync(string ticket, string username)
+        {
+            // Existing leaderboard metadata stores the login name, not the client's PlayFabId.
+            var account = await PostAsync("/Client/GetAccountInfo", new Lookup { Username = username }, ticket);
+            if (!account.Ok) return null;
+            string id = JsonUtility.FromJson<AccountResponse>(account.Data)?.data?.AccountInfo?.PlayFabId;
+            if (string.IsNullOrEmpty(id)) return null;
+            var request = new AvatarRead { PlayFabId = id, Keys = new List<string> { "challengeAvatar" } };
+            var raw = await PostAsync("/Client/GetUserData", request, ticket);
+            return raw.Ok ? JsonUtility.FromJson<GetUserDataResponse>(raw.Data)?.data?.Data?.challengeAvatar?.Value : null;
         }
 
         // Makes the player's PlayFab display name match their login name, so the leaderboard can show it.
@@ -187,7 +219,7 @@ namespace EcoQuest
             using (var www = new UnityWebRequest(PlayFabConfig.Endpoint + api, UnityWebRequest.kHttpVerbPOST))
             {
                 byte[] bytes = Encoding.UTF8.GetBytes(json);
-                if (entityToken != null || api == "/Authentication/GetEntityToken") www.timeout = 8;
+                if (body is AvatarRead || body is AvatarWrite || body is Lookup || entityToken != null || api == "/Authentication/GetEntityToken") www.timeout = 8;
                 www.uploadHandler = new UploadHandlerRaw(bytes);
                 www.downloadHandler = new DownloadHandlerBuffer();
                 www.SetRequestHeader("Content-Type", "application/json");

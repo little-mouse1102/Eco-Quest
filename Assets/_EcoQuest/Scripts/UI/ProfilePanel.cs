@@ -224,6 +224,7 @@ namespace EcoQuest
             p.age = editAge;
             p.profileSaved = true;
             p.Save();
+            if (startAvatar != editAvatar) LeaderboardStore.AvatarChanged();
             busy = true;
             if (rootGroup != null) rootGroup.interactable = false;
             ShowToast("Saved!");

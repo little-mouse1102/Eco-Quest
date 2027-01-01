@@ -5,7 +5,7 @@ namespace EcoQuest
 {
     // The notice board on Home: a small wooden sign that hangs from the right edge of the screen, under the gear.
     // A click opens the notice page. It is open for every player from the start.
-    // The page is a big New Year's Eve board (white frame, purple night sky) with a note. The words come later. The Enter button opens the New Year story (see NewYearStoryDirector.cs).
+    // The page is a big New Year's Eve board (white frame, purple night sky) with a note. The Enter button opens the New Year story (see NewYearStoryDirector.cs).
     // A red dot shows when there is something new. The first click removes it, and this is saved for each account.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
@@ -16,16 +16,28 @@ namespace EcoQuest
         const float SwayAngle = 1.4f;      // degrees up / down
         const float SwaySpeed = 1.2f;      // radians per second
 
-        // ---- the words on the board: write them here (empty = nothing is shown) ----
-        const string NoticeTitle = "";
-        const string NoticeText = "";
+        const string NoticeTitle = "Happy New Year!";
+        const string NoticeText =
+            "Celebrate 2027 with Tayin and Ashi in the <color=#196C91>Snowbound Challenge</color>, our new event level! How much trash can you sort before the fireworks?\n\n" +
+            "<color=#196C91>Light up the snowfield</color>\n" +
+            "Walk past the bushes near the entrance and drop down. Press E by the lower lever to turn on the street lamps. Search bushes and check behind crates for hidden trash. There is no item counter this time!\n\n" +
+            "<color=#196C91>Watch the tide</color>\n" +
+            "The water rises every 30 seconds. Watch Ashi for a warning and ride the floating crates. Press E to grab a crate, then move left or right to push it. Use the pressure plate and the upper lever to move the rope platform.\n\n" +
+            "<color=#196C91>Choose when to finish</color>\n" +
+            "Your backpack holds four items. Select an item, stand by the matching bin and press E. The first correct deposit opens the exit. Keep exploring or press E at the gate to stop the clock and post your score.\n\n" +
+            "<color=#196C91>Climb the leaderboard</color>\n" +
+            "The more items you sort correctly, the higher you rank. If two players tie, the faster run wins. Only your best run counts, so you can try again without losing your place.\n\n" +
+            "Good luck, and see you under the fireworks!";
 
         static readonly Color TitleBlue = new Color(0.20f, 0.52f, 0.78f);  // title edge, close to the sky on the board
         static readonly Color Ink = new Color(0.36f, 0.20f, 0.12f);        // dark brown, like the lines of the board
 
         // Add 1 when the board has something new (for example when the extra level is ready):
         // the red dot then comes back once for every account.
-        const int NoticeVersion = 1;
+        const int NoticeVersion = 2;
+        ScrollRect scroll;
+        float textScale;
+        Text message;
 
         RectTransform sign, label, dot;
         public RectTransform Sign { get { return sign; } }      // for the new-player guide
@@ -107,8 +119,26 @@ namespace EcoQuest
             var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-4f, 218f));
             var edge = title.gameObject.AddComponent<Outline>();
             edge.effectColor = TitleBlue; edge.effectDistance = new Vector2(3f, -3f);
-            var message = NewText(card.transform, "Message", NoticeText, font, 40, Ink, new Vector2(-4f, 0f));
-            message.lineSpacing = 1.25f;
+            var viewport = NewImage(card.transform, "Notice viewport", null, new Vector2(926f, 350f));
+            viewport.color = Color.clear;
+            viewport.raycastTarget = true;
+            viewport.rectTransform.anchoredPosition = new Vector2(-11, -20);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 96f;
+            scroll.viewport = viewport.rectTransform;
+
+            message = NewText(viewport.transform, "Message", NoticeText, font, 37, Ink, Vector2.zero);
+            message.alignment = TextAnchor.UpperLeft;
+            message.horizontalOverflow = HorizontalWrapMode.Wrap;
+            message.lineSpacing = 1.12f;
+            var textBox = message.rectTransform;
+            textBox.anchorMin = textBox.anchorMax = textBox.pivot = new Vector2(.5f,1);
+            textBox.sizeDelta = new Vector2(914f, 350);
+            scroll.content = textBox;
+            PageWheel.Attach(page.gameObject, scroll, 23f, TitleBlue);
             BuildEnter(card.transform, font);
         }
 
@@ -138,6 +168,9 @@ namespace EcoQuest
         {
             if (page == null || LoadingScreen.Busy) return;
             page.Open();
+            scroll.StopMovement();
+            FitMessage();
+            scroll.content.anchoredPosition = Vector2.zero;
             if (dot == null) return;
             Destroy(dot.gameObject);
             dot = null;
@@ -150,8 +183,16 @@ namespace EcoQuest
             if (page != null) page.Close();
         }
 
+        // Pixel rounding changes line breaks when the player resizes the window.
+        void FitMessage()
+        {
+            textScale = message.pixelsPerUnit;
+            scroll.content.sizeDelta = new Vector2(914, Mathf.Max(350, Mathf.Ceil(message.preferredHeight) + 18));
+        }
+
         void Update()
         {
+            if (page && page.IsOpen && message && !Mathf.Approximately(textScale, message.pixelsPerUnit)) FitMessage();
             float move = Paused ? 0f : 1f;
             if (sign != null)
                 sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle * move);
