@@ -259,6 +259,8 @@ namespace EcoQuest
             if (body.position.y < -5.75f || (hasWater &&
                 (playerBody.bounds.min.y < waterHeight || ashi.transform.position.y < waterHeight)))
             {
+                if (hasWater && playerBody.bounds.min.y < waterHeight)
+                    WaterSplashFx.Show(playerBody.bounds.center, 1f);
                 Achievements.Respawned();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();
@@ -347,6 +349,12 @@ namespace EcoQuest
                 VictoryState.NextScene = nextScene;
                 StartCoroutine(LeaveLevel(level));
             }
+            else if (sceneName == "level_new")
+            {
+                // The special map has no numbered campaign slot or story cutscene.
+                LevelProgress.Clear(sceneName);
+                StartCoroutine(LeaveSnowLevel());
+            }
             ashi.Celebrate();
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
@@ -371,6 +379,13 @@ namespace EcoQuest
             Player.GetComponent<PlayerAnimator>()?.Celebrate();
             if (finishSound != null) AudioSource.PlayClipAtPoint(finishSound, levelCamera.transform.position, .3f);
             ToggleOverlay(false, false);
+        }
+
+        private IEnumerator LeaveSnowLevel()
+        {
+            yield return new WaitForSecondsRealtime(1.1f);
+            Time.timeScale = 1f;
+            LoadingScreen.Go("Home");
         }
 
         private IEnumerator LeaveLevel(int level)
@@ -436,6 +451,7 @@ namespace EcoQuest
                 Achievements.Respawned();
                 // Tide levels: the girl and Ashi disappear under the water and only reappear
                 // at the start after the tide has fully gone down.
+                if (girlTouched) WaterSplashFx.Show(playerBody.bounds.center, 1.12f);
                 if (girlTouched) HideGirlUnderTide();
                 Player.ReturnTo(checkpoint);
                 ashi.ResetToStart();

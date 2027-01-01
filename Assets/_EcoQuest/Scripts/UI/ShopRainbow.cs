@@ -3,18 +3,18 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // The rainbow on the shelf of the Garden Shop. It is grey until the player exchanges it.
-    // Then its colours come slowly from left to right, and every few seconds a light flashes over it.
+    // The rainbow on the shelf of the Garden Shop. It is pale while it is locked. When the lock is open, its colours
+    // come slowly from left to right. After the exchange a light flashes over it every few seconds.
     public class ShopRainbow : MonoBehaviour
     {
         const float ColourTime = 1.8f;     // seconds until all the colours are there
         const float FlashEvery = 3.5f;     // seconds between two flashes
         const float FlashTime = .75f;      // how long one flash takes to cross the rainbow
 
-        Image grey, colour;
+        Image faint, grey, colour;         // faint: the colours that shine through the grey while it is locked
         RectTransform band, shine;         // the light: a white rainbow seen through a narrow moving window
         float width, age;
-        bool owned;
+        bool bright, owned;
 
         public static ShopRainbow Create(Transform parent, Vector2 at, float width)
         {
@@ -31,6 +31,7 @@ namespace EcoQuest
         void Build()
         {
             var size = new Vector2(width, width * 620f / 1200f);
+            faint = Layer(transform, "Faint", "HomeGarden/Garden_Rainbow", size);
             grey = Layer(transform, "Grey", "HomeShop/Grey_Rainbow", size);
             colour = Layer(transform, "Colours", "HomeGarden/Garden_Rainbow", size);
             colour.type = Image.Type.Filled;
@@ -56,10 +57,12 @@ namespace EcoQuest
             return image;
         }
 
-        public void SetOwned(bool now)
+        public void Set(bool inColour, bool isOwned)
         {
-            if (now && !owned) age = 0f;   // just exchanged: the colours come in
-            owned = now;
+            if (inColour && !bright) age = 0f;         // just unlocked: the colours come in
+            else if (isOwned && !owned) age = Mathf.Max(age, ColourTime);      // just exchanged: soon the first flash
+            bright = inColour;
+            owned = isOwned;
             Draw();
         }
 
@@ -72,16 +75,17 @@ namespace EcoQuest
 
         void Update()
         {
-            if (!owned) return;
+            if (!bright) return;
             age += Time.unscaledDeltaTime;
             Draw();
         }
 
         void Draw()
         {
-            float k = owned ? Mathf.SmoothStep(0f, 1f, age / ColourTime) : 0f;
+            float k = bright ? Mathf.SmoothStep(0f, 1f, age / ColourTime) : 0f;
             colour.fillAmount = k;
-            grey.color = new Color(1f, 1f, 1f, 1f - k);
+            grey.color = new Color(1f, 1f, 1f, ShopShowcase.Pale * (1f - k));
+            faint.color = new Color(1f, 1f, 1f, (1f - ShopShowcase.Pale) * 1.3f * (1f - k));
 
             float flash = age - ColourTime - .3f;
             bool on = owned && flash >= 0f && Mathf.Repeat(flash, FlashEvery) < FlashTime;

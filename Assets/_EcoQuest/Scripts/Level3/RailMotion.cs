@@ -41,9 +41,12 @@ namespace EcoQuest
             body.WakeUp();
         }
 
+        // A three-stop hoist may hold the car between the normal rail endpoints.
+        internal Vector2? IntermediateStop { get; set; }
+
         private void FixedUpdate()
         {
-            Vector2 next = Vector2.MoveTowards(body.position, lowered ? end : start,
+            Vector2 next = Vector2.MoveTowards(body.position, IntermediateStop ?? (lowered ? end : start),
                 TravelSpeed * Time.fixedDeltaTime);
             body.MovePosition(next);
         }

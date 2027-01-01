@@ -10,6 +10,7 @@ namespace EcoQuest
         private Rigidbody2D body;
         private Vector2 start;
         private bool falling;
+        private bool tidal;
 
         private void Awake()
         {
@@ -68,13 +69,22 @@ namespace EcoQuest
             else body.constraints &= ~RigidbodyConstraints2D.FreezePositionX;
         }
 
+        internal void SetWaterHeight(float surface)
+        {
+            tidal = true;
+            waterHeight = surface;
+            if (IsInWater && body != null && body.IsSleeping()) body.WakeUp();
+        }
+
         private bool IsInWater => solid.bounds.min.y < waterHeight;
 
         internal bool IsFloatingSurface(Collider2D surface) => surface == solid && IsInWater;
 
         private void FixedUpdate()
         {
-            if (body.position.y < waterHeight - 2f)
+            // A restored high tide can be more than two units above the resting box.
+            float resetLine = tidal ? start.y - 2f : waterHeight - 2f;
+            if (body.position.y < resetLine)
             {
                 LockHorizontal(true);
                 body.position = start;

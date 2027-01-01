@@ -8,6 +8,7 @@ namespace EcoQuest
         [SerializeField] private SpriteRenderer artwork;
         [SerializeField] private Sprite left;
         [SerializeField] private Sprite right;
+        [SerializeField] private bool controlsHoist;
         private bool lowered;
 
         public bool Lowered => lowered;
@@ -19,7 +20,11 @@ namespace EcoQuest
             if (rail != null) rail.SetLowered(lowered);
         }
 
-        public override string GetPrompt() => lowered ? "E   Raise the wall" : "E   Lower the wall";
+        public override string GetPrompt()
+        {
+            if (controlsHoist) return lowered ? "E   Lower the lift" : "E   Raise the lift";
+            return lowered ? "E   Raise the wall" : "E   Lower the wall";
+        }
 
         public override void Interact(GameObject interactor)
         {

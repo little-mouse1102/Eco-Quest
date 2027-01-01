@@ -36,6 +36,7 @@ namespace EcoQuest
         public int seeds;                   // shared by victory rewards and the Home wallet
         public int decorMask;               // garden decorations owned from the shop (see GardenDecor.cs)
         public int decorUsed;               // which of them the player put on Home (same bits)
+        public int decorLockOpen;           // decorations whose lock was opened in the shop (same bits)
         public int newLevelCleared;         // 1 once the new extra level is cleared: unlocks the fireworks decoration
 
         public const int MaxLevel = 4;
@@ -175,6 +176,15 @@ namespace EcoQuest
             level = Mathf.Clamp(level, 0, MaxLevel);
             if (level <= p.levelsCleared) return;
             p.levelsCleared = level;
+            p.Save();
+        }
+
+        // Call when the player finishes the new ranking level: the lock of the fireworks in the shop can be opened.
+        public static void MarkRankingLevelCleared()
+        {
+            var p = Current;
+            if (p.newLevelCleared > 0) return;
+            p.newLevelCleared = 1;
             p.Save();
         }
     }

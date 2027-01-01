@@ -8,9 +8,10 @@ namespace EcoQuest
 {
     // The Garden Shop, opened from the little stall under the player's avatar on Home.
     // It fills the whole screen, as if we stepped inside the stall, so no Home icon shows behind it.
-    //   stays still : the garden, the cabinet, and the roof with Back, the title and the seed counter
+    //   stays still : the garden (the Home background), the cabinet, and the roof with Back, the title and the seed counter
     //   slides      : the shelves (mouse wheel, dragging, or the small slider on the right post)
-    // A decoration is grey and still until it is exchanged; then it gets its colours and moves.
+    // Every decoration starts with a lock. When its level is cleared the lock wobbles, and a click opens it.
+    // A locked decoration is pale, with a little colour. When the lock is open it gets its full colours, and after the exchange it moves.
     // An owned decoration has a Use button. The choice goes to Home only after Save and Yes.
     // Back becomes Save as soon as the choice is different from what is on Home.
     //
@@ -47,8 +48,17 @@ namespace EcoQuest
         const string TooMany = "You can use 4 decorations at most. Take one off first.";
         const string NoSeeds = "Not enough seeds yet. Clear more levels to earn some!";
 
+        const float LockW = 76f, LockH = 91.2f;      // the yellow lock in front of a decoration
+        const float ColourTime = 1.3f;       // seconds from pale to full colour after the lock is gone
+        public const float Pale = .62f;      // how grey a locked decoration is (1 = only grey, 0 = full colour)
+
         class Slot
         {
+            public GameObject hit;               // the click area over a locked decoration
+            public RectTransform lockRoot, lockBow;
+            public CanvasGroup lockFade;
+            public Vector2 lockHome;
+            public bool opening;                 // the lock is opening and fading now
             public int item;
             public RectTransform root;
             public Vector2 home;
@@ -57,12 +67,12 @@ namespace EcoQuest
             public Outline priceEdge;
             public bool owned;
             public readonly List<Image> parts = new List<Image>();       // every picture of the item ...
-            public readonly List<Sprite> colour = new List<Sprite>();    // ... in colour
-            public readonly List<Sprite> grey = new List<Sprite>();      // ... and in grey
+            public readonly List<Image> covers = new List<Image>();      // ... and the same picture in grey on top of it
+            public bool colouring;               // the grey is fading away now
             public readonly List<RectTransform> sway = new List<RectTransform>();
             public RectTransform spin, fly, wingL, wingR;
             public ShopRainbow rainbow;       // the rainbow
-            public GameObject still;             // the grey fireworks
+            public GameObject still;             // the fireworks before the exchange: pale, then in colour, but not moving
             public FireworkBurst burst;          // the real ones
             public int nextBurst;
             public float phase, wait;
@@ -118,6 +128,9 @@ namespace EcoQuest
             for (int i = 0; i < slots.Count; i++)
             {
                 slots[i].wait = 0f;
+                slots[i].opening = false;
+                slots[i].colouring = false;
+                ResetLock(slots[i]);
                 if (slots[i].burst != null) slots[i].burst.Hide();
                 if (slots[i].rainbow != null) slots[i].rainbow.Restart();
                 slots[i].root.localScale = Vector3.one;
@@ -194,9 +207,9 @@ namespace EcoQuest
             btnGrey = Shop("Shop_Btn_Grey");
             group = GetComponent<CanvasGroup>();
 
+            BuildGarden();
             room = Empty(transform, "Room", Vector2.zero, new Vector2(PageW, PageH));
-            var back = Picture(room, "Garden", Shop("Shop_Back"), Vector2.zero, new Vector2(PageW, PageH));
-            back.raycastTarget = true;                                    // nothing behind the shop can be clicked
+            Picture(room, "Cabinet", Shop("Shop_Back"), Vector2.zero, new Vector2(PageW, PageH));
 
             BuildShelves();
             BuildSlider();
@@ -228,6 +241,29 @@ namespace EcoQuest
             toastGroup.blocksRaycasts = false;
 
             BuildAsk();
+        }
+
+        // Beside the cabinet we see Home itself: the same picture, at the same size and place, without its icons.
+        void BuildGarden()
+        {
+            var garden = Picture(transform, "Garden", null, Vector2.zero, Vector2.zero);
+            garden.raycastTarget = true;                                  // nothing behind the shop can be clicked
+            var rt = garden.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            var found = transform.parent.Find("Background");
+            var home = found != null ? found.GetComponent<Image>() : null;
+            if (home == null)
+            {
+                Debug.LogWarning("Home background not found for the shop");
+                garden.color = new Color32(196, 226, 130, 255);
+                return;
+            }
+            garden.sprite = home.sprite;
+            garden.color = home.color;
+            var from = home.rectTransform;
+            rt.anchorMin = from.anchorMin; rt.anchorMax = from.anchorMax; rt.pivot = from.pivot;
+            rt.sizeDelta = from.sizeDelta;
+            rt.anchoredPosition = from.anchoredPosition;
         }
 
         // "Save your garden?" with Yes and No, on the same blue card as the save question in the levels
@@ -324,6 +360,8 @@ namespace EcoQuest
             s.root = Empty(content, "Item_" + GardenDecor.Names[item], at, Vector2.zero);
             BuildItem(s);
 
+            BuildLock(s);
+
             // the paper tag under the shelf: the name, and below it the price or Use / In use
             var tag = Tag(s.root, new Vector2(0f, -86f), 104f);
             Words(tag, "Name", GardenDecor.Names[item], 31, Brown, new Vector2(0f, 24f), new Vector2(186f, 46f));
@@ -347,6 +385,43 @@ namespace EcoQuest
             Edge(Words(inUse.transform, "Label", "In use", 27, Color.white, new Vector2(0f, 1f), new Vector2(110f, 42f)), new Color32(140, 84, 30, 255), 1.6f);
             s.inUse = inUse.gameObject;
             slots.Add(s);
+        }
+
+        // The lock hangs in front of the decoration. The picture is used in two parts, so that the bow can spring open.
+        void BuildLock(Slot s)
+        {
+            int picked = s.item;
+            s.lockHome = new Vector2(0f, s.item == GardenDecor.Rainbow ? 60f : 76f);
+            var area = MakeButton(s.root, "LockArea", null, new Vector2(0f, 84f), new Vector2(250f, 168f), () => TouchLock(picked));
+            area.GetComponent<Image>().color = Color.clear;
+            s.hit = area.gameObject;
+
+            s.lockRoot = Empty(s.root, "Lock", s.lockHome, Vector2.zero);
+            s.lockFade = s.lockRoot.gameObject.AddComponent<CanvasGroup>();
+            s.lockFade.blocksRaycasts = false;
+            var art = Empty(s.lockRoot, "Art", Vector2.zero, Vector2.zero);
+            area.GetComponent<ButtonJuice>().art = art;                     // the lock grows under the mouse
+            var sheet = Shop("Shop_Lock");                                  // three pictures side by side: the pale edge, the bow, the body
+            if (sheet == null) return;
+            LockPart(art, "Edge", sheet.texture, 0);
+            s.lockBow = LockPart(art, "Bow", sheet.texture, 1).rectTransform;
+            LockPart(art, "Body", sheet.texture, 2);
+            s.lockBow.pivot = new Vector2(.69f, .479f);                     // it turns on its right leg
+            s.lockBow.anchoredPosition = new Vector2(LockW * .19f, LockH * -.021f);
+        }
+
+        Image LockPart(Transform art, string name, Texture2D sheet, int place)
+        {
+            float w = sheet.width / 3f;
+            return Picture(art, name, Sprite.Create(sheet, new Rect(w * place, 0f, w, sheet.height), new Vector2(.5f, .5f), 100f), Vector2.zero, new Vector2(LockW, LockH));
+        }
+
+        static void ResetLock(Slot s)
+        {
+            s.lockRoot.anchoredPosition = s.lockHome;
+            s.lockRoot.localRotation = Quaternion.identity;
+            s.lockFade.alpha = 1f;
+            if (s.lockBow != null) s.lockBow.localRotation = Quaternion.identity;
         }
 
         // every item stands on (0, 0) = the shelf
@@ -377,7 +452,10 @@ namespace EcoQuest
                     s.rainbow = ShopRainbow.Create(s.root, new Vector2(0f, 82f), 290f);
                     break;
                 case GardenDecor.Fireworks:
-                    s.still = Picture(s.root, "Fireworks", Shop("Grey_Fireworks_01"), new Vector2(0f, 82f), new Vector2(146f, 150f)).gameObject;
+                    var still = Picture(s.root, "Fireworks", Shop("Fireworks_01"), new Vector2(0f, 82f), new Vector2(146f, 150f));
+                    s.still = still.gameObject;
+                    s.parts.Add(still);
+                    Cover(s, still, Shop("Grey_Fireworks_01"));
                     s.burst = FireworkBurst.Create(s.root);
                     break;
             }
@@ -397,9 +475,21 @@ namespace EcoQuest
             image.rectTransform.pivot = pivot;
             image.rectTransform.anchoredPosition = at;
             s.parts.Add(image);
-            s.colour.Add(colour);
-            s.grey.Add(grey != null ? grey : colour);
+            Cover(s, image, grey != null ? grey : colour);
             return image.rectTransform;
+        }
+
+        // the grey picture lies on the coloured one and lets a little colour through
+        void Cover(Slot s, Image part, Sprite grey)
+        {
+            var cover = Picture(part.transform, "GreyCover", grey, Vector2.zero, Vector2.zero);
+            cover.rectTransform.anchorMin = Vector2.zero; cover.rectTransform.anchorMax = Vector2.one;
+            s.covers.Add(cover);
+        }
+
+        static void SetPale(Slot s, float amount)
+        {
+            for (int i = 0; i < s.covers.Count; i++) s.covers[i].color = new Color(1f, 1f, 1f, amount);
         }
 
         // ---------------- what the player owns ----------------
@@ -410,10 +500,13 @@ namespace EcoQuest
             {
                 var s = slots[i];
                 s.owned = GardenDecor.Owned(s.item);
-                bool enough = seeds >= GardenDecor.Prices[s.item];
-                for (int k = 0; k < s.parts.Count; k++) s.parts[k].sprite = s.owned ? s.colour[k] : s.grey[k];
+                bool open = GardenDecor.Unlocked(s.item), bright = open && !s.opening;
+                bool enough = bright && seeds >= GardenDecor.Prices[s.item];
+                s.hit.SetActive(!open);
+                s.lockRoot.gameObject.SetActive(!open || s.opening);
+                if (!s.colouring) SetPale(s, bright ? 0f : Pale);
                 s.button.SetActive(!s.owned);
-                if (s.rainbow != null) s.rainbow.SetOwned(s.owned);
+                if (s.rainbow != null) s.rainbow.Set(bright, s.owned);
                 if (s.still != null) s.still.SetActive(!s.owned);
                 bool on = (chosen & (1 << s.item)) != 0;
                 s.use.SetActive(s.owned && !on);
@@ -443,11 +536,66 @@ namespace EcoQuest
             Refresh();
         }
 
+        // A click on a locked decoration: when its level is cleared the lock opens, or else it only shakes.
+        void TouchLock(int item)
+        {
+            if (closing) return;
+            var s = slots.Find(x => x.item == item);
+            if (s == null || s.opening || GardenDecor.Unlocked(item)) return;
+            if (!GardenDecor.OpenLock(item))
+            {
+                int level = GardenDecor.UnlockLevel[item];
+                Say("Locked! Clear " + (level > 0 ? "Level " + level : "the ranking level") + " to unlock it.", true);
+                StartCoroutine(Shake(s));
+                return;
+            }
+            s.opening = true;                    // already saved; now the animation
+            Refresh();
+            StartCoroutine(Unlock(s));
+        }
+
+        // The lock rattles, opens and fades away; then the decoration slowly gets its full colours.
+        IEnumerator Unlock(Slot s)
+        {
+            for (float t = 0f; t < .4f; t += Time.unscaledDeltaTime)
+            {
+                s.lockRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 48f) * 9f);
+                yield return null;
+            }
+            s.lockRoot.localRotation = Quaternion.identity;
+            UiUnlockSound.Play();
+            for (float t = 0f; t < .35f; t += Time.unscaledDeltaTime)       // the bow springs open
+            {
+                if (s.lockBow != null) s.lockBow.localRotation = Quaternion.Euler(0f, 0f, -30f * Mathf.Clamp01(t / .14f));
+                yield return null;
+            }
+            for (float t = 0f; t < .45f; t += Time.unscaledDeltaTime)       // and the lock fades away
+            {
+                s.lockFade.alpha = 1f - Mathf.SmoothStep(0f, 1f, t / .45f);
+                yield return null;
+            }
+            s.opening = false;
+            s.colouring = true;
+            Refresh();
+            ResetLock(s);
+            var middle = s.lockHome + new Vector2(0f, 8f);
+            GoldSparkles.Create(s.root, new List<Vector2> { middle + new Vector2(-55f, 0f), middle, middle + new Vector2(55f, 0f) }, 7, 52f, ColourTime * .6f);
+            for (float t = 0f; t < ColourTime; t += Time.unscaledDeltaTime)
+            {
+                SetPale(s, Pale * (1f - Mathf.SmoothStep(0f, 1f, t / ColourTime)));
+                yield return null;
+            }
+            s.colouring = false;
+            SetPale(s, 0f);
+            if (!s.owned) Say(GardenDecor.Names[s.item] + " is unlocked! Get it for " + GardenDecor.Prices[s.item] + " seeds.", false);
+        }
+
         void Exchange(int item)
         {
             if (closing) return;
             var s = slots.Find(x => x.item == item);
             if (s == null || GardenDecor.Owned(item)) return;
+            if (!GardenDecor.Unlocked(item)) { TouchLock(item); return; }       // locked: seeds alone are not enough
             if (!GardenDecor.CanAfford(item))
             {
                 Say(NoSeeds, true);
@@ -476,7 +624,17 @@ namespace EcoQuest
         void Update()
         {
             float dt = Time.unscaledDeltaTime, t = Time.unscaledTime;
-            for (int i = 0; i < slots.Count; i++) if (slots[i].owned) Move(slots[i], t, dt);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var s = slots[i];
+                if (s.owned) Move(s, t, dt);
+                else if (!s.opening && s.hit.activeSelf)                   // a lock that can be opened wobbles now and then
+                {
+                    float beat = Mathf.Repeat(t + i * .35f, 2.4f);
+                    bool ready = beat < .6f && GardenDecor.CanUnlock(s.item);
+                    s.lockRoot.localRotation = Quaternion.Euler(0f, 0f, ready ? Mathf.Sin(beat * 31.4f) * 10f * (1f - beat / .6f) : 0f);
+                }
+            }
 
             int seeds = Mathf.Max(0, PlayerProfile.Current.seeds);
             if (seeds != shownSeeds)
