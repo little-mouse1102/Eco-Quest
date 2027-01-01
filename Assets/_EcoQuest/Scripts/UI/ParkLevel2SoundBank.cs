@@ -10,7 +10,7 @@ namespace EcoQuest
         public AudioClip wind, fountain, splash, birds, leaves;
         public AudioClip beforeMusic, afterMusic;
         public AudioClip concern, encourage, happy;
-        public AudioClip beforeThought, beforeSigh, beforeResolve;
+        public AudioClip beforeThought, beforeResolve;
         public AudioClip softStep, jump, disappear, bubble, hmm, oh, grow, magic, sparkle, bark;
         // the light, happy voice of the first line in the after-story (Audio/StoryAfter/AfterYipee.mp3)
         public AudioClip cheer;

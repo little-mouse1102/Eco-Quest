@@ -19,7 +19,9 @@ namespace EcoQuest
         public AudioClip softStep, jump, disappear, bubble, hmm, oh, grow, magic, sparkle, bark;
         // the light, happy voice of the first line in the after-story (Audio/StoryAfter/AfterYipee.mp3)
         public AudioClip cheer;
-        // the soft, warm first two lines of the before-stories (Audio/StoryBefore: disappointed "aww", girl sigh)
-        public AudioClip softAww, softSigh;
+        // Quiet girl sigh for the first before-story line; shared with Before Level 2.
+        public AudioClip softAww;
+        // happy voices for the last two after-stories (Audio/StoryAfter: yay, woo hoo, wow)
+        public AudioClip yay, woohoo, wow;
     }
 }

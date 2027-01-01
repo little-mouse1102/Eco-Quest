@@ -35,8 +35,11 @@ Only Before_Level2_Story changed; the After story, bark ducking, ambience, actio
 
 ## Before first two lines: warm falling reactions (no question tone)
 - First line "Nobody plays here anymore..." (5.83 s) now plays Audio/StoryBefore/BeforeAww.mp3: "disappointed aww" by kanyonwyvern, CC0, 1.58 s, https://freesound.org/people/kanyonwyvern/sounds/727358/ (preview https://cdn.freesound.org/previews/727/727358_15125504-hq.mp3). Replaces the rising "hmm" excerpt (ParkThoughtful).
-- Second line "Even the fountain is dry." (10.34 s) now plays Audio/StoryBefore/BeforeSigh.mp3: "Girl sighs" by BlueSiren, CC0, 2.57 s, https://freesound.org/people/BlueSiren/sounds/377736/ (preview https://cdn.freesound.org/previews/377/377736_6769439-hq.mp3). Replaces the previous sigh (ParkGentleSigh).
-- Both are soft and falling, so the grey park sounds sad and warm instead of asking a question. ParkConcern / ParkResolved / ParkHappy are unchanged.
+- Second line "Even the fountain is dry." (10.34 s) has no voice clip any more - only the soft bubble pop.
+- The first line is soft and falling, so the grey park sounds sad and warm instead of asking a question. ParkConcern / ParkResolved / ParkHappy are unchanged.
 
 ## After bark louder
 - After_Level2_Story: bark source volume .34 -> .52, and every other layer ducks to 7% around the bark (was 15%), 160 ms lead-in and the same smooth recovery. Bark still stops before the recording's later barks.
+
+## Latest bark and first-line alignment
+After Level 2 keeps the same Ashi/dog_barking_mono.wav used by the other after-stories, and now also matches their .45-.80 s fade window. Playback level .54 (previously .52; other later after-stories .48). Background duck timing matches those after-stories: 120 ms lead, recovery .8-1.2 s after bark; floor remains 7%. Before Level 2 bark settings are unchanged. Before Level 2 first-line reaction now shares ParkGentleSigh.wav with Before Levels 3 and 4, replacing the low "aww"; see Audio/StoryBefore/SOURCES.md. The second line remains bubble-only.

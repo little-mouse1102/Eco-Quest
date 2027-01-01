@@ -17,7 +17,7 @@ Playback only: quiet gain, story-clock cue timing, Music slider support, and fad
 
 ## Before first two lines: warm falling reactions (no question tone)
 - First line "Nobody plays here anymore..." (5.83 s) now plays Audio/StoryBefore/BeforeAww.mp3: "disappointed aww" by kanyonwyvern, CC0, 1.58 s, https://freesound.org/people/kanyonwyvern/sounds/727358/ (preview https://cdn.freesound.org/previews/727/727358_15125504-hq.mp3). Replaces the rising "hmm" excerpt (ParkThoughtful).
-- Second line "Even the fountain is dry." (10.34 s) now plays Audio/StoryBefore/BeforeSigh.mp3: "Girl sighs" by BlueSiren, CC0, 2.57 s, https://freesound.org/people/BlueSiren/sounds/377736/ (preview https://cdn.freesound.org/previews/377/377736_6769439-hq.mp3). Replaces the previous sigh (ParkGentleSigh).
+- Second line "Even the fountain is dry." (10.34 s) has only the soft bubble pop (no voice clip).
 - Both are soft and falling, so the grey park sounds sad and warm instead of asking a question. ParkConcern / ParkResolved / ParkHappy are unchanged.
 
 ## After bark louder
@@ -25,8 +25,25 @@ Playback only: quiet gain, story-clock cue timing, Music slider support, and fad
 
 ## Before_Level3_Story / Before_Level4_Story first two lines
 - First line at 5.83 s: Audio/StoryBefore/BeforeAww.mp3 ("disappointed aww", kanyonwyvern, CC0, https://freesound.org/people/kanyonwyvern/sounds/727358/).
-- Second line at 10.34 s: Audio/StoryBefore/BeforeSigh.mp3 ("Girl sighs", BlueSiren, CC0, https://freesound.org/people/BlueSiren/sounds/377736/).
+- Second line at 10.34 s: no voice clip - only the soft bubble pop.
 - The questioning "hmm" and the startle "oh" are no longer used on these two lines (the "hmm" stays on the thinking dots and "Let's go, Ashi!").
 
 ## After stories: bark louder
 - After_Level3_Story (7.3 s), After_Level4_Story (13.2 s and 19.2 s): bark source volume .20 -> .48, all other layers duck to 7% around each bark (was 25%), and the 13.2 s bark now gets the same ducking as the 19.2 s one.
+
+## Full review of Level 3 and Level 4 (before + after)
+Replaced every voice cue that did not fit the gentle, warm tone:
+- Before_Level3_Story / Before_Level4_Story: the thinking dots no longer play the questioning "hmm" (4.5 s removed); dots are very quiet bubbles only (.25/.10/.10), matching Before_Level2_Story. First line 5.83 s = BeforeAww.mp3; the second line has only the bubble pop (no voice clip).
+- After_Level4_Story 22.7 s "Let's go, Ashi!": was the questioning "hmm" -> now AfterWoohoo.mp3 ("little girl saying woo hoo" by LadyImperatrix, CC0, https://freesound.org/people/LadyImperatrix/sounds/620397/). Lively and playful.
+- After_Level4_Story 9.3 s "My power... it is back!" and After_Level3_Story 11.2 s "The sea is blue again!": were the startled "oh" -> now AfterYay.mp3 ("Yey happy girl" by gerynh, CC0, https://freesound.org/people/gerynh/sounds/624847/).
+- After_Level4_Story 20.5 s "Now our worlds are connected!": was the startled "oh" -> now AfterWow.mp3 ("Kids Say Wow" by NicknameLarry, CC0, https://freesound.org/people/NicknameLarry/sounds/487519/).
+- All three new voices play through the cheer bus (volume .24, gains .55-.62) and duck the music while they sound.
+
+Kept because they fit and match Level 1 and Level 2:
+- footsteps / landings / turns (TayinSoftStep), bubbles (BubblePop), dog bark (dog_barking_mono, louder in the after-stories with the rest ducked to 7%), jumps (sfx_jump), garbage pops (BubblePop), growth glints (sfx_magic), magic (magical-focus-energy), sparkles (cartoon-wink-sparkle).
+- Beach: gentle sea bed (BeachSeaGentle), soft wind (ParkWindLoop), small waves (wave_02), big wave (splash_01), gulls (BeachSeagulls).
+- Portal: wind (ParkWindLoop), warm birds (ForestBirdsAmbience), falling lights (MeteorImpact), rising stones (EndingStonesGlow), portal opening (EndingPortalOut), the two jumps into the hole (EndingJump).
+- Music unchanged: i_want_to_go_home.wav (before) and 003_Vaporware.mp3 (after).
+
+
+- After_Level4_Story: Tayin's happy voices are louder - the cheer bus is raised from .24 to .38 in this story only, and the cue gains are .88 (Goodbye, garbage!), .84 (My power... it is back!), .82 (Now our worlds are connected!), .90 (Let's go, Ashi!). After_Level3_Story and the before-stories keep .24.

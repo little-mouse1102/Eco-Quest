@@ -27,3 +27,6 @@ Cues follow the existing jump arrays, pose changes and bubble times. Garbage dis
 Garbage sound refinement: disappearance now uses nomentero's short mouth-recorded BubblePop at light gain and gently rising pitch (1.18-1.30), replacing the longer Kenney disappearance sound. Timing unchanged.
 
 After reaction replacement: TayinSoftSurpriseSource.mp3 is jburunet, "oh - Startled surprise", CC0: https://freesound.org/people/jburunet/sounds/460921/ . TayinSoftSurprise.wav extracts the first short soft reaction (at most 0.7 s), peak limited to 0.42 with 10 ms attack / 50 ms release fades. Cue gain 0.65, original cue time 1.02 s. Replaces the previous DarkNightPrincess reaction only; no change to Before.
+
+## Dialogue timing update
+The Synced.wav copies next to these recordings remove only silent lead-in/tail and add short edge fades. Original source URLs and licences above still apply. Cue windows and the Before Level 4 orphan-sound correction are recorded in Audio/StoryAfter/STORY_SYNC.md.

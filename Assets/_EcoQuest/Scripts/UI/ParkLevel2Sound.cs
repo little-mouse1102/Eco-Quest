@@ -19,7 +19,7 @@ namespace EcoQuest
         bool ready;
         int triggeredCues;
 
-        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Concern, Encourage, Happy, Thoughtful, Sigh, Resolve, Cheer }
+        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Concern, Encourage, Happy, Thoughtful, Resolve, Cheer }
 
         struct Event
         {
@@ -45,28 +45,28 @@ namespace EcoQuest
         {
             if (!after)
             {
-                // Quiet observation -> a small sigh at the dry fountain -> a calm decision to help.
+                // Quiet observation -> a quiet girl sigh on the first line -> the second line stays bubble only -> a calm decision to help.
                 Add(3.72f, Kind.Turn, .6f);
                 Add(4.3f, Kind.Bubble, .22f, 1f);
                 Add(4.72f, Kind.Bubble, .10f, 1f); Add(4.99f, Kind.Bubble, .10f, 1f);
-                Add(5.7f, Kind.Bubble, .25f, 1f); Add(5.83f, Kind.Thoughtful, .60f);
+                Add(5.7f, Kind.Bubble, .25f, 1f); Add(5.84f, Kind.Thoughtful, .70f);
                 Add(8.8f, Kind.Bubble, .7f);
                 Hop(8.8f, .32f, true); Hop(9.2f, .3f, true);
-                Add(10.2f, Kind.Bubble, .25f, 1f); Add(10.34f, Kind.Sigh, .55f);
+                Add(10.2f, Kind.Bubble, .25f, 1f);
                 Add(12.5f, Kind.Bubble, .30f, 1f); Add(12.64f, Kind.Resolve, .65f);
                 return;
             }
 
             // After_Level2: "Park, wake up!" -> the garbage goes -> the stream and the fountain wake -> the park grows.
             // The first line is a light, happy call (AfterYipee), not the questioning "hmm" of the grey scenes.
-            Add(.9f, Kind.Bubble, .75f, 1.08f); Add(1.02f, Kind.Cheer, .62f);
+            Add(.9f, Kind.Bubble, .75f, 1.08f); Add(1.04f, Kind.Cheer, .62f);
             Add(2.8f, Kind.Turn, .45f);
             Add(5.1f, Kind.Turn, .4f); Add(5.4f, Kind.Turn, .5f);
             Add(6.95f, Kind.Turn, .5f);
             Add(7.2f, Kind.Bubble, .7f);
             Add(7.6f, Kind.Turn, .4f);
             Add(8.7f, Kind.Turn, .4f); Add(9f, Kind.Turn, .6f); Add(9.3f, Kind.Turn, .4f);
-            Add(11.5f, Kind.Bubble, .8f, 1.15f); Add(11.65f, Kind.Happy, .65f, 1.04f);
+            Add(11.5f, Kind.Bubble, .8f, 1.15f); Add(11.64f, Kind.Happy, .65f, 1.04f);
 
             Hop(2.85f, .34f); Hop(7f, .36f); Hop(7.6f, .36f);
             Hop(9.5f, .46f); Hop(10.15f, .46f); Hop(10.95f, .46f);
@@ -109,20 +109,21 @@ namespace EcoQuest
                 case Kind.Jump: source = jumpFx; clip = clips.jump; break;
                 case Kind.Land: source = landingFx; clip = clips.softStep; break;
                 case Kind.Bubble: source = bubbleFx; clip = clips.bubble; break;
-                case Kind.Hmm: source = voiceFx; clip = clips.hmm; voiceUntil = t + 1f; break;
-                case Kind.Oh: source = voiceFx; clip = clips.oh; voiceUntil = t + .85f; break;
-                case Kind.Cheer: source = cheerFx; clip = clips.cheer; voiceUntil = t + .9f; break;
-                case Kind.Thoughtful: source = voiceFx; clip = clips.beforeThought; voiceUntil = t + .85f; break;
-                case Kind.Sigh: source = voiceFx; clip = clips.beforeSigh; voiceUntil = t + 1.25f; break;
-                case Kind.Resolve: source = voiceFx; clip = clips.beforeResolve; voiceUntil = t + .85f; break;
-                case Kind.Concern: source = voiceFx; clip = clips.concern; voiceUntil = t + .8f; break;
-                case Kind.Encourage: source = dialogueFx; clip = clips.encourage; voiceUntil = t + .6f; break;
-                case Kind.Happy: source = voiceFx; clip = clips.happy; voiceUntil = t + 1.1f; break;
+                case Kind.Hmm: source = voiceFx; clip = clips.hmm; break;
+                case Kind.Oh: source = voiceFx; clip = clips.oh; break;
+                case Kind.Cheer: source = cheerFx; clip = clips.cheer; break;
+                case Kind.Thoughtful: source = voiceFx; clip = clips.beforeThought; break;
+                case Kind.Resolve: source = voiceFx; clip = clips.beforeResolve; break;
+                case Kind.Concern: source = voiceFx; clip = clips.concern; break;
+                case Kind.Encourage: source = dialogueFx; clip = clips.encourage; break;
+                case Kind.Happy: source = voiceFx; clip = clips.happy; break;
                 case Kind.Vanish: source = vanishFx; clip = clips.bubble; break;
                 case Kind.Grow: source = growthFx; clip = clips.grow; break;
                 default: source = clothFx; clip = clips.softStep; break;
             }
             if (clip == null) return;
+            if (source == voiceFx || source == cheerFx || source == dialogueFx)
+            { source.Stop(); voiceUntil = t + clip.length / Mathf.Max(.01f, Mathf.Abs(e.pitch)); }
             source.pitch = e.pitch; source.panStereo = e.pan; source.PlayOneShot(clip, e.gain); triggeredCues++;
         }
 
@@ -189,8 +190,8 @@ namespace EcoQuest
 
             float woof = after ? 7.2f : 8.8f;
             // Make room for Ashi: ease down just before the bark, then restore gently.
-            float barkFocus = Mathf.SmoothStep(0f, 1f, Ramp(t, woof - .16f, woof)) *
-                (1f - Mathf.SmoothStep(0f, 1f, Ramp(t, woof + .98f, woof + 1.4f)));
+            float barkFocus = Mathf.SmoothStep(0f, 1f, Ramp(t, woof - (after ? .12f : .16f), woof)) *
+                (1f - Mathf.SmoothStep(0f, 1f, Ramp(t, woof + (after ? .8f : .98f), woof + (after ? 1.2f : 1.4f))));
             float otherFade = fade * Mathf.Lerp(1f, after ? .07f : .15f, barkFocus);
 
             // Grey park: hollow wind and dry leaves. Waking park: fountain, birds and fresh leaves.
@@ -223,9 +224,10 @@ namespace EcoQuest
 
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
             splash.volume = .30f * otherFade;
-            bark.volume = (after ? .52f : .34f) * fade * (1f - Ramp(t, woof + .82f, woof + 1.02f));
-            // Preserve both short woofs; stop before the recording's later barks.
-            if (t >= woof + 1.02f && bark.isPlaying) bark.Stop();
+            // After uses the same recording and fade window as the other after-stories, slightly louder.
+            bark.volume = (after ? .54f : .34f) * fade *
+                (1f - Ramp(t, woof + (after ? .45f : .82f), woof + (after ? .8f : 1.02f)));
+            if (t >= woof + (after ? .8f : 1.02f) && bark.isPlaying) bark.Stop();
 
             if (leaving < 0f)
             {

@@ -37,7 +37,7 @@ namespace EcoQuest
             }
         }
 
-        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Wash, Splash, Cheer, Aww, Sigh }
+        enum Kind { Jump, Land, Bubble, Hmm, Oh, Vanish, Grow, Turn, Wash, Splash, Cheer, Aww, Yay, Woohoo, Wow }
 
         struct Event
         {
@@ -101,15 +101,17 @@ namespace EcoQuest
             if (!After)
             {
                 // the same walk-in and talk beats as Before_Level1 and Before_Level2
-                // first two lines: a soft falling "aww" and a gentle sigh, never a questioning "hmm"
+                // only the first line has a quiet recorded girl's sigh; the second line stays quiet (bubble only) so no
+                // extra voice line lands on "The water is full of plastic." / "My portal... it is broken."
+                // thinking dots: very quiet bubbles only, no forced vocal reaction (same as Before_Level2)
                 Add(3.72f, Kind.Turn, .6f);
-                Add(4.3f, Kind.Bubble, .7f); Add(4.5f, Kind.Hmm, 1f, .95f);
-                Add(4.72f, Kind.Bubble, .35f, 1.05f); Add(4.99f, Kind.Bubble, .35f, 1.1f);
-                Add(5.7f, Kind.Bubble); Add(5.83f, Kind.Aww, .58f);
+                Add(4.3f, Kind.Bubble, .25f, 1f);
+                Add(4.72f, Kind.Bubble, .10f, 1f); Add(4.99f, Kind.Bubble, .10f, 1f);
+                Add(5.7f, Kind.Bubble, .25f, 1f); Add(5.84f, Kind.Aww, .70f);
                 Add(8.8f, Kind.Bubble, .7f);
                 Hop(8.8f, .32f, true); Hop(9.2f, .3f, true);
-                Add(10.2f, Kind.Bubble); Add(10.34f, Kind.Sigh, .55f);
-                Add(12.5f, Kind.Bubble, 1f, 1.08f);
+                Add(10.2f, Kind.Bubble, .25f, 1f);
+                Add(12.5f, Kind.Bubble, .30f, 1f);
                 if (Beach) Waves(-4f, End, .42f, .92f);
                 return;
             }
@@ -118,12 +120,12 @@ namespace EcoQuest
             {
                 // "Come back, blue sea!" -> the garbage goes -> the big wave comes in -> the sea shines -> "The sea is blue again!"
                 // The first line is a light, happy call (AfterYipee), not a questioning "hmm".
-                Add(.9f, Kind.Bubble); Add(1.02f, Kind.Cheer, .62f);
+                Add(.9f, Kind.Bubble); Add(1.04f, Kind.Cheer, .62f);
                 Add(2.8f, Kind.Turn, .45f);
                 Add(5.1f, Kind.Turn, .4f); Add(5.4f, Kind.Turn, .5f);
                 Add(7.2f, Kind.Turn, .5f); Add(7.3f, Kind.Bubble, .7f);
                 Add(8.5f, Kind.Turn, .4f); Add(8.8f, Kind.Turn, .6f); Add(9.1f, Kind.Turn, .4f);
-                Add(11.1f, Kind.Bubble, 1f, 1.08f); Add(11.2f, Kind.Oh, .7f, 1.1f);
+                Add(11.1f, Kind.Bubble, 1f, 1.08f); Add(11.24f, Kind.Yay, .60f);
 
                 Hop(2.85f, .34f);
                 Hop(7.25f, .36f); Hop(7.8f, .36f);
@@ -146,14 +148,15 @@ namespace EcoQuest
 
             // PortalAfter: the last story
             // "Goodbye, garbage!" opens with the same light, happy call as the other after-stories.
-            Add(.9f, Kind.Bubble); Add(1.02f, Kind.Cheer, .62f);
+            // Tayin is happier here than anywhere else, so her voice is louder in this story.
+            Add(.9f, Kind.Bubble); Add(1.04f, Kind.Cheer, .88f);
             Add(2.8f, Kind.Turn, .45f);
             Add(5.1f, Kind.Turn, .4f);
-            Add(9.2f, Kind.Bubble, .9f); Add(9.3f, Kind.Oh, .6f, 1.05f);
+            Add(9.2f, Kind.Bubble, .9f); Add(9.34f, Kind.Yay, .84f);
             Add(13.2f, Kind.Bubble, .7f);
             Add(19.2f, Kind.Bubble, .7f);
-            Add(20.4f, Kind.Bubble, 1f, 1.05f); Add(20.5f, Kind.Oh, .65f, 1.1f);
-            Add(22.6f, Kind.Bubble, 1f, 1.08f); Add(22.7f, Kind.Hmm, .9f, 1.08f);
+            Add(20.4f, Kind.Bubble, .28f, 1f);
+            Add(22.6f, Kind.Bubble, 1f, 1.08f); Add(22.66f, Kind.Woohoo, .90f);
             Add(19.4f, Kind.Turn, .4f); Add(23.8f, Kind.Turn, .45f); Add(24.05f, Kind.Turn, .5f);
 
             Hop(2.85f, .34f);
@@ -178,11 +181,13 @@ namespace EcoQuest
                 case Kind.Jump: source = jumpFx; clip = clips.jump; break;
                 case Kind.Land: source = landingFx; clip = clips.softStep; break;
                 case Kind.Bubble: source = bubbleFx; clip = clips.bubble; break;
-                case Kind.Hmm: source = voiceFx; clip = clips.hmm; voiceUntil = t + 1f; break;
-                case Kind.Oh: source = voiceFx; clip = clips.oh; voiceUntil = t + .85f; break;
-                case Kind.Cheer: source = cheerFx; clip = clips.cheer; voiceUntil = t + .9f; break;
-                case Kind.Aww: source = voiceFx; clip = clips.softAww; voiceUntil = t + 1.1f; break;
-                case Kind.Sigh: source = voiceFx; clip = clips.softSigh; voiceUntil = t + 1.3f; break;
+                case Kind.Hmm: source = voiceFx; clip = clips.hmm; break;
+                case Kind.Oh: source = voiceFx; clip = clips.oh; break;
+                case Kind.Cheer: source = cheerFx; clip = clips.cheer; break;
+                case Kind.Yay: source = cheerFx; clip = clips.yay; break;
+                case Kind.Woohoo: source = cheerFx; clip = clips.woohoo; break;
+                case Kind.Wow: source = cheerFx; clip = clips.wow; break;
+                case Kind.Aww: source = voiceFx; clip = clips.softAww; break;
                 case Kind.Vanish: source = vanishFx; clip = clips.bubble; break;
                 case Kind.Grow: source = growthFx; clip = clips.grow; break;
                 case Kind.Wash: source = wash; clip = clips.wash; break;
@@ -190,6 +195,8 @@ namespace EcoQuest
                 default: source = clothFx; clip = clips.softStep; break;
             }
             if (clip == null) return;
+            if (source == voiceFx || source == cheerFx)
+            { source.Stop(); voiceUntil = t + clip.length / Mathf.Max(.01f, Mathf.Abs(e.pitch)); }
             source.pitch = e.pitch; source.panStereo = e.pan; source.PlayOneShot(clip, e.gain); triggeredCues++;
         }
 
@@ -313,13 +320,19 @@ namespace EcoQuest
             // ---------- the foley ----------
             jumpFx.volume = .17f * otherFade; landingFx.volume = .25f * otherFade;
             bubbleFx.volume = .18f * otherFade; voiceFx.volume = .26f * otherFade;
-            cheerFx.volume = .24f * otherFade;
+            cheerFx.volume = (scene == StoryScene.PortalAfter ? .38f : .24f) * otherFade;
             vanishFx.volume = .18f * otherFade; growthFx.volume = .10f * otherFade;
             clothFx.volume = .12f * otherFade;
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
             splash.volume = .34f * otherFade; wash.volume = .30f * otherFade;
             meteor.volume = .30f * otherFade; stones.volume = .22f * otherFade;
-            portalOut.volume = .24f * otherFade; bigJump.volume = .30f * otherFade;
+            // The portal recording swells about two seconds in, directly under the worlds-connected line.
+            // Keep its opening breath, then let it fade away before that quiet dialogue moment.
+            float portalTail = scene == StoryScene.PortalAfter
+                ? 1f - Mathf.SmoothStep(0f, 1f, Ramp(t, 19.15f, 20.15f)) : 1f;
+            portalOut.volume = (scene == StoryScene.PortalAfter ? .13f : .24f) * portalTail * otherFade;
+            if (scene == StoryScene.PortalAfter && t >= 20.15f && portalOut.isPlaying) portalOut.Stop();
+            bigJump.volume = .30f * otherFade;
             // the after-stories bark louder, and the rest of the scene steps back for it
             float barkAt = scene == StoryScene.PortalAfter && t < 16f ? 13.2f : woof;
             bark.volume = (After ? .48f : .20f) * fade * (1f - Ramp(t, barkAt + .45f, barkAt + .8f));
@@ -345,12 +358,9 @@ namespace EcoQuest
                 }
                 else if (scene == StoryScene.PortalBefore)
                 {
-                    // the heart still floats in the air: a soft glint now and then
-                    if (Cross(t, 1.6f)) Cue(sparkle);
-                    if (Cross(t, 6.2f)) Cue(sparkle);
+                    // The heart only floats here: no extra glints without a matching visual change.
                     if (Cross(t, 7.5f)) Cue(magic);
                     if (Cross(t, 10.1f)) Cue(sparkle);
-                    if (Cross(t, 11.2f)) Cue(sparkle);
                     if (Cross(t, woof)) Cue(bark);
                 }
                 else

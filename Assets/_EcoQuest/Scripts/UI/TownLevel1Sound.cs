@@ -35,14 +35,14 @@ namespace EcoQuest
             if (!after)
             {
                 Add(3.72f,Kind.Turn,.6f);
-                Add(4.3f,Kind.Bubble,.7f); Add(4.5f,Kind.Hmm);
+                Add(4.3f,Kind.Bubble,.7f); Add(4.44f,Kind.Hmm);
                 Add(4.72f,Kind.Bubble,.35f,1.05f); Add(4.99f,Kind.Bubble,.35f,1.1f);
                 Add(5.7f,Kind.Bubble); Add(8.8f,Kind.Bubble,.7f);
                 Jump(8.8f,.32f,true); Jump(9.2f,.3f,true);
                 Add(10.2f,Kind.Bubble); Add(12.5f,Kind.Bubble,1f,1.08f);
                 return;
             }
-            Add(.9f,Kind.Bubble); Add(1.02f,Kind.Oh,.65f);
+            Add(.9f,Kind.Bubble); Add(1.04f,Kind.Oh,.65f);
             Add(2.8f,Kind.Turn,.45f); Add(5.3f,Kind.Turn,.4f); Add(5.5f,Kind.Turn,.5f);
             Add(6.3f,Kind.Bubble,.7f); Add(7.6f,Kind.Turn,.4f); Add(8f,Kind.Turn,.6f);
             Add(8.15f,Kind.Turn,.25f,1.1f); Add(8.3f,Kind.Turn,.4f);
@@ -80,13 +80,14 @@ namespace EcoQuest
                 case Kind.Jump: source=jumpFx;clip=clips.jump;break;
                 case Kind.Land: source=landingFx;clip=clips.softStep;break;
                 case Kind.Bubble: source=bubbleFx;clip=clips.bubble;break;
-                case Kind.Hmm: source=voiceFx;clip=clips.hmm;voiceUntil=t+1f;break;
-                case Kind.Oh: source=voiceFx;clip=clips.oh;voiceUntil=t+.85f;break;
+                case Kind.Hmm: source=voiceFx;clip=clips.hmm;break;
+                case Kind.Oh: source=voiceFx;clip=clips.oh;break;
                 case Kind.Vanish: source=vanishFx;clip=clips.bubble;break;
                 case Kind.Grow: source=growthFx;clip=clips.grow;break;
                 default: source=clothFx;clip=clips.softStep;break;
             }
             if(clip==null)return;
+            if(source==voiceFx) { source.Stop(); voiceUntil=t+clip.length/Mathf.Max(.01f,Mathf.Abs(e.pitch)); }
             source.pitch=e.pitch;source.panStereo=e.pan;source.PlayOneShot(clip,e.gain);triggeredCues++;
         }
         AudioSource Source(AudioClip clip, bool loop)

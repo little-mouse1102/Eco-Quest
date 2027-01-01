@@ -28,12 +28,14 @@ MonoBehaviour:
   jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
   disappear: {fileID: 8300000, guid: f84960cf25a438e4f9e0ad0f1059e9f3, type: 3}
   bubble: {fileID: 8300000, guid: 8b9c9c631e1d436d9d5791570bd2066c, type: 3}
-  hmm: {fileID: 8300000, guid: 88c65aa9c09544658a0b1110aee6e538, type: 3}
+  hmm: {fileID: 8300000, guid: 6dc87b2d6ada4ee0896c27bb6609e02a, type: 3}
   oh: {fileID: 8300000, guid: 1270872b30e215248bf64ef98be49c16, type: 3}
   grow: {fileID: 8300000, guid: 1b530f97759d60f42b1a84f4a8722ab9, type: 3}
   magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
   sparkle: {fileID: 8300000, guid: 16f7efc1288671d4f90b5882c353e779, type: 3}
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
-  cheer: {fileID: 8300000, guid: dbeff2fc12504a5db6bfea34775deb9a, type: 3}
-  softAww: {fileID: 8300000, guid: a66618b420004115ad3f46036f14bcab, type: 3}
-  softSigh: {fileID: 8300000, guid: 5e8173e370464bcba94c6e7794edf279, type: 3}
+  cheer: {fileID: 8300000, guid: 1217c6a42a294af4a79618ef663fac9a, type: 3}
+  softAww: {fileID: 8300000, guid: aed20807322a4284a6b8921d1fe9fbef, type: 3}
+  yay: {fileID: 8300000, guid: b0a6e2b5a8b7459eb541a0d4653f552f, type: 3}
+  woohoo: {fileID: 8300000, guid: d46bf042bdad4571a52382471348bcd4, type: 3}
+  wow: {fileID: 8300000, guid: 3a03bbf9c4fc4434bb637e3ffbce4e15, type: 3}
