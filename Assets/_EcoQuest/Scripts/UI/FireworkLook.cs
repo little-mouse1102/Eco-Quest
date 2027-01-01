@@ -4,7 +4,7 @@ using UnityEngine;
 namespace EcoQuest
 {
     // The one look of every firework in the game: lines of small lights with a bright end that open quickly, fall a
-    // little and go out one by one. Used by NewYear_Victory, Home, the Garden Shop and the ending.
+    // little and go out one by one. Used by NewYear_Victory, the leaderboard, Home, the Garden Shop and the ending.
     // It only fills a list of lights. SparkSheet (UI) or FireworkShow (ending) draws them.
     public static class FireworkLook
     {
@@ -26,6 +26,20 @@ namespace EcoQuest
         public static int Colors { get { return Day.GetLength(0); } }
         public static Color Outside(int n) { return Day[n % Colors, 0]; }
         public static Color Inside(int n) { return Day[n % Colors, 1]; }
+
+        // soft colours for a night sky
+        static readonly Color32[,] Dark =
+        {
+            { new Color32(255, 206, 92, 255), new Color32(255, 128, 176, 255) },     // gold, pink
+            { new Color32(112, 214, 255, 255), new Color32(196, 150, 255, 255) },    // blue, purple
+            { new Color32(150, 232, 120, 255), new Color32(255, 206, 92, 255) },     // green, gold
+            { new Color32(255, 128, 176, 255), new Color32(255, 206, 92, 255) },     // pink, gold
+            { new Color32(196, 150, 255, 255), new Color32(112, 214, 255, 255) },    // purple, blue
+            { new Color32(255, 150, 90, 255), new Color32(255, 226, 130, 255) }      // orange, yellow
+        };
+
+        public static Color NightOutside(int n) { return Dark[n % Dark.GetLength(0), 0]; }
+        public static Color NightInside(int n) { return Dark[n % Dark.GetLength(0), 1]; }
 
         static Texture2D light;
 
@@ -110,6 +124,22 @@ namespace EcoQuest
                 var c = Color.Lerp(Color.white, color, Mathf.Max(head, i / 6f));
                 c.a = (1f - i / 26f) * Mathf.Clamp01(k * 6f);
                 dots.Add(new SparkSheet.Dot(p, size * (i == 0 ? 13f : 8f - .2f * i), c));
+            }
+        }
+
+        // falling snow: every flake has its own speed and goes a little to the left and the right
+        public static void Snow(List<SparkSheet.Dot> dots, Rect r, float clock, int count, int layer, float speed, float more, float size, float bigger, float alpha, bool turn = false)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int n = i + layer * 1000;
+                float tall = r.height + 80f;
+                float y = r.yMax + 40f - Mathf.Repeat(Noise(n + 200) * tall + (speed + more * Noise(n + 11)) * clock, tall);
+                float sway = (12f + 26f * Noise(n + 7)) * Mathf.Sin(clock * (.6f + .9f * Noise(n)) + n);
+                float x = r.xMin - 40f + Mathf.Repeat(Noise(n + 400) * (r.width + 80f) + 9f * layer * clock, r.width + 80f) + sway;
+                var c = new Color(1f, 1f, 1f, alpha * (.6f + .4f * Noise(n + 50)));
+                dots.Add(new SparkSheet.Dot(new Vector2(x, y), size + bigger * Noise(n + 300), c,
+                    turn ? n + clock * (Noise(n + 90) - .5f) * 1.6f : 0f));
             }
         }
     }

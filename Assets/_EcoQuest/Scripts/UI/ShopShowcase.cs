@@ -545,7 +545,7 @@ namespace EcoQuest
             if (!GardenDecor.OpenLock(item))
             {
                 int level = GardenDecor.UnlockLevel[item];
-                Say("Locked! Clear " + (level > 0 ? "Level " + level : "the ranking level") + " to unlock it.", true);
+                Say("Locked! Clear " + (level > 0 ? "Level " + level : "the Snowbound Challenge") + " to unlock it.", true);
                 StartCoroutine(Shake(s));
                 return;
             }

@@ -17,6 +17,12 @@ namespace EcoQuest
         // page: the wheel works everywhere on it, gap: from the right edge of the list, step: how far one turn of the wheel goes
         public static void Attach(GameObject page, ScrollRect list, float gap, float step)
         {
+            Attach(page, list, gap, step, new Color32(255, 250, 234, 255), new Color32(96, 56, 34, 255), new Color32(120, 72, 36, 90));
+        }
+
+        // the same slider in other colours
+        public static void Attach(GameObject page, ScrollRect list, float gap, float step, Color fill, Color edge, Color line)
+        {
             var slider = page.AddComponent<ShopSlider>();
             slider.list = list;
             slider.step = step;
@@ -30,9 +36,9 @@ namespace EcoQuest
             var view = list.viewport;
             float tall = view.rect.height;
             slider.half = (tall - KnobHeight) * .5f;
-            slider.track = Box(view.parent, "SliderTrack", UiShapes.Box(8, new Color32(120, 72, 36, 90), Color.clear, 0f), new Vector2(16f, tall));
+            slider.track = Box(view.parent, "SliderTrack", UiShapes.Box(8, line, Color.clear, 0f), new Vector2(16f, tall));
             slider.track.anchoredPosition = view.anchoredPosition + new Vector2(view.rect.width * .5f + gap, 0f);
-            slider.knob = Box(slider.track, "SliderKnob", UiShapes.Box(14, new Color32(255, 250, 234, 255), new Color32(96, 56, 34, 255), 4f), new Vector2(28f, KnobHeight));
+            slider.knob = Box(slider.track, "SliderKnob", UiShapes.Box(14, fill, edge, 4f), new Vector2(28f, KnobHeight));
             slider.knob.GetComponent<Image>().raycastTarget = true;
             slider.knob.gameObject.AddComponent<ShopSliderKnob>().moved = slider.Drag;
         }

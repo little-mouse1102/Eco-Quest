@@ -374,6 +374,7 @@ namespace EcoQuest
                 if (challengeClock) challengeClock.gameObject.SetActive(false);
                 if (backpackFrame != null) backpackFrame.enabled = false;
                 LeaderboardStore.Finish(SortedCount, snowElapsed);
+                PlayerProfile.MarkRankingLevelCleared();      // the lock of the fireworks in the shop can be opened
                 StartCoroutine(NewYearVictory.Enter(levelCamera, gate));
             }
             ashi.Celebrate();
