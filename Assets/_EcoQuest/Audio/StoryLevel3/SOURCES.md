@@ -7,7 +7,7 @@ New background beds, downloaded from Pixabay (Pixabay Content License - free for
 Reused without changing any file (shared with Level 1 and Level 2, so the characters sound the same in every story):
 - softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav).
 - Water: wash (Audio/Water/wave_02_cc0-11505__transitking__wavesound.flac) for the small waves, splash (Audio/Water/splash_01.ogg) for the big wave.
-- Music: Before_Level3_Story reuses story/i_want_to_go_home.wav and After_Level3_Story reuses Resources/003_Vaporware.mp3, the same tracks as the Level 1 and Level 2 stories.
+- Music: Before_Level3_Story reuses story/i_want_to_go_home.wav and After_Level3_Story reuses Resources/003_Vaporware.mp3, the same tracks as the Level 2 stories.
 
 Cue map (story clock, seconds):
 - Before (End 14.8): sea bed all through, soft wind, small wave washes follow the same formula as TownStory.SmallWaves (from -4, every 2.7 s, 4.2 s travel) -> washes at 0.2 / 3.17 / 5.2 / 8.62 / 10.93 / 13.49. Ten grass footsteps 0.43 + n*0.30 (stop 3.45), turn 3.72, thinking bubble 4.3 + "hmm" 4.5 + dots 4.72/4.99, first line 5.7 + soft "hmm" 5.75, magic 7.5, sparkle 10.1, woof 8.8 + two dog hops, second line 10.2 + soft "oh" 10.25, last line 12.5.

@@ -13,14 +13,14 @@ Existing project recordings reused without moving or overwriting:
 
 Playback only: quiet gain, story-clock cue timing, and fade on Skip/end. Before: breeze, walking .35-3.45, magic 7.5, bark 8.8, sparkle 10.1 seconds. After: magic 2.8, sparkle 5.7, bark 6.3, leaves 7.5+, birds 7.8+. Settings master volume applies.
 
-Before Level 1 revision: TayinSoftStep.wav is a 0.33-second excerpt of the existing foleymakers recording (0.83-1.16 s), normalized to 0.65 peak with 12 ms edge fades; original file unchanged. Ten hits at 0.43 + n*0.30 seconds, stopped at 3.45 seconds. Background music reuses the project opening clip Audio/story/i_want_to_go_home.wav, unmodified, with a scene-local source and Music-slider support; existing project music attribution applies. No music downloaded or generated.
+Before Level 1 revision: TayinSoftStep.wav is a 0.33-second excerpt of the existing foleymakers recording (0.83-1.16 s), normalized to 0.65 peak with 12 ms edge fades; original file unchanged. Ten hits at 0.43 + n*0.30 seconds, stopped at 3.45 seconds. Background music is now Audio/BGM/Bittersweet.mp3 by Kevin MacLeod, CC BY 4.0, played through the scene-local source with Music-slider support and fade-in/fade-out; see Docs/Asset_Credits.md.
 
 ## Full motion pass
 - TayinHmm.mp3: "Hmm question.wav", esperar, CC0. https://freesound.org/people/esperar/sounds/170768/
 - TayinOh.mp3: "Oh" Female Voice Sound Effect, voiced by DarkNightPrincess (credited as requested), page CC0. https://freesound.org/people/DarkNightPrincess/sounds/621771/
 - BubblePop.mp3: "bubble pop 1", nomentero, CC0; mouth-recorded pop. https://freesound.org/people/nomentero/sounds/744139/
 The three files are unchanged HQ MP3 previews from their source pages. Voice cues are short reactions, not full dialogue readings.
-After story background music reuses the existing Home piano track Resources/003_Vaporware.mp3. Existing project music credit applies. No music downloaded, composed or generated.
+After story background music is now Audio/BGM/Blue_Melancholy.MP3 by FreeVibeVault, CC BY 4.0, played through the story sound system with fade-in/fade-out; see Docs/Asset_Credits.md.
 Jump, vanish, and growing glints reuse existing Audio/KenneyPlatformer/Sounds/sfx_jump.ogg, sfx_disappear.ogg and sfx_magic.ogg. Original project Kenney credits apply.
 Cues follow the existing jump arrays, pose changes and bubble times. Garbage disappearance times use the same distance formula as the visual animation, grouped within 100 ms to avoid a loud cluster. Continuous camera easing, smoke, breathing, tails and shadows share the scene ambience; they do not produce repetitive clicks. All music follows the Music slider; all sources fade and stop on Skip.
 
