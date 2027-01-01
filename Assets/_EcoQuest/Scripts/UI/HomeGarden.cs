@@ -12,6 +12,7 @@ namespace EcoQuest
     //   Butterfly -> butterflies fly in on both sides
     //   Rainbow   -> a rainbow behind Tayin and Ashi
     //   Fireworks -> fireworks open in the sky every few seconds
+    //   Night Sky -> the day turns into night, with a moon, stars and fireflies (see HomeNight.cs)
     // A decoration that is taken away fades slowly, with small gold sparkles.
     // Clearing a level gives seeds; it does not change the garden by itself.
     // Every plant sways softly in the wind.
@@ -58,6 +59,7 @@ namespace EcoQuest
         HomeButterflies butterflies;
         HomePinwheels pinwheels;
         HomeFireworks fireworks;
+        HomeNight night;
         CanvasGroup windFade, flyFade, fireFade;
         int shown;                         // the decorations on the lawn now, one bit for each
 
@@ -133,6 +135,8 @@ namespace EcoQuest
             }
             pinwheels = HomePinwheels.Create(transform);
             butterflies = HomeButterflies.Create(transform);     // above the tulips
+            night = HomeNight.Create(transform);
+            fireworks.sky = night;
             windFade = Fader(pinwheels);
             flyFade = Fader(butterflies);
         }
@@ -212,6 +216,7 @@ namespace EcoQuest
             rainbow.gameObject.SetActive(Has(mask, GardenDecor.Rainbow));
             rainbow.color = Color.white;
             fireworks.gameObject.SetActive(Has(mask, GardenDecor.Fireworks));
+            night.Set(Has(mask, GardenDecor.Night));
             shown = mask;
         }
 
@@ -243,6 +248,7 @@ namespace EcoQuest
         // Taken away: everything fades slowly in the same way, with gold sparkles around it.
         IEnumerator Vanish(int gone)
         {
+            if (Has(gone, GardenDecor.Night)) night.Go(false, VanishTime);      // the morning comes
             var front = new List<Vector2>();
             if (Has(gone, GardenDecor.Flower)) foreach (var spot in Spots) front.Add(spot + new Vector2(0f, 62f));
             if (Has(gone, GardenDecor.Pinwheel))
@@ -323,6 +329,11 @@ namespace EcoQuest
             }
 
             if (Has(fresh, GardenDecor.Rainbow)) yield return FadeInRainbow();
+            if (Has(fresh, GardenDecor.Night))             // it gets dark before the fireworks start
+            {
+                night.Go(true, 2.8f);
+                yield return new WaitForSecondsRealtime(3f);
+            }
             if (Has(fresh, GardenDecor.Fireworks)) fireworks.gameObject.SetActive(true);
         }
 
@@ -390,8 +401,8 @@ namespace EcoQuest
                 plants[i].root.localRotation = Quaternion.Euler(0f, 0f, wave * (Spots[i].x < 0f ? SwayAngleLeft : SwayAngle));
             }
 #if UNITY_EDITOR
-            // only for testing inside Unity (nothing is saved): F1 = empty lawn, F2-F6 = rainbow, pinwheel,
-            // butterfly, tulip, fireworks come in (press again and it fades away), F7 = all of them together.
+            // only for testing inside Unity (nothing is saved): F1 = empty lawn, F2-F7 = rainbow, pinwheel,
+            // butterfly, tulip, fireworks, night come in (press again and it fades away), F11 = all of them together.
             // F8 = 50 seeds for this player, and this one IS saved (not for account 555, which is kept for the trailer)
             if (Input.GetKeyDown(KeyCode.F1)) { StopAllCoroutines(); Show(0); }
             for (int i = 0; i < GardenDecor.Count; i++) if (Input.GetKeyDown(KeyCode.F2 + i)) Test(shown, 1 << i);
@@ -401,7 +412,7 @@ namespace EcoQuest
                 PlayerProfile.Current.Save();
                 Debug.Log("Test: " + PlayerProfile.AccountName + " has " + PlayerProfile.Current.seeds + " seeds now.");
             }
-            if (Input.GetKeyDown(KeyCode.F7)) Test(0, (1 << GardenDecor.Count) - 1);
+            if (Input.GetKeyDown(KeyCode.F11)) Test(0, (1 << GardenDecor.Count) - 1);
 #endif
         }
     }

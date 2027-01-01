@@ -52,6 +52,18 @@ namespace EcoQuest
             Add(new[] { sign }, "This is the Notice Board");
             Add(new[] { stall != null ? stall.Icon : null }, "Click to open the Shop").clicked = () => StartCoroutine(VisitShop());
             Add(new[] { map != null ? map.transform as RectTransform : null }, "This is the Map").wordsAbove = true;
+            Begin(onFinished);
+        }
+
+        // the same guide with one step only (the notice board uses it for the ranking button)
+        public void Point(RectTransform target, string words, Action onClick)
+        {
+            Add(new[] { target }, words).clicked = () => { Finish(); onClick(); };
+            Begin(() => Destroy(gameObject));
+        }
+
+        void Begin(Action onFinished)
+        {
             finished = onFinished;
             active = true;
             font = Resources.Load<Font>("Settings/Fredoka-SemiBold");

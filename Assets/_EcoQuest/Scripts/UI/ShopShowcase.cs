@@ -21,8 +21,8 @@ namespace EcoQuest
     public class ShopShowcase : MonoBehaviour
     {
         // the decorations on the shelves, cheapest first, and how many "Coming soon" places follow
-        static readonly int[] OnShelves = { GardenDecor.Flower, GardenDecor.Butterfly, GardenDecor.Pinwheel, GardenDecor.Rainbow, GardenDecor.Fireworks };
-        const int ComingSoon = 1;
+        static readonly int[] OnShelves = { GardenDecor.Flower, GardenDecor.Butterfly, GardenDecor.Pinwheel, GardenDecor.Rainbow, GardenDecor.Fireworks, GardenDecor.Night };
+        const int ComingSoon = 3;
         const int PerShelf = 3;
 
         // ---- layout: the picture is 1920 x 1080, and everything matters only in its middle 1500 ----
@@ -70,9 +70,10 @@ namespace EcoQuest
             public readonly List<Image> covers = new List<Image>();      // ... and the same picture in grey on top of it
             public bool colouring;               // the grey is fading away now
             public readonly List<RectTransform> sway = new List<RectTransform>();
-            public RectTransform spin, fly, wingL, wingR;
+            public RectTransform spin, fly, wingL, wingR, moon;
+            public readonly List<RectTransform> stars = new List<RectTransform>();
             public ShopRainbow rainbow;       // the rainbow
-            public GameObject still;             // the fireworks before the exchange: pale, then in colour, but not moving
+            public GameObject still;             // the fireworks behind the lock: pale, then in colour, but not moving
             public FireworkBurst burst;          // the real ones
             public int nextBurst;
             public float phase, wait;
@@ -125,6 +126,7 @@ namespace EcoQuest
             closing = false;
             ask.SetActive(false);
             saved = chosen = GardenDecor.UsedMask;
+            if (home != null) beside.sprite = home.sprite;      // day or night
             for (int i = 0; i < slots.Count; i++)
             {
                 slots[i].wait = 0f;
@@ -243,6 +245,8 @@ namespace EcoQuest
             BuildAsk();
         }
 
+        Image home, beside;                  // the picture of Home, and the same picture beside the cabinet
+
         // Beside the cabinet we see Home itself: the same picture, at the same size and place, without its icons.
         void BuildGarden()
         {
@@ -251,7 +255,8 @@ namespace EcoQuest
             var rt = garden.rectTransform;
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             var found = transform.parent.Find("Background");
-            var home = found != null ? found.GetComponent<Image>() : null;
+            home = found != null ? found.GetComponent<Image>() : null;
+            beside = garden;
             if (home == null)
             {
                 Debug.LogWarning("Home background not found for the shop");
@@ -458,6 +463,12 @@ namespace EcoQuest
                     Cover(s, still, Shop("Grey_Fireworks_01"));
                     s.burst = FireworkBurst.Create(s.root);
                     break;
+                case GardenDecor.Night:
+                    s.moon = Part(s, s.root, "Moon", new Vector2(-4f, 84f), 122f, new Vector2(.5f, .5f));
+                    s.stars.Add(Part(s, s.root, "Star", new Vector2(58f, 124f), 44f, new Vector2(.5f, .5f)));
+                    s.stars.Add(Part(s, s.root, "Star", new Vector2(-82f, 122f), 30f, new Vector2(.5f, .5f)));
+                    s.stars.Add(Part(s, s.root, "Star", new Vector2(84f, 62f), 26f, new Vector2(.5f, .5f)));
+                    break;
             }
         }
 
@@ -507,7 +518,6 @@ namespace EcoQuest
                 if (!s.colouring) SetPale(s, bright ? 0f : Pale);
                 s.button.SetActive(!s.owned);
                 if (s.rainbow != null) s.rainbow.Set(bright, s.owned);
-                if (s.still != null) s.still.SetActive(!s.owned);
                 bool on = (chosen & (1 << s.item)) != 0;
                 s.use.SetActive(s.owned && !on);
                 s.inUse.SetActive(s.owned && on);
@@ -627,7 +637,10 @@ namespace EcoQuest
             for (int i = 0; i < slots.Count; i++)
             {
                 var s = slots[i];
-                if (s.owned) Move(s, t, dt);
+                // the fireworks open as soon as the lock is gone: a firework that stands still looks broken
+                bool alive = s.owned || (s.burst != null && !s.opening && !s.colouring && GardenDecor.Unlocked(s.item));
+                if (s.still != null && s.still.activeSelf == alive) s.still.SetActive(!alive);
+                if (alive) Move(s, t, dt);
                 else if (!s.opening && s.hit.activeSelf)                   // a lock that can be opened wobbles now and then
                 {
                     float beat = Mathf.Repeat(t + i * .35f, 2.4f);
@@ -685,6 +698,9 @@ namespace EcoQuest
                 s.fly.anchoredPosition = new Vector2(Mathf.Sin(t * .9f) * 8f, 102f + Mathf.Sin(t * 1.6f) * 7f);
                 s.fly.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * .8f) * 4f);
             }
+            if (s.moon != null) s.moon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 6f);      // the moon rocks
+            for (int i = 0; i < s.stars.Count; i++)                        // and the stars twinkle
+                s.stars[i].localScale = Vector3.one * (.86f + .2f * Mathf.Sin(t * 2.4f + i * 2.1f));
             if (s.burst != null)                                           // a firework opens every few seconds
             {
                 s.wait -= dt;

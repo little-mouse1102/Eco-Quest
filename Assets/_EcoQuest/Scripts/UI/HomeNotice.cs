@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,6 +7,8 @@ namespace EcoQuest
     // The notice board on Home: a small wooden sign that hangs from the right edge of the screen, under the gear.
     // A click opens the notice page. It is open for every player from the start.
     // The page is a big New Year's Eve board (white frame, purple night sky) with a note. The Enter button opens the New Year story (see NewYearStoryDirector.cs).
+    // After the first win of the snow level the board shows a present: two new decorations and some seeds to claim.
+    // Then the button goes to the leaderboard, and from there the level can be played again without the story.
     // A red dot shows when there is something new. The first click removes it, and this is saved for each account.
     // HomeMenu adds this at runtime, so the Home scene file does not change.
     public class HomeNotice : MonoBehaviour
@@ -17,7 +20,8 @@ namespace EcoQuest
         const float SwaySpeed = 1.2f;      // radians per second
 
         const string NoticeTitle = "Happy New Year!";
-        static readonly Color TitleBlue = new Color(0.20f, 0.52f, 0.78f);  // title edge, close to the sky on the board
+        static readonly Color Purple = new Color32(112, 98, 190, 255);     // title edge, from the night sky on the board
+        static readonly Color Heading = new Color32(112, 84, 176, 255);    // the small titles of the rules
         static readonly Color Ink = new Color(0.36f, 0.20f, 0.12f);        // dark brown, like the lines of the board
 
         // Add 1 when the board has something new (for example when the extra level is ready):
@@ -25,6 +29,15 @@ namespace EcoQuest
         const int NoticeVersion = 3;
         ScrollRect scroll;
         float textScale;
+
+        // ---- the present for the first win of the snow level ----
+        public const int GiftSeeds = 50;                        // as much as the fireworks cost in the shop
+        public static bool OpenGift;                            // the leaderboard asks Home to open the board at once
+        public static bool GiftReady { get { var p = PlayerProfile.Current; return p.newLevelCleared > 0 && p.newLevelGift == 0; } }
+        GameObject gift;
+        Text title, giftLine, seedCount;
+        RectTransform seedPill, giftSeed, enter;
+        float pillBounce;
 
 
         RectTransform sign, label, dot;
@@ -85,13 +98,26 @@ namespace EcoQuest
                 label.localScale = labelStyle.transform.localScale;           // same size as the other two
             }
 
-            if (PlayerProfile.Current.noticeSeen < NoticeVersion)
-            {
-                dot = NewImage(sign, "RedDot", Resources.Load<Sprite>("HomeGarden/Notice_Dot"), new Vector2(36f, 36f)).rectTransform;
-                dot.anchorMin = dot.anchorMax = new Vector2(0.84f, 0.69f);    // top right corner of the board
-                dot.anchoredPosition = Vector2.zero;
-            }
+            if (PlayerProfile.Current.noticeSeen < NoticeVersion || GiftReady) ShowDot();
             BuildPage(root.parent);
+            if (OpenGift && GiftReady) StartCoroutine(OpenSoon());
+            OpenGift = false;
+        }
+
+        void ShowDot()
+        {
+            if (dot != null) return;
+            dot = NewImage(sign, "RedDot", Resources.Load<Sprite>("HomeGarden/Notice_Dot"), new Vector2(36f, 36f)).rectTransform;
+            dot.anchorMin = dot.anchorMax = new Vector2(0.84f, 0.69f);    // top right corner of the board
+            dot.anchoredPosition = Vector2.zero;
+        }
+
+        // after the loading page
+        IEnumerator OpenSoon()
+        {
+            while (LoadingScreen.Busy) yield return null;
+            yield return new WaitForSecondsRealtime(.5f);
+            if (FindObjectOfType<HomeTutorial>() == null && !LevelSavePrompt.HasPending) Open();
         }
 
         void BuildPage(Transform parent)
@@ -106,9 +132,9 @@ namespace EcoQuest
             card.rectTransform.anchoredPosition = new Vector2(0f, -48f);      // under the Back button
 
             // the paper is about 1045 x 652, its middle is 4 left and 27 under the middle of the board
-            var title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-4f, 218f));
+            title = NewText(card.transform, "Title", NoticeTitle, font, 66, Color.white, new Vector2(-4f, 218f));
             var edge = title.gameObject.AddComponent<Outline>();
-            edge.effectColor = TitleBlue; edge.effectDistance = new Vector2(3f, -3f);
+            edge.effectColor = Purple; edge.effectDistance = new Vector2(3f, -3f);
             var viewport = NewImage(card.transform, "Notice viewport", null, new Vector2(926f, 350f));
             viewport.color = Color.clear;
             viewport.raycastTarget = true;
@@ -122,7 +148,168 @@ namespace EcoQuest
 
             BuildMessage(font);
             ShopSlider.Attach(page.gameObject, scroll, 23f, 40f);      // the same slider and soft wheel as in the shop
+            BuildGift(card.transform, font);
             BuildEnter(card.transform, font);
+        }
+
+        // the present, at the place of the rules
+        void BuildGift(Transform board, Font font)
+        {
+            gift = new GameObject("Gift", typeof(RectTransform));
+            gift.transform.SetParent(board, false);
+            NewText(gift.transform, "Words", "Unlock two new decorations in the Shop!", font, 31, Ink, new Vector2(-4f, 150f));
+            // the same pictures as on the shelves of the shop, so the player knows them there
+            var card = GiftCard(GardenDecor.Names[GardenDecor.Fireworks], -215f, font);
+            giftBurst = FireworkBurst.Create(card);
+            card = GiftCard(GardenDecor.Names[GardenDecor.Night], 207f, font);
+            giftMoon = GiftPart(card, "Moon", -4f, 30f, 122f);
+            giftStars[0] = GiftPart(card, "Star", 60f, 72f, 44f);
+            giftStars[1] = GiftPart(card, "Star", -84f, 68f, 30f);
+            giftStars[2] = GiftPart(card, "Star", 88f, 6f, 26f);
+            giftSeed = NewImage(gift.transform, "Seed", Resources.Load<Sprite>("Victory/Seed"), new Vector2(70f, 70f)).rectTransform;
+            giftSeed.anchoredPosition = new Vector2(-58f, -174f);
+            giftLine = NewText(gift.transform, "Seeds", "", font, 60, Ink, new Vector2(36f, -173f));
+
+            // how many seeds the player has, top right: the same sign as in the shop
+            seedPill = NewImage(page.transform, "Seed Counter", Resources.Load<Sprite>("HomeShop/Shop_Badge"), new Vector2(236f, 101.5f)).rectTransform;
+            seedPill.anchorMin = seedPill.anchorMax = Vector2.one;
+            seedPill.anchoredPosition = new Vector2(-145f, -68f);
+            NewImage(seedPill, "Seed", Resources.Load<Sprite>("Victory/Seed"), new Vector2(64f, 64f)).rectTransform.anchoredPosition = new Vector2(-67f, 0f);
+            seedCount = NewText(seedPill, "Count", "", font, 48, Color.white, new Vector2(34f, 0f));
+            var line = seedCount.gameObject.AddComponent<Outline>();
+            line.effectColor = new Color32(92, 42, 28, 255);
+            line.effectDistance = new Vector2(2.5f, -2.5f);
+        }
+
+        FireworkBurst giftBurst;
+        float giftWait;
+        int giftNext;
+        RectTransform giftMoon;
+        readonly RectTransform[] giftStars = new RectTransform[3];
+
+        // a paper card like the price tags of the shop
+        Transform GiftCard(string name, float x, Font font)
+        {
+            var card = NewImage(gift.transform, name, UiShapes.Box(26, new Color32(255, 247, 222, 255), new Color32(92, 42, 28, 255), 4f), new Vector2(330f, 262f));
+            card.type = Image.Type.Sliced;
+            card.rectTransform.anchoredPosition = new Vector2(x, -4f);
+            var line = NewImage(card.transform, "Line", UiShapes.Box(18, new Color32(255, 247, 222, 255), new Color32(236, 196, 140, 255), 2.5f), new Vector2(310f, 242f));
+            line.type = Image.Type.Sliced;
+            NewText(card.transform, "Name", name, font, 34, Ink, new Vector2(0f, -88f));
+            return card.transform;
+        }
+
+        static RectTransform GiftPart(Transform card, string picture, float x, float y, float width)
+        {
+            var sprite = Resources.Load<Sprite>("HomeGarden/Garden_" + picture);
+            var image = NewImage(card, picture, sprite, new Vector2(width, sprite != null ? width * sprite.rect.height / sprite.rect.width : width));
+            image.rectTransform.anchoredPosition = new Vector2(x, y);
+            return image.rectTransform;
+        }
+
+        // they move like in the shop
+        void MoveGift()
+        {
+            float t = Time.unscaledTime;
+            giftWait -= Time.unscaledDeltaTime;
+            if (giftWait <= 0f)
+            {
+                giftWait = 2.8f;
+                giftBurst.Open(giftNext++, new Vector2(0f, 32f), 168f, 84f, .6f);
+            }
+            giftMoon.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.3f) * 6f);
+            for (int i = 0; i < giftStars.Length; i++)
+                giftStars[i].localScale = Vector3.one * (.86f + .2f * Mathf.Sin(t * 2.4f + i * 2.1f));
+        }
+
+        // what the board shows now: the present, or the rules
+        void ShowGift(bool now)
+        {
+            gift.SetActive(now);
+            seedPill.gameObject.SetActive(now);
+            scroll.gameObject.SetActive(!now);
+            title.text = now ? "You Did It!" : NoticeTitle;
+            if (!now) return;
+            scroll.content.sizeDelta = new Vector2(918, 0f);       // nothing to slide
+            giftWait = .5f;
+            giftBurst.Hide();
+            giftSeed.gameObject.SetActive(true);
+            giftLine.text = "+" + GiftSeeds;
+            giftLine.fontSize = 60;
+            giftLine.color = new Color32(226, 120, 30, 255);
+            giftLine.rectTransform.anchoredPosition = new Vector2(36f, -173f);
+            seedCount.text = PlayerProfile.Current.seeds.ToString();
+        }
+
+        void SetButton(string words, float width)
+        {
+            action.text = words;
+            action.fontSize = width > 300f ? 44 : 46;
+            enter.sizeDelta = new Vector2(width, width * enterShape);
+        }
+
+        // The seeds are saved first, then they fly to the counter. After that the button goes to the leaderboard.
+        IEnumerator Claim()
+        {
+            opening = true;
+            var p = PlayerProfile.Current;
+            int before = p.seeds;
+            p.seeds += GiftSeeds;
+            p.newLevelGift = 1;
+            p.Save();
+            UiUnlockSound.Play();
+            giftSeed.gameObject.SetActive(false);
+            giftLine.text = GiftSeeds + " seeds claimed!";
+            giftLine.fontSize = 42;
+            giftLine.color = new Color32(84, 150, 50, 255);
+            giftLine.rectTransform.anchoredPosition = new Vector2(-4f, -173f);
+            enter.gameObject.SetActive(false);
+
+            const int many = 10;
+            const float flight = .7f, gap = .07f;
+            var seeds = new RectTransform[many];
+            var picture = Resources.Load<Sprite>("Victory/Seed");
+            for (int i = 0; i < many; i++)
+            {
+                seeds[i] = NewImage(page.transform, "Flying Seed", picture, new Vector2(54f, 54f)).rectTransform;
+                seeds[i].gameObject.SetActive(false);
+            }
+            int arrived = 0;
+            for (float t = 0f; arrived < many && page.IsOpen; t += Time.unscaledDeltaTime)
+            {
+                Vector3 from = giftSeed.position, to = seedPill.GetChild(0).position;
+                float up = page.transform.lossyScale.y;
+                arrived = 0;
+                for (int i = 0; i < many; i++)
+                {
+                    float k = (t - i * gap) / flight;
+                    if (k >= 1f) arrived++;
+                    seeds[i].gameObject.SetActive(k > 0f && k < 1f);
+                    k = Mathf.SmoothStep(0f, 1f, k);
+                    seeds[i].position = Vector3.Lerp(from, to, k) + Vector3.up * (up * (60f + 16f * (i % 4)) * Mathf.Sin(k * Mathf.PI));
+                    seeds[i].localRotation = Quaternion.Euler(0f, 0f, 200f * k + i * 40f);
+                }
+                string now = (before + GiftSeeds * arrived / many).ToString();
+                if (seedCount.text != now) { seedCount.text = now; pillBounce = 1f; }
+                yield return null;
+            }
+            foreach (var seed in seeds) Destroy(seed.gameObject);
+            seedCount.text = (before + GiftSeeds).ToString();
+
+            SetButton("See Ranking", 330f);
+            enter.gameObject.SetActive(true);
+            opening = false;
+            yield return new WaitForSecondsRealtime(.4f);
+            if (!page.IsOpen || opening || FindObjectOfType<HomeTutorial>() != null) yield break;
+            var guide = new GameObject("Ranking Guide").AddComponent<HomeTutorial>();
+            guide.Point(enter, "Click here to see the ranking", () => { });      // only a try: the next click really goes there
+        }
+
+        void SeeRanking()
+        {
+            if (opening || LoadingScreen.Busy) return;
+            opening = true;
+            LoadingScreen.Go("leaderboard");
         }
 
         // the button at the bottom of the paper
@@ -132,6 +319,8 @@ namespace EcoQuest
             float w = 270f, h = picture != null ? 270f * picture.rect.height / picture.rect.width : 100f;
             var image = NewImage(board, "Enter", picture, new Vector2(w, h));
             image.rectTransform.anchoredPosition = new Vector2(-4f, -264f);
+            enter = image.rectTransform;
+            enterShape = h / w;
             var word = NewText(image.transform, "Label", "Enter", font, 46, Color.white, new Vector2(0f, 3f));
             action = word;
             var edge = word.gameObject.AddComponent<Outline>();
@@ -143,6 +332,8 @@ namespace EcoQuest
             button.onClick.AddListener(() =>
             {
                 if (opening || LoadingScreen.Busy) return;
+                if (GiftReady) { StartCoroutine(Claim()); return; }
+                if (PlayerProfile.Current.newLevelCleared > 0) { SeeRanking(); return; }
                 opening = true;
                 if (resume) LoadingScreen.Go("level_new");
                 else StoryFade.OpenFromBlack(NewYearStoryDirector.SceneName, 0.4f);
@@ -153,11 +344,19 @@ namespace EcoQuest
         {
             if (page == null || LoadingScreen.Busy) return;
             resume = LevelProgress.HasSavedRun("level_new");
-            action.text = resume ? "Continue" : "Enter";
+            bool present = GiftReady;
+            if (present) SetButton("Claim", 270f);
+            else if (PlayerProfile.Current.newLevelCleared > 0) SetButton("See Ranking", 330f);
+            else SetButton(resume ? "Continue" : "Enter", 270f);
+            enter.gameObject.SetActive(true);
             page.Open();
-            scroll.StopMovement();
-            FitMessage();
-            scroll.content.anchoredPosition = Vector2.zero;
+            ShowGift(present);
+            if (!present)
+            {
+                scroll.StopMovement();
+                FitMessage();
+                scroll.content.anchoredPosition = Vector2.zero;
+            }
             if (dot == null) return;
             Destroy(dot.gameObject);
             dot = null;
@@ -168,12 +367,14 @@ namespace EcoQuest
         void Close()
         {
             if (page != null) page.Close();
+            if (GiftReady) ShowDot();              // the present is still there
         }
 
         // Keep the title and action fixed. Measure each paragraph at the current
         // canvas scale so the last line is reachable at every resolution.
         readonly System.Collections.Generic.List<Text> bodies = new System.Collections.Generic.List<Text>();
         Text intro, action;
+        float enterShape;
         HomeMenu home;
         bool resume;
 
@@ -185,7 +386,7 @@ namespace EcoQuest
             content.sizeDelta = new Vector2(918, 350);
             content.anchoredPosition = Vector2.zero;
             scroll.content = content;
-            intro = Paragraph(content, "Welcome", "Celebrate 2027 with Tayin and Ashi in the <color=#196C91>Snowbound Challenge</color>! How much can you sort before the fireworks?", font, 914, 35);
+            intro = Paragraph(content, "Welcome", "Celebrate 2027 with Tayin and Ashi in the <color=#DE6030>Snowbound Challenge</color>! How much can you sort before the fireworks?", font, 914, 35);
             intro.rectTransform.anchoredPosition = new Vector2(4, 0);
 
             var lamp = Rule("Light up the snowfield",
@@ -222,7 +423,7 @@ namespace EcoQuest
 
             var prize = Rule("Climb the leaderboard",
                 "Sort more items correctly to rank higher. If two players tie, the faster run wins. Only your best run counts. Good luck!", font);
-            PictureAt(prize, Resources.Load<Sprite>("Victory/Ach_Clear"), 0, 0, 127, 150);
+            PictureAt(prize, Resources.Load<Sprite>("HomeGarden/Ranking_Icon"), 0, 0, 158, 150);      // the steps of the leaderboard
         }
 
         static void PictureAt(Transform parent, Sprite sprite, float x, float y, float w, float h, bool fit = true)
@@ -257,7 +458,7 @@ namespace EcoQuest
             picture.anchorMin = picture.anchorMax = new Vector2(0,.5f);
             picture.anchoredPosition = new Vector2(95,0);
             var title = Paragraph(row, "Heading", heading, font, 705, 38);
-            title.color = new Color32(25,108,145,255);
+            title.color = Heading;
             title.rectTransform.anchoredPosition = new Vector2(200,-15);
             var body = Paragraph(row, "Rule", words, font, 705, 33);
             body.rectTransform.anchoredPosition = new Vector2(200,-67);
@@ -287,7 +488,13 @@ namespace EcoQuest
 
         void Update()
         {
-            if (page && page.IsOpen && intro && !Mathf.Approximately(textScale, intro.pixelsPerUnit)) FitMessage();
+            if (page && page.IsOpen && gift.activeSelf) MoveGift();
+            if (pillBounce > 0f)
+            {
+                pillBounce = Mathf.MoveTowards(pillBounce, 0f, Time.unscaledDeltaTime * 5f);
+                seedPill.localScale = Vector3.one * (1f + .12f * Mathf.Sin(pillBounce * Mathf.PI));
+            }
+            if (page && page.IsOpen && scroll.gameObject.activeSelf && intro && !Mathf.Approximately(textScale, intro.pixelsPerUnit)) FitMessage();
             float move = Paused ? 0f : 1f;
             if (sign != null)
                 sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle * move);

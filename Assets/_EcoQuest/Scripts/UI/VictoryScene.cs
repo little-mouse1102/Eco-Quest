@@ -80,10 +80,9 @@ namespace EcoQuest
         public Button nextButton, homeButton;
         public Sprite[] tayinAvatars = new Sprite[5];   // index 1..4 = the avatar unlocked by that level
         public Sprite[] ashiAvatars = new Sprite[5];
-        [Tooltip("How many achievement trophies each level shows: index 0 = Level 1 ... index 3 = Level 4. Values 1-3. The shown trophies are centred automatically.")]
+        [Tooltip("How many achievement trophies each level shows: index 0 = Level 1 ... index 3 = Level 4. Values 1-3.")]
         public int[] achievementCountPerLevel = { 3, 3, 3, 3 };
         public AudioClip victoryChime, trophyChime, sparkle;
-        Sprite newBadgeSprite;
 
         static readonly string[] LevelNames = { "A Fresh Beginning", "The Forgotten Park", "The Plastic Tide", "The Heart of Nature" };
 
@@ -136,14 +135,6 @@ namespace EcoQuest
         void Start()
         {
             Time.timeScale = 1f;
-            newBadgeSprite = Resources.Load<Sprite>("NewBadge");
-            if (newBadgeSprite == null)
-            {
-                var badgeTex = Resources.Load<Texture2D>("NewBadge");
-                if (badgeTex != null)
-                    newBadgeSprite = Sprite.Create(badgeTex, new Rect(0f, 0f, badgeTex.width, badgeTex.height),
-                        new Vector2(0.5f, 0.5f), 100f);
-            }
             // Victory is additive over the level; stop the level's looping BGM so the success page
             // does not keep playing that level's background music.
             foreach (var music in FindObjectsOfType<MusicPlayer>(true))
@@ -167,12 +158,13 @@ namespace EcoQuest
             }
 
             int level = Mathf.Clamp(VictoryState.Level, 1, 4);
+            Dress();
             if (title != null) title.color = Color.white;
             if (levelName != null) levelName.text = LevelNames[level - 1];
             if (rewardTitle != null)
                 rewardTitle.text = VictoryState.AvatarsAlreadyUnlocked
-                    ? "Avatars Already Unlocked!"
-                    : "New Avatars Unlocked!";
+                    ? "Avatars"
+                    : "New Avatars";
 
             if (tayinAvatar != null && tayinAvatars != null && level < tayinAvatars.Length) tayinAvatar.sprite = tayinAvatars[level];
             if (ashiAvatar != null && ashiAvatars != null && level < ashiAvatars.Length) ashiAvatar.sprite = ashiAvatars[level];
@@ -189,12 +181,15 @@ namespace EcoQuest
                     : Achievements.Has(kinds[i], level);
                 earnedTrophies[i] = got;
                 if (achievementIcons != null && i < achievementIcons.Length && achievementIcons[i] != null)
-                    achievementIcons[i].color = got ? Color.white : new Color(0.42f, 0.42f, 0.42f, 0.65f);
+                {
+                    achievementIcons[i].color = Color.white;
+                    if (!got) achievementIcons[i].sprite = Resources.Load<Sprite>("Victory/Ach_Grey");
+                }
                 if (achievementNames != null && i < achievementNames.Length && achievementNames[i] != null)
-                    achievementNames[i].color = got ? Color.white : new Color(0.82f, 0.84f, 0.80f);
+                    achievementNames[i].color = got ? Ink : new Color32(165, 160, 155, 255);
             }
 
-            // per-level achievement count (Inspector array); extra trophies are hidden and the rest centred
+            // per-level achievement count (Inspector array); extra trophies are hidden and the rest stay in their rows
             int wantTrophies = 3;
             if (achievementCountPerLevel != null && achievementCountPerLevel.Length > level - 1)
                 wantTrophies = Mathf.Clamp(achievementCountPerLevel[level - 1], 1, 3);
@@ -205,8 +200,6 @@ namespace EcoQuest
                 var tr = FindDeep(animRoot, "Trophy" + i);
                 if (tr != null && i >= wantTrophies) tr.gameObject.SetActive(false);
             }
-            CenterTrophiesIfNeeded();
-
             bool lastLevel = level >= 4;
             if (nextButton != null)
             {
@@ -236,18 +229,6 @@ namespace EcoQuest
             {
                 // the single End button sits in the middle
                 var r = (RectTransform)nextButton.transform; var p = r.anchoredPosition; p.x = 0f; r.anchoredPosition = p;
-            }
-            // Make room for the larger New badges above: move both buttons down together.
-            const float buttonDrop = 45f;
-            if (nextButton != null)
-            {
-                var r = (RectTransform)nextButton.transform;
-                var p = r.anchoredPosition; p.y -= buttonDrop; r.anchoredPosition = p;
-            }
-            if (homeButton != null)
-            {
-                var r = (RectTransform)homeButton.transform;
-                var p = r.anchoredPosition; p.y -= buttonDrop; r.anchoredPosition = p;
             }
 
             BuildConfetti();
@@ -372,7 +353,10 @@ namespace EcoQuest
             GameObject rewardGo = rewardTitle != null ? rewardTitle.gameObject : FindGo(root, "RewardTitle");
             GameObject achTitleGo = achievementTitle != null ? achievementTitle.gameObject : FindGo(root, "AchievementsTitle");
 
+            foreach (var pad in pads) Add(pad, 0.70f, 0.32f, fade: true);
+            Add(hint, 1.30f, 0.32f, fade: true);
             // "Victory" word: pops up first
+            Add(titleBack, 0.00f, 0.55f, fade: true, fromScale: 0.15f, scale: true);
             Add(titleGo, 0.00f, 0.55f, fade: true, fromScale: 0.15f, scale: true);
             // level name: fades + slides up under it
             Add(levelGo, 0.50f, 0.38f, fade: true, slide: new Vector2(0f, -24f));
@@ -391,11 +375,8 @@ namespace EcoQuest
             {
                 var trophy = FindDeep(root, "Trophy" + i);
                 if (trophy == null || !trophy.gameObject.activeSelf) continue;
-                // Lift the trophy row slightly so the larger New badge still fits above the buttons.
-                var trophyRt = trophy.transform as RectTransform;
-                if (trophyRt != null) trophyRt.anchoredPosition += new Vector2(0f, 8f);
                 if (earnedTrophies[i] && (VictoryState.NewTrophyMask & (1 << i)) != 0)
-                    AddNewBadge(trophy.transform);
+                    AddNewBadge(trophy.transform, new Vector2(138f, 34f));
                 Add(trophy.gameObject, t, 0.45f, fade: true, fromScale: 0.2f, scale: true,
                     playTrophyChime: earnedTrophies[i]);
                 t += 0.17f;
@@ -420,21 +401,141 @@ namespace EcoQuest
             ButtonsReady = false;
         }
 
-        void AddNewBadge(Transform trophy)
+        // the red NEW label on a corner
+        void AddNewBadge(Transform on, Vector2 at)
         {
-            if (newBadgeSprite == null || trophy == null || trophy.Find("NewBadge") != null) return;
-            var go = new GameObject("NewBadge", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(trophy, false);
-            var img = go.GetComponent<Image>();
-            img.sprite = newBadgeSprite;
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(0f, -135f);
-            rt.sizeDelta = new Vector2(150f, 48f);
-            go.transform.SetAsLastSibling();
+            if (on == null || on.Find("NewBadge") != null) return;
+            var label = NewImage(on, "NewBadge", UiShapes.Box(20, new Color32(240, 96, 84, 255), Color.white, 3f), at, new Vector2(92f, 40f));
+            label.type = Image.Type.Sliced;
+            NewText(label.transform, "Word", "NEW", 24, Color.white, new Vector2(0f, 1f), new Vector2(90f, 36f));
+        }
+
+        // ---------------------------------------------------------------- the look of the page
+        // A cream board with a yellow sewn edge. "Victory" sits on the upper edge, the new avatars are on the left and
+        // the achievements on the right, and the buttons are inside. All places are from the middle of the board.
+        static readonly Color Ink = new Color32(92, 51, 31, 255);
+        static readonly Color Honey = new Color32(200, 104, 24, 255);      // the level name, from the gold word "Victory"
+        readonly List<GameObject> pads = new List<GameObject>();
+        GameObject hint, titleBack;
+
+        void Dress()
+        {
+            Transform root = transform.Find("Shade/Panel");
+            if (root == null) root = transform;
+            var board = root.GetComponent<Image>();
+            if (board != null)
+            {
+                board.sprite = Resources.Load<Sprite>("Victory/Victory_Board");
+                board.type = Image.Type.Simple;
+                board.preserveAspect = false;
+                // the picture is a little bigger than the board (1020 x 775) because of its soft shadow
+                board.rectTransform.sizeDelta = new Vector2(1100f, 860f);
+                board.rectTransform.anchoredPosition = new Vector2(0f, -57.5f);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var pad = NewImage(root, side < 0 ? "AvatarPad" : "AchievementPad", UiShapes.Box(28, new Color32(255, 240, 200, 255)),
+                    new Vector2(224f * side, 16.5f), new Vector2(412f, 438f));
+                pad.type = Image.Type.Sliced;
+                pad.transform.SetSiblingIndex(0);
+                pads.Add(pad.gameObject);
+            }
+
+            if (title != null)
+            {
+                Put(title.rectTransform, 0f, 385f, 560f, 176f);
+                // a white sticker shape behind the word, so the edge of the board does not show between the letters
+                titleBack = NewImage(title.transform.parent, "TitleBack", Resources.Load<Sprite>("Victory/Victory_Word_Back"),
+                    new Vector2(0f, 385f), new Vector2(620f, 236f)).gameObject;
+                titleBack.transform.SetSiblingIndex(title.transform.GetSiblingIndex());
+            }
+            Write(levelName, 40, Honey, 0f, 269f, 800f);
+            Write(rewardTitle, 33, Ink, -224f, 199f, 400f);
+            Write(achievementTitle, 33, Ink, 224f, 199f, 400f);
+
+            string[] who = { "Tayin", "Ashi" };
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -324f : -124f;
+                var mask = FindDeep(root, who[i] + "AvatarMask") as RectTransform;
+                if (mask != null) Put(mask, x, 49f, 134f, 134f);
+                var face = i == 0 ? tayinAvatar : ashiAvatar;
+                if (face != null) face.rectTransform.sizeDelta = new Vector2(134f, 134f);
+                var ring = FindDeep(root, who[i] + "AvatarRing") as RectTransform;
+                if (ring != null)
+                {
+                    Put(ring, x, 49f, 156f, 156f);
+                    ring.GetComponent<Image>().sprite = Resources.Load<Sprite>("Victory/Avatar_Ring");
+                    if (!VictoryState.AvatarsAlreadyUnlocked) AddNewBadge(ring, new Vector2(56f, 66f));
+                }
+                var name = FindDeep(root, who[i] + "Name");
+                if (name != null) Write(name.GetComponent<Text>(), 31, Ink, x, -53f, 190f);
+            }
+            var words = NewText(root, "AvatarHint", "Use them in your\nprofile!", 27, new Color32(140, 112, 90, 255),
+                new Vector2(-224f, -136f), new Vector2(380f, 80f));
+            hint = words.gameObject;
+
+            for (int i = 0; i < 3; i++)
+            {
+                var row = FindDeep(root, "Trophy" + i) as RectTransform;
+                if (row == null) continue;
+                Put(row, 224f, 121f - 116f * i, 372f, 102f);
+                var back = NewImage(row, "Row", UiShapes.Box(24, Color.white), Vector2.zero, new Vector2(372f, 102f));
+                back.type = Image.Type.Sliced;
+                back.transform.SetAsFirstSibling();
+                if (i < achievementIcons.Length && achievementIcons[i] != null) Put(achievementIcons[i].rectTransform, -126f, 0f, 72f, 82f);
+                if (i >= achievementNames.Length || achievementNames[i] == null) continue;
+                Write(achievementNames[i], 31, Ink, 62f, 0f, 260f);
+                achievementNames[i].alignment = TextAnchor.MiddleLeft;
+            }
+            Button[] buttons = { nextButton, homeButton };
+            for (int i = 0; i < 2; i++)
+            {
+                // the blue picture has more empty space around it, so it gets a bigger box: on the page both are 253 x 88
+                if (buttons[i] == null) continue;
+                buttons[i].GetComponent<Image>().preserveAspect = false;
+                Put((RectTransform)buttons[i].transform, i == 0 ? -145f : 145f, i == 0 ? -270f : -271f, i == 0 ? 262f : 271.4f, i == 0 ? 98f : 117.7f);
+            }
+        }
+
+        static void Put(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        // dark words without an edge: they are easy to read on the cream paper
+        static void Write(Text text, int size, Color color, float x, float y, float width)
+        {
+            if (text == null) return;
+            text.fontSize = size;
+            text.color = color;
+            foreach (var edge in text.GetComponents<Shadow>()) edge.enabled = false;      // Outline is a Shadow too
+            Put(text.rectTransform, x, y, width, 56f);
+        }
+
+        static Image NewImage(Transform parent, string name, Sprite sprite, Vector2 at, Vector2 size)
+        {
+            var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            image.transform.SetParent(parent, false);
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            Put(image.rectTransform, at.x, at.y, size.x, size.y);
+            return image;
+        }
+
+        Text NewText(Transform parent, string name, string words, int size, Color color, Vector2 at, Vector2 box)
+        {
+            var text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            text.transform.SetParent(parent, false);
+            text.font = levelName != null ? levelName.font : Resources.Load<Font>("Settings/Fredoka-SemiBold");
+            text.text = words;
+            text.fontSize = size;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
+            Put(text.rectTransform, at.x, at.y, box.x, box.y);
+            return text;
         }
 
         void Add(GameObject go, float start, float dur, bool fade = false, float fromScale = 1f, bool scale = false, Vector2? slide = null,
@@ -458,37 +559,6 @@ namespace EcoQuest
             if (scale) rt.localScale = a.baseScale * fromScale;
             if (a.slideIn) rt.anchoredPosition = a.basePos + a.slide;
             anims.Add(a);
-        }
-
-        // If some Trophy objects are switched off in the scene (1 or 2 achievements shown instead of 3),
-        // centre the remaining trophies at the same spacing so they never look off to one side.
-        void CenterTrophiesIfNeeded()
-        {
-            var panel = transform.Find("Panel");
-            Transform root = panel != null ? panel : transform;
-            var trophies = new List<RectTransform>();
-            for (int i = 0; i < 3; i++)
-            {
-                var t = FindDeep(root, "Trophy" + i);
-                if (t != null) trophies.Add((RectTransform)t);
-            }
-            if (trophies.Count == 3)
-            {
-                float minX = Mathf.Min(trophies[0].anchoredPosition.x, Mathf.Min(trophies[1].anchoredPosition.x, trophies[2].anchoredPosition.x));
-                float maxX = Mathf.Max(trophies[0].anchoredPosition.x, Mathf.Max(trophies[1].anchoredPosition.x, trophies[2].anchoredPosition.x));
-                float spacing = (maxX - minX) * 0.5f;
-                var visible = new List<RectTransform>();
-                foreach (var t in trophies) if (t.gameObject.activeSelf) visible.Add(t);
-                int n = visible.Count;
-                if (n == 0 || n == 3) return;
-                visible.Sort((a, b) => a.anchoredPosition.x.CompareTo(b.anchoredPosition.x));
-                for (int i = 0; i < n; i++)
-                {
-                    var p = visible[i].anchoredPosition;
-                    p.x = (i - (n - 1) * 0.5f) * spacing;
-                    visible[i].anchoredPosition = p;
-                }
-            }
         }
 
         static GameObject FindGo(Transform root, string name)
@@ -538,8 +608,9 @@ namespace EcoQuest
             if (ribbonList.Count == 0 && flowerList.Count == 0) return;
 
             var rootGo = new GameObject("Confetti", typeof(RectTransform));
-            rootGo.transform.SetParent(transform, false);
-            rootGo.transform.SetAsLastSibling();                 // falls in front of the panel, but does not catch clicks
+            var shade = transform.Find("Shade");
+            rootGo.transform.SetParent(shade != null ? shade : transform, false);
+            rootGo.transform.SetAsFirstSibling();                // falls behind the board, so it never covers the words
             confettiRoot = (RectTransform)rootGo.transform;
             confettiRoot.anchorMin = Vector2.zero; confettiRoot.anchorMax = Vector2.one;
             confettiRoot.offsetMin = Vector2.zero; confettiRoot.offsetMax = Vector2.zero;

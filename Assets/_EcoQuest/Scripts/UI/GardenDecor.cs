@@ -8,19 +8,19 @@ namespace EcoQuest
     // Then it can be exchanged for seeds. An owned decoration goes to Home when the player uses it.
     public static class GardenDecor
     {
-        public const int Rainbow = 0, Pinwheel = 1, Butterfly = 2, Flower = 3, Fireworks = 4;
-        public const int Count = 5;
+        public const int Rainbow = 0, Pinwheel = 1, Butterfly = 2, Flower = 3, Fireworks = 4, Night = 5;
+        public const int Count = 6;
 
         // shown on the shop cards, in the same order as the numbers above
-        public static readonly string[] Names = { "Rainbow", "Pinwheel", "Butterfly", "Tulip", "Fireworks" };
+        public static readonly string[] Names = { "Rainbow", "Pinwheel", "Butterfly", "Tulip", "Fireworks", "Night Sky" };
 
         // seed prices. A perfect first run of the four levels gives 100 seeds (10 + 3 x 5 per level),
-        // so the first four (10 + 20 + 30 + 40) can all be bought. The fireworks are for players who
+        // so the first four (10 + 20 + 30 + 40) can all be bought. The fireworks and the night are for players who
         // play the levels again (10 seeds for every clear).
-        public static readonly int[] Prices = { 40, 30, 20, 10, 50 };
+        public static readonly int[] Prices = { 40, 30, 20, 10, 50, 50 };
 
         // the level that has to be cleared before the lock can be opened, in the same order (0 = the ranking level)
-        public static readonly int[] UnlockLevel = { 4, 3, 2, 1, 0 };
+        public static readonly int[] UnlockLevel = { 4, 3, 2, 1, 0, 0 };
 
         // its level is cleared, so the lock can be opened
         public static bool CanUnlock(int item)

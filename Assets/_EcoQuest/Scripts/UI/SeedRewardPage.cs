@@ -5,16 +5,15 @@ using UnityEngine.UI;
 
 namespace EcoQuest
 {
-    // The seed page: the second step of the Victory page. The green panel stays where it is and only
+    // The seed page: the second step of the Victory page. The board stays where it is and only
     // its content changes. The rewards come out one by one, then Continue goes back to the first step.
     public sealed class SeedRewardPage : MonoBehaviour
     {
-        static readonly Color Ink = new Color32(70, 100, 46, 255);
+        static readonly Color Ink = new Color32(92, 51, 31, 255);
         static readonly Color Gold = new Color32(133, 87, 38, 255);
-        static readonly Color BookGreen = new Color(0.36f, 0.62f, 0.22f);   // the edge of the titles in the two books
-        const float RowStep = 88f;
-        static readonly Vector2 WalletPlace = new Vector2(0f, 222f);
-        const float WalletSeedX = -124f;
+        const float RowStep = 77f;
+        static readonly Vector2 WalletPlace = new Vector2(0f, 232f);
+        const float WalletSeedX = -67f;
         readonly List<CanvasGroup> firstStep = new List<CanvasGroup>();     // what the panel showed before
         readonly List<GameObject> rows = new List<GameObject>();
         VictoryScene victory;
@@ -64,19 +63,25 @@ namespace EcoQuest
                 firstStep.Add(part);
             }
             GetComponent<CanvasGroup>().alpha = 0f;
-            Picture(transform, "Seed", seed, new Vector2(0f, 350f), new Vector2(156f, 156f));
+            Picture(transform, "Seed", seed, new Vector2(0f, 372f), new Vector2(160f, 160f));        // on the upper edge, like the word Victory
 
-            wallet = Frame(transform, "Wallet", "Victory/Seed_Box", WalletPlace,
-                new Vector2(380f, 98f), 1.3f);
+            // the seeds of the player, on the same sign as in the shop
+            wallet = Picture(transform, "Wallet", Resources.Load<Sprite>("HomeShop/Shop_Badge"), WalletPlace, new Vector2(236f, 101.5f)).rectTransform;
             Picture(wallet, "Seed", seed, new Vector2(WalletSeedX, 0f), new Vector2(64f, 64f));
-            balance = Label(wallet, "Balance", shown.ToString(), new Vector2(2f, 0f),
-                new Vector2(180f, 84f), 58, Gold);
-            Label(wallet, "Unit", "Seeds", new Vector2(121f, 0f), new Vector2(100f, 60f), 30, Gold);
+            balance = Label(wallet, "Balance", shown.ToString(), new Vector2(34f, 0f), new Vector2(130f, 70f), 48, Color.white);
+            var edge = balance.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color32(92, 42, 28, 255);
+            edge.effectDistance = new Vector2(2.5f, -2.5f);
 
             int count = 1;
             for (int i = 0; i < 3; i++)
                 if ((trophyMask & (1 << i)) != 0) count++;
-            float top = 118f - (4 - count) * 30f;      // fewer rewards: keep them in the middle
+            float top = 128f - (4 - count) * 28f;      // fewer rewards: keep them in the middle
+            // a pale yellow panel behind the white rows, like on the Victory page
+            var pad = Picture(transform, "Pad", UiShapes.Box(28, new Color32(255, 240, 200, 255)),
+                new Vector2(0f, top - (count - 1) * RowStep * .5f), new Vector2(776f, (count - 1) * RowStep + 92f));
+            pad.type = Image.Type.Sliced;
+            pad.preserveAspect = false;
             MakeRow("Level completed", seed, 10, top);
             string[] names = { "Level Clear", "Perfect Sort", "No Respawn" };
             string[] art = { "Ach_Clear", "Ach_PerfectSort", "Ach_NoFail" };
@@ -86,19 +91,18 @@ namespace EcoQuest
                 MakeRow(names[i], Resources.Load<Sprite>("Victory/" + art[i]), 5, top - rows.Count * RowStep);
             }
             total = Label(transform, "Total", "Gathering your rewards…",
-                new Vector2(0f, top - (count - 1) * RowStep - 90f), new Vector2(860f, 62f), 38, Color.white);
-            var edge = total.gameObject.AddComponent<Outline>();
-            edge.effectColor = BookGreen;
-            edge.effectDistance = new Vector2(3f, -3f);
+                new Vector2(0f, top - (count - 1) * RowStep - 72f), new Vector2(860f, 50f), 34, new Color32(200, 104, 24, 255));
             Label(transform, "Hint", "Spend seeds in the Garden Shop.",
-                new Vector2(0f, -424f), new Vector2(620f, 44f), 23, Ink);
+                new Vector2(0f, -307f), new Vector2(620f, 40f), 23, Ink);
             StartCoroutine(Reveal());
         }
 
         void MakeRow(string text, Sprite icon, int amount, float y)
         {
-            var rt = Frame(transform, "Reward" + rows.Count, "Victory/Seed_Box", new Vector2(0f, y),
-                new Vector2(720f, 78f), 1.5f);
+            var card = Picture(transform, "Reward" + rows.Count, UiShapes.Box(24, Color.white), new Vector2(0f, y), new Vector2(740f, 67f));
+            card.type = Image.Type.Sliced;
+            card.preserveAspect = false;
+            var rt = card.rectTransform;
             rt.gameObject.AddComponent<CanvasGroup>().alpha = 0f;     // it comes out later, see Reveal
             Picture(rt, "Icon", icon, new Vector2(-300f, 0f), new Vector2(60f, 60f));
             var label = Label(rt, "Name", text, new Vector2(-30f, 0f), new Vector2(450f, 68f), 36, Ink);
@@ -214,7 +218,7 @@ namespace EcoQuest
             var texture = Resources.Load<Texture2D>("Settings/PauseContinue");
             var picture = Picture(transform, "Continue", texture == null ? null : Sprite.Create(texture,
                 new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f), 100f),
-                new Vector2(0f, -345f), new Vector2(260f, 92f));
+                new Vector2(0f, -238f), new Vector2(260f, 92f));
             picture.preserveAspect = false;
             picture.raycastTarget = true;
             var button = picture.gameObject.AddComponent<Button>();
@@ -252,16 +256,6 @@ namespace EcoQuest
             image.type = Image.Type.Sliced;
             image.preserveAspect = false;
             image.color = color;
-            return image.rectTransform;
-        }
-
-        // A box with a drawn frame. The corners keep their shape at any size (sliced picture).
-        static RectTransform Frame(Transform parent, string name, string picture, Vector2 position, Vector2 size, float thinner)
-        {
-            var image = Picture(parent, name, Resources.Load<Sprite>(picture), position, size);
-            image.type = Image.Type.Sliced;
-            image.preserveAspect = false;
-            image.pixelsPerUnitMultiplier = thinner;
             return image.rectTransform;
         }
 

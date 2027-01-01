@@ -47,7 +47,7 @@ namespace EcoQuest
         }
 
         public RectTransform sky, ground, tayin, ashi, tayinShadow, ashiShadow;
-        public Image dark;                   // covers the page at the start and at the end
+        public Image dark;                   // covers the page at the start
         public SparkSheet behind, letters, snow, flakes;     // from back to front; the last two are in front of the hill
         public Word[] words;
         public Shot[] shots;
@@ -215,8 +215,38 @@ namespace EcoQuest
                 Draw();
                 yield return null;
             }
-            if (Application.CanStreamedLevelBeLoaded(nextScene)) SceneManager.LoadScene(nextScene);
-            else Debug.LogWarning("NewYear_Victory: the scene " + nextScene + " is not in the Build Settings.");
+            if (!Application.CanStreamedLevelBeLoaded(nextScene))
+            {
+                Debug.LogWarning("NewYear_Victory: the scene " + nextScene + " is not in the Build Settings.");
+                yield break;
+            }
+
+            // The leaderboard has the same night sky. It opens on top of this page and fades in, so the screen is never empty.
+            var mine = new HashSet<GameObject>(gameObject.scene.GetRootGameObjects());
+            LeaderboardScene.OnTop = true;
+            var loading = SceneManager.LoadSceneAsync(nextScene, LoadSceneMode.Additive);
+            while (!loading.isDone) { Go(); yield return null; }
+            var next = SceneManager.GetSceneByName(nextScene);
+            foreach (var root in gameObject.scene.GetRootGameObjects())      // the gear and the mouse of the new page stay with it
+                if (!mine.Contains(root)) SceneManager.MoveGameObjectToScene(root, next);
+            foreach (var root in mine)
+            {
+                if (root == null) continue;
+                var cam = root.GetComponent<Camera>();
+                if (cam == null) continue;
+                cam.enabled = false;
+                var ears = root.GetComponent<AudioListener>();
+                if (ears != null) ears.enabled = false;
+            }
+            SceneManager.SetActiveScene(next);
+            for (float t = 0f; t < LeaderboardScene.FadeIn + .2f; t += Mathf.Min(Time.unscaledDeltaTime, .05f)) { Go(); yield return null; }
+            SceneManager.UnloadSceneAsync(gameObject.scene);
+        }
+
+        void Go()
+        {
+            clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            Draw();
         }
 
         void Draw()
@@ -255,7 +285,7 @@ namespace EcoQuest
             Snow(stars, 15, 4, 46f, 30f, 17f, 12f, .9f, true);
             flakes.End();
 
-            float cover = Mathf.Max(fromLevel ? 0f : 1f - clock / .45f, (clock - endTime + .5f) / .5f);
+            float cover = fromLevel ? 0f : 1f - clock / .45f;
             var c = dark.color;
             c.a = Mathf.Clamp01(cover);
             dark.color = c;

@@ -43,6 +43,7 @@ namespace EcoQuest.EditorTools
             PlayerProfile.Current.decorMask = 0;
             PlayerProfile.Current.decorLockOpen = 0;       // all the locks are back
             PlayerProfile.Current.newLevelCleared = 0;
+            PlayerProfile.Current.newLevelGift = 0;         // the gift on the notice board too
             PlayerProfile.Current.seeds = 0;
             GardenDecor.SaveUsed(0);
             Debug.Log("[ShopTest] " + PlayerProfile.AccountName + " has no decorations, 0 seeds, and every lock is closed again. Close the shop and open it again.");

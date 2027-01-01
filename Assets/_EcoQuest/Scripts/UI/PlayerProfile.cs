@@ -38,6 +38,7 @@ namespace EcoQuest
         public int decorUsed;               // which of them the player put on Home (same bits)
         public int decorLockOpen;           // decorations whose lock was opened in the shop (same bits)
         public int newLevelCleared;         // 1 once the new extra level is cleared: unlocks the fireworks decoration
+        public int newLevelGift;            // 1 once the seeds for the first win of that level were claimed on the notice board
 
         public const int MaxLevel = 4;
 

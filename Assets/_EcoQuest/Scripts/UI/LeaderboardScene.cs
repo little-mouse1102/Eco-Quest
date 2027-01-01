@@ -12,7 +12,7 @@ namespace EcoQuest
     //   4 and below     : a list with the slider of the Garden Shop
     //   the gold row    : the player who is logged in, always at the bottom of the list
     // The results come from LeaderboardStore: more sorted items first, then the shorter time. Nothing here changes them.
-    // All places are from the middle of the page, 1810 x 1280. Only the Back button leaves the page.
+    // All places are from the middle of the page, 1810 x 1280. Back goes Home, Play Again goes to the level without the story.
     public sealed class LeaderboardScene : MonoBehaviour
     {
         public Sprite[] tayin, ashi;         // the profile pictures, in the order of the levels
@@ -68,6 +68,9 @@ namespace EcoQuest
         ScrollRect scroll;
         SparkSheet lights, snow, flakes;
         Image dark;
+        public static bool OnTop;            // the page opens over NewYear_Victory and fades in
+        public const float FadeIn = .9f;
+        CanvasGroup over;
         Font font;
         float clock;
         bool leaving;
@@ -80,6 +83,13 @@ namespace EcoQuest
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
             Build();
+            if (OnTop)
+            {
+                over = gameObject.AddComponent<CanvasGroup>();
+                var canvas = GetComponentInParent<Canvas>();
+                if (canvas != null) canvas.sortingOrder = 1;
+            }
+            OnTop = false;
             Refresh();
             Animate();
         }
@@ -358,6 +368,7 @@ namespace EcoQuest
             status = Words(panel, "Status", "", 24, Night, -20f, -610f, 900f, 32f);
 
             BuildBack(page);
+            BuildPlay(page);
             flying = BuildRow(page, "My Row In Front", "List_Row_You", "Badge_Gold", "Ring_Gold");
             var shade = Pic(flying.root, "Shade", "List_Row_You", 0f, -9f, 1290f, 124f);
             shade.color = new Color32(20, 30, 84, 90);
@@ -477,6 +488,34 @@ namespace EcoQuest
             image.gameObject.AddComponent<UiMouseClickSound>();
         }
 
+        // as high as the Back button, on the left of the settings gear. Not on the first visit: there is only Back then,
+        // and it leads to the present on the notice board. After the present is claimed the button is here every time.
+        // A saved run that is not finished goes on where the player left it
+        void BuildPlay(Transform page)
+        {
+            var image = NewImage(page, "Play Again", Resources.Load<Sprite>("Victory/Btn_Green"), 0f, 0f, 272.6f, 103.8f);
+            var rt = image.rectTransform;
+            rt.anchorMin = rt.anchorMax = Vector2.one;
+            rt.anchoredPosition = new Vector2(-282f, -92.9f);           // beside the settings gear
+            var word = Words(rt, "Word", "Play Again", 42, Color.white, 0f, 3f, 260f, 70f);
+            var edge = word.gameObject.AddComponent<Outline>();
+            edge.effectColor = new Color(.2f, .42f, .12f);
+            edge.effectDistance = new Vector2(2f, -2f);
+            image.raycastTarget = true;
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
+            var nav = button.navigation; nav.mode = Navigation.Mode.None; button.navigation = nav;
+            button.onClick.AddListener(PlayAgain);
+            image.gameObject.AddComponent<ButtonJuice>().art = rt;
+            image.gameObject.AddComponent<UiMouseClickSound>();
+            play = image.gameObject;
+            play.SetActive(CanPlayAgain);
+        }
+
+        GameObject play;
+        static bool CanPlayAgain { get { var p = PlayerProfile.Current; return p.newLevelCleared > 0 && p.newLevelGift > 0; } }
+
         // ---------- the results ----------
         void Refresh()
         {
@@ -594,6 +633,7 @@ namespace EcoQuest
         void Update()
         {
             clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            if (play.activeSelf != CanPlayAgain) play.SetActive(CanPlayAgain);
             AskFor(podium);
             AskFor(rows);
             float keys = (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f);
@@ -627,7 +667,8 @@ namespace EcoQuest
             Breathe(dog, -536f, 2.6f, 1f, 18f);
 
             var c = new Color32(12, 18, 58, 255);
-            dark.color = new Color(c.r / 255f, c.g / 255f, c.b / 255f, Mathf.Clamp01(1f - clock / .35f));
+            dark.color = new Color(c.r / 255f, c.g / 255f, c.b / 255f, over != null ? 0f : Mathf.Clamp01(1f - clock / .35f));
+            if (over != null) over.alpha = Mathf.SmoothStep(0f, 1f, clock / FadeIn);
 
             // now and then a firework on the left and on the right
             var dots = lights.Begin();
@@ -750,7 +791,16 @@ namespace EcoQuest
         {
             if (leaving || LoadingScreen.Busy) return;
             leaving = true;
+            HomeNotice.OpenGift = HomeNotice.GiftReady;      // after the first win the notice board opens with a present
             LoadingScreen.Go("Home");
+        }
+
+        // goes straight to the level, without the story
+        void PlayAgain()
+        {
+            if (leaving || LoadingScreen.Busy) return;
+            leaving = true;
+            LoadingScreen.Go("level_new");
         }
 
         // ---------- helpers ----------
