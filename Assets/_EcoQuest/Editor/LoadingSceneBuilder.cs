@@ -85,13 +85,15 @@ namespace EcoQuest
             var tayinFrames = new Sprite[12];
             for (int i = 0; i < 12; i++)
                 tayinFrames[i] = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_EcoQuest/Art/Characters/Tayin/Walk/Tayin_Walk_" + (i + 1).ToString("00") + ".png");
-            var ashiFrames = new[]
-            {
-                S("Ashi_Step1"),   // step
-                S("Ashi_Step2"),   // legs together (same drawing, lined up)
-            };
+            var ashiFrames = new Sprite[6];
+            for (int i = 0; i < 6; i++)
+                ashiFrames[i] = AssetDatabase.LoadAssetAtPath<Sprite>(
+                    "Assets/_EcoQuest/Resources/Characters/Ashi/WalkCycle/AshiWalk_" + i.ToString("00") + ".png");
             var tayin = Character("Tayin", tayinFrames[0], -1.0f, 2.8f, 6);
             var ashi = Character("Ashi", ashiFrames[0], 1.25f, 1.5f, 6);
+            // WalkCycle uses bottom-centre pivots. Keep the visible footprint of the old
+            // centre-pivot step sprites: 1.5 units tall with the feet at y -2.45.
+            ashi.transform.position = new Vector3(1.25f, -2.45f, 0f);
 
             // UI
             var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_EcoQuest/Art/UI_Login_HUD/Fonts/Fredoka-SemiBold.ttf");
@@ -143,7 +145,7 @@ namespace EcoQuest
             ls.trash = trash.ToArray();
             ls.plants = plants.ToArray();
             ls.tayin = tayin; ls.tayinFrames = tayinFrames;
-            ls.ashi = ashi; ls.ashiFrames = ashiFrames;
+            ls.ashi = ashi; ls.ashiFrames = ashiFrames; ls.ashiFps = 10f;
             ls.barFill = fill; ls.barWidth = 740f;
             ls.percentText = percent; ls.loadingText = null; ls.tipText = tipText;
             ls.minTime = 2.5f; ls.demoTime = 3f;
