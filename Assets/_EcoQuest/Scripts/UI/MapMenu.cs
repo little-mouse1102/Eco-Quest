@@ -201,14 +201,14 @@ namespace EcoQuest
                 source.PlayOneShot(scrollSound, 1f);
             }
             float dur = 1.6f;
-            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < dur; t += PagePause.Delta)
             {
                 Layout(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur)));
                 yield return null;
             }
             Layout(1f);
             // the two rollers stay on top of the map, so the scene pictures can run under them
-            for (float f = 0f; f < 0.3f; f += Time.unscaledDeltaTime)
+            for (float f = 0f; f < 0.3f; f += PagePause.Delta)
             {
                 float a = Mathf.Clamp01(f / 0.3f);
                 labelsGroup.alpha = a;
@@ -227,7 +227,7 @@ namespace EcoQuest
             nextButtonGroup.blocksRaycasts = false;
             nextButtonGroup.interactable = false;
             const float dur = 0.35f;
-            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < dur; t += PagePause.Delta)
             {
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
                 nextButtonGroup.alpha = k;
@@ -299,14 +299,14 @@ namespace EcoQuest
         IEnumerator PlayVictoryReveal()
         {
             // wait until the scroll has unrolled and its labels are visible
-            yield return new WaitForSecondsRealtime(1.95f);
+            yield return PagePause.Wait(1.95f);
 
             // 1) the litter of the just-cleared level pops and disappears
             if (revealOldTrash != null)
             {
                 var imgs = revealOldTrash.GetComponentsInChildren<Image>();
                 const float dur = 0.9f;
-                for (float time = 0f; time < dur; time += Time.unscaledDeltaTime)
+                for (float time = 0f; time < dur; time += PagePause.Delta)
                 {
                     for (int i = 0; i < imgs.Length; i++)
                     {
@@ -322,7 +322,7 @@ namespace EcoQuest
                 Destroy(revealOldTrash.gameObject);
                 revealOldTrash = null;
             }
-            yield return new WaitForSecondsRealtime(0.15f);
+            yield return PagePause.Wait(0.15f);
 
             // 2) the next level: grey overlay fades away while its colour fades in
             CanvasGroup nextColour = (zoneGroups != null && victoryReveal >= 0 && victoryReveal < zoneGroups.Length)
@@ -330,7 +330,7 @@ namespace EcoQuest
             if (revealGreyGroup != null || nextColour != null)
             {
                 float dur = 0.95f;
-                for (float time = 0f; time < dur; time += Time.unscaledDeltaTime)
+                for (float time = 0f; time < dur; time += PagePause.Delta)
                 {
                     float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / dur));
                     if (revealGreyGroup != null) revealGreyGroup.alpha = 1f - t;
@@ -616,7 +616,7 @@ namespace EcoQuest
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = PagePause.Delta;
             float k = 1f - Mathf.Exp(-14f * dt);
             if (burst > 0f) burst -= dt;
             bool wobbling = burst > 0f;              // only the short click feedback on a locked level
@@ -664,7 +664,7 @@ namespace EcoQuest
         void Start() { rt = (RectTransform)transform; basePos = rt.anchoredPosition; phase = Random.value * 6.28f; }
         void Update()
         {
-            float t = Time.unscaledTime * 1.6f + phase;
+            float t = PagePause.Now * 1.6f + phase;
             rt.anchoredPosition = basePos + new Vector2(0f, Mathf.Sin(t) * 3f);
             rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 0.8f + 1f) * 6f);
         }

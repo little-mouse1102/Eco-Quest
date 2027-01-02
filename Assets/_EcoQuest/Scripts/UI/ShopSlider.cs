@@ -80,7 +80,7 @@ namespace EcoQuest
             track.gameObject.SetActive(end > 1f);
             if (Mathf.Abs(wheelLeft) > .05f)
             {
-                float move = wheelLeft * (1f - Mathf.Exp(-Smooth * Time.unscaledDeltaTime));
+                float move = wheelLeft * (1f - Mathf.Exp(-Smooth * PagePause.Delta));
                 wheelLeft -= move;
                 float next = Mathf.Clamp(content.anchoredPosition.y + move, 0f, end);
                 if ((next <= 0f && move < 0f) || (next >= end && move > 0f)) wheelLeft = 0f;      // already at the end

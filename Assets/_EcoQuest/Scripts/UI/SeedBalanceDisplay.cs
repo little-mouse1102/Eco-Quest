@@ -84,7 +84,7 @@ namespace EcoQuest
             }
             if (pill != null && pulse > 0f)
             {
-                pulse = Mathf.MoveTowards(pulse, 0f, Time.unscaledDeltaTime * 4.2f);
+                pulse = Mathf.MoveTowards(pulse, 0f, PagePause.Delta * 4.2f);
                 pill.localScale = Vector3.one * (1f + Mathf.Sin(pulse * Mathf.PI) * .09f);
             }
         }

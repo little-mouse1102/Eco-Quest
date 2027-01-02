@@ -116,7 +116,7 @@ namespace EcoQuest
         IEnumerator OpenSoon()
         {
             while (LoadingScreen.Busy) yield return null;
-            yield return new WaitForSecondsRealtime(.5f);
+            yield return PagePause.Wait(.5f);
             if (FindObjectOfType<HomeTutorial>() == null && !LevelSavePrompt.HasPending) Open();
         }
 
@@ -210,8 +210,8 @@ namespace EcoQuest
         // they move like in the shop
         void MoveGift()
         {
-            float t = Time.unscaledTime;
-            giftWait -= Time.unscaledDeltaTime;
+            float t = PagePause.Now;
+            giftWait -= PagePause.Delta;
             if (giftWait <= 0f)
             {
                 giftWait = 2.8f;
@@ -275,7 +275,7 @@ namespace EcoQuest
                 seeds[i].gameObject.SetActive(false);
             }
             int arrived = 0;
-            for (float t = 0f; arrived < many && page.IsOpen; t += Time.unscaledDeltaTime)
+            for (float t = 0f; arrived < many && page.IsOpen; t += PagePause.Delta)
             {
                 Vector3 from = giftSeed.position, to = seedPill.GetChild(0).position;
                 float up = page.transform.lossyScale.y;
@@ -299,7 +299,7 @@ namespace EcoQuest
             SetButton("See Ranking", 330f);
             enter.gameObject.SetActive(true);
             opening = false;
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return PagePause.Wait(.4f);
             if (!page.IsOpen || opening || FindObjectOfType<HomeTutorial>() != null) yield break;
             var guide = new GameObject("Ranking Guide").AddComponent<HomeTutorial>();
             guide.Point(enter, "Click here to see the ranking", () => { });      // only a try: the next click really goes there
@@ -497,15 +497,15 @@ namespace EcoQuest
             if (page && page.IsOpen && gift.activeSelf) MoveGift();
             if (pillBounce > 0f)
             {
-                pillBounce = Mathf.MoveTowards(pillBounce, 0f, Time.unscaledDeltaTime * 5f);
+                pillBounce = Mathf.MoveTowards(pillBounce, 0f, PagePause.Delta * 5f);
                 seedPill.localScale = Vector3.one * (1f + .12f * Mathf.Sin(pillBounce * Mathf.PI));
             }
             if (page && page.IsOpen && scroll.gameObject.activeSelf && intro && !Mathf.Approximately(textScale, intro.pixelsPerUnit)) FitMessage();
             float move = Paused ? 0f : 1f;
             if (sign != null)
-                sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.unscaledTime * SwaySpeed) * SwayAngle * move);
+                sign.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(PagePause.Now * SwaySpeed) * SwayAngle * move);
             if (label != null) label.rotation = transform.rotation;           // the letters stay level
-            if (dot != null) dot.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(Time.unscaledTime * 4f) * move);
+            if (dot != null) dot.localScale = Vector3.one * (1f + 0.09f * Mathf.Sin(PagePause.Now * 4f) * move);
         }
 
         // ---------- helpers ----------

@@ -276,7 +276,7 @@ namespace EcoQuest
         IEnumerator Pop(bool opening)
         {
             SetVisible(true);
-            for (float t = 0; t < popTime; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < popTime; t += PagePause.Delta)
             {
                 float k = t / popTime;
                 float s = opening ? 1f + 2.7f * Mathf.Pow(k - 1f, 3) + 1.7f * Mathf.Pow(k - 1f, 2) : 1f - k * k;
@@ -290,7 +290,7 @@ namespace EcoQuest
         IEnumerator Shake()
         {
             Vector2 start = panel.anchoredPosition;
-            for (float t = 0; t < 0.3f; t += Time.unscaledDeltaTime)
+            for (float t = 0; t < 0.3f; t += PagePause.Delta)
             {
                 panel.anchoredPosition = start + new Vector2(Mathf.Sin(t * 60f) * 12f * (1f - t / 0.3f), 0f);
                 yield return null;

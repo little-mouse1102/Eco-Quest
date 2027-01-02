@@ -235,7 +235,7 @@ namespace EcoQuest
 
         IEnumerator Change(int before, int now)
         {
-            yield return new WaitForSecondsRealtime(WaitForShop);
+            yield return PagePause.Wait(WaitForShop);
             if ((before & ~now) != 0)
             {
                 yield return Vanish(before & ~now);
@@ -276,7 +276,7 @@ namespace EcoQuest
             if (sky.Count > 0)
                 GoldSparkles.Create(transform.parent, sky, 3, 34f, VanishTime * .6f).transform.SetSiblingIndex(fireworks.transform.GetSiblingIndex() + 1);
 
-            for (float t = 0f; t < VanishTime; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < VanishTime; t += PagePause.Delta)
             {
                 float left = 1f - Mathf.SmoothStep(0f, 1f, t / VanishTime);
                 if (Has(gone, GardenDecor.Flower))
@@ -304,35 +304,35 @@ namespace EcoQuest
                     {
                         if (step == Sprout && i % 2 == 1) continue;        // only some sprouts first
                         StartCoroutine(GrowOne(i, step));
-                        yield return new WaitForSecondsRealtime(GrowStep);
+                        yield return PagePause.Wait(GrowStep);
                     }
-                    yield return new WaitForSecondsRealtime(GrowPause);
+                    yield return PagePause.Wait(GrowPause);
                 }
 
             if (Has(fresh, GardenDecor.Butterfly))         // from the right side, then from the left side
             {
                 butterflies.FlyIn(false);
-                yield return new WaitForSecondsRealtime(1f);
+                yield return PagePause.Wait(1f);
                 butterflies.FlyIn(true);
-                yield return new WaitForSecondsRealtime(2.2f);
+                yield return PagePause.Wait(2.2f);
             }
 
             if (Has(fresh, GardenDecor.Pinwheel))          // grey, then in colour, then they turn
             {
                 pinwheels.gameObject.SetActive(true);
                 pinwheels.Arrive();
-                yield return new WaitForSecondsRealtime(1f);
+                yield return PagePause.Wait(1f);
                 pinwheels.ChangeTo(HomePinwheels.Coloured);
-                yield return new WaitForSecondsRealtime(1.4f);
+                yield return PagePause.Wait(1.4f);
                 pinwheels.ChangeTo(HomePinwheels.Spinning);
-                yield return new WaitForSecondsRealtime(1f);
+                yield return PagePause.Wait(1f);
             }
 
             if (Has(fresh, GardenDecor.Rainbow)) yield return FadeInRainbow();
             if (Has(fresh, GardenDecor.Night))             // it gets dark before the fireworks start
             {
                 night.Go(true, 2.8f);
-                yield return new WaitForSecondsRealtime(3f);
+                yield return PagePause.Wait(3f);
             }
             if (Has(fresh, GardenDecor.Fireworks)) fireworks.gameObject.SetActive(true);
         }
@@ -343,7 +343,7 @@ namespace EcoQuest
             var root = plants[i].root;
             if (hadPlant)
             {
-                for (float t = 0f; t < 0.12f; t += Time.unscaledDeltaTime)      // duck down first
+                for (float t = 0f; t < 0.12f; t += PagePause.Delta)      // duck down first
                 {
                     float k = t / 0.12f;
                     root.localScale = Vector3.Scale(Scale(i, 1f), new Vector3(1f + 0.1f * k, 1f - 0.35f * k, 1f));
@@ -353,7 +353,7 @@ namespace EcoQuest
             Dress(i, step);
             root.localScale = Vector3.zero;
             float start = hadPlant ? 0.6f : 0f;
-            for (float t = 0f; t < GrowTime; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < GrowTime; t += PagePause.Delta)
             {
                 root.localScale = Scale(i, Mathf.LerpUnclamped(start, 1f, Overshoot(t / GrowTime)));
                 yield return null;
@@ -365,7 +365,7 @@ namespace EcoQuest
         {
             rainbow.color = new Color(1f, 1f, 1f, 0f);
             rainbow.gameObject.SetActive(true);
-            for (float t = 0f; t < 1.6f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < 1.6f; t += PagePause.Delta)
             {
                 rainbow.color = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, t / 1.6f));
                 yield return null;
@@ -393,7 +393,7 @@ namespace EcoQuest
         // ---------------- wind ----------------
         void LateUpdate()
         {
-            float t = Time.unscaledTime;
+            float t = PagePause.Now;
             for (int i = 0; i < plants.Count; i++)
             {
                 // a slow wave runs over the garden from left to right, plus a small movement of its own

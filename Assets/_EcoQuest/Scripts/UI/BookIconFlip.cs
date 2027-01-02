@@ -31,7 +31,7 @@ namespace EcoQuest
         {
             if (frames == null || frames.Length == 0) return;
             float cycle = restTime + upTime + hangTime + downTime;
-            t += Time.unscaledDeltaTime;
+            t += PagePause.Delta;
             if (t >= cycle) t -= cycle;
 
             float p;                                   // 0 = flat, 1 = page lifted the most

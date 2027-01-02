@@ -81,12 +81,12 @@ namespace EcoQuest
             if (picture == null) return;
             if (!Mathf.Approximately(amount, target))
             {
-                amount = Mathf.MoveTowards(amount, target, Time.unscaledDeltaTime / time);
+                amount = Mathf.MoveTowards(amount, target, PagePause.Delta / time);
                 Apply();
             }
             if (amount <= 0f) return;
-            DrawStars(Time.unscaledTime);
-            DrawFlies(Time.unscaledTime);
+            DrawStars(PagePause.Now);
+            DrawFlies(PagePause.Now);
         }
 
         void Apply()

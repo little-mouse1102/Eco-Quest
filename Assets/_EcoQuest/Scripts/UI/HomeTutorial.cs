@@ -92,7 +92,7 @@ namespace EcoQuest
             Hide();
             shop = shopStall.OpenForGuide();
             if (shop == null) { Next(); yield break; }
-            yield return new WaitForSecondsRealtime(.55f);
+            yield return PagePause.Wait(.55f);
             if (!active) yield break;
             steps.Insert(step + 1, new Step { target = new[] { shop.SeedCounter }, words = "Your seeds. Clear levels to get more!" });
             steps.Insert(step + 2, new Step { target = new[] { shop.LeaveButton }, words = "Click to go back", clicked = () => StartCoroutine(LeaveShop()) });
@@ -103,7 +103,7 @@ namespace EcoQuest
         {
             Hide();
             shop.Close();
-            yield return new WaitForSecondsRealtime(.45f);
+            yield return PagePause.Wait(.45f);
             if (active) Next();
         }
 
@@ -122,8 +122,8 @@ namespace EcoQuest
             if (Input.GetKeyDown(KeyCode.Escape)) { Finish(); return; }       // skip the guide
 
             // the small mouse blinks, like in Level 1
-            mouseKey.color = Mathf.Sin(Time.unscaledTime * 7f) > 0f ? MouseGold : MouseGreen;
-            mouseJump = Mathf.MoveTowards(mouseJump, 0f, Time.unscaledDeltaTime * 3f);
+            mouseKey.color = Mathf.Sin(PagePause.Now * 7f) > 0f ? MouseGold : MouseGreen;
+            mouseJump = Mathf.MoveTowards(mouseJump, 0f, PagePause.Delta * 3f);
             mouse.localScale = Vector3.one * (MouseSize * (1f + .35f * Mathf.Sin(mouseJump * Mathf.PI)));
         }
 

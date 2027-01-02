@@ -49,7 +49,7 @@ namespace EcoQuest
 
         void Update()
         {
-            wait -= Time.unscaledDeltaTime;
+            wait -= PagePause.Delta;
             if (wait > 0f) return;
             left--;
             if (left > 0) wait = Gap * (.7f + .8f * FireworkLook.Noise(next));
@@ -113,7 +113,7 @@ namespace EcoQuest
         void Update()
         {
             if (Done) return;
-            age += Time.unscaledDeltaTime;
+            age += PagePause.Delta;
             Draw();
         }
 

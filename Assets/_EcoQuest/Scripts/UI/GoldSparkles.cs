@@ -51,7 +51,7 @@ namespace EcoQuest
 
         void Update()
         {
-            age += Time.unscaledDeltaTime;
+            age += PagePause.Delta;
             if (age > end) { Destroy(gameObject); return; }
             for (int i = 0; i < sparks.Count; i++)
             {

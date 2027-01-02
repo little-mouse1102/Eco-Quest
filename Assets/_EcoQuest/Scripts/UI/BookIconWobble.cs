@@ -15,7 +15,7 @@ namespace EcoQuest
         void Update()
         {
             float cycle = restTime + wobbleTime;
-            t += Time.unscaledDeltaTime;
+            t += PagePause.Delta;
             if (t >= cycle) t -= cycle;
 
             float z = 0f;

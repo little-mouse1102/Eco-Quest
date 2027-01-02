@@ -116,7 +116,7 @@ namespace EcoQuest
         {
             if (!ButtonsReady || seedPageStarted || !VictoryState.SeedRewardsAvailable ||
                 VictoryState.SeedRewardAccount != PlayerProfile.AccountName) return;
-            seedPageDelay += Time.unscaledDeltaTime;
+            seedPageDelay += PagePause.Delta;
             if (seedPageDelay < 1.2f) return;
             seedPageStarted = true;
             SeedRewardPage.Show(this);
@@ -267,7 +267,7 @@ namespace EcoQuest
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = PagePause.Delta;
 
             if (!introStarted || anims.Count == 0) return;
             animTime += dt;

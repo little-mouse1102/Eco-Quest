@@ -76,7 +76,7 @@ namespace EcoQuest
         void Update()
         {
             if (!bright) return;
-            age += Time.unscaledDeltaTime;
+            age += PagePause.Delta;
             Draw();
         }
 

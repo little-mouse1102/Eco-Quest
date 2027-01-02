@@ -130,7 +130,7 @@ namespace EcoQuest
         IEnumerator Reveal()
         {
             yield return Swap(true);
-            yield return new WaitForSecondsRealtime(.3f);
+            yield return PagePause.Wait(.3f);
             for (int i = 0; i < rows.Count; i++)
             {
                 int amount = i == 0 ? 10 : 5;
@@ -141,9 +141,9 @@ namespace EcoQuest
                 {
                     int credit = amount / 5;
                     StartCoroutine(FlySeed(start, credit, j));
-                    yield return new WaitForSecondsRealtime(.115f);
+                    yield return PagePause.Wait(.115f);
                 }
-                yield return new WaitForSecondsRealtime(.72f);
+                yield return PagePause.Wait(.72f);
             }
             shown = after;
             balance.text = shown.ToString();
@@ -156,7 +156,7 @@ namespace EcoQuest
         static IEnumerator Pop(RectTransform row)
         {
             var group = row.GetComponent<CanvasGroup>();
-            for (float t = 0f; t < .28f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .28f; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / .28f);
                 group.alpha = k;
@@ -171,7 +171,7 @@ namespace EcoQuest
         IEnumerator Swap(bool toSeeds)
         {
             var seeds = GetComponent<CanvasGroup>();
-            for (float t = 0f; t < .25f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .25f; t += PagePause.Delta)
             {
                 float k = 1f - Mathf.Clamp01(t / .25f);
                 if (toSeeds) foreach (var part in firstStep) part.alpha = k;
@@ -184,7 +184,7 @@ namespace EcoQuest
                 part.gameObject.SetActive(!toSeeds);
             }
             if (!toSeeds) seeds.alpha = 0f;
-            for (float t = 0f; t < .3f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .3f; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / .3f);
                 if (toSeeds) seeds.alpha = k;
@@ -206,7 +206,7 @@ namespace EcoQuest
         {
             var flying = Picture(transform, "FlyingSeed", seed, start, new Vector2(43f, 43f));
             Vector2 end = WalletPlace + new Vector2(WalletSeedX, 0f);
-            for (float t = 0f; t < .65f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .65f; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / .65f);
                 float arc = Mathf.Sin(k * Mathf.PI);
@@ -225,7 +225,7 @@ namespace EcoQuest
         void Update()
         {
             if (wallet == null) return;
-            pulse = Mathf.MoveTowards(pulse, 0f, Time.unscaledDeltaTime * 4.5f);
+            pulse = Mathf.MoveTowards(pulse, 0f, PagePause.Delta * 4.5f);
             wallet.localScale = Vector3.one * (1f + Mathf.Sin(pulse * Mathf.PI) * .065f);
         }
 

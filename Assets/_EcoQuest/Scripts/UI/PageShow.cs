@@ -93,7 +93,7 @@ namespace EcoQuest
         IEnumerator Fade(bool open)
         {
             float time = open ? OpenTime : CloseTime;
-            for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < time; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / time);
                 if (!open) k = 1f - k;

@@ -83,7 +83,7 @@ namespace EcoQuest
         public static IEnumerator Enter(Camera camera, SpriteRenderer gate)
         {
             Vector3 at = gate != null ? camera.WorldToViewportPoint(gate.bounds.center) : new Vector3(.29f, .9f, 0f);
-            for (float t = 0f; t < .6f; t += Time.unscaledDeltaTime)                         // a moment to cheer
+            for (float t = 0f; t < .6f; t += PagePause.Delta)                         // a moment to cheer
             {
                 yield return null;
                 Time.timeScale = 1f;                                                        // the snow of the level goes on falling
@@ -305,7 +305,7 @@ namespace EcoQuest
             }
             while (clock < from + 2.2f)                                  // it is removed when the three steps stand still
             {
-                clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+                clock += Mathf.Min(PagePause.Delta, .05f);
                 yield return null;
             }
             SceneManager.UnloadSceneAsync(gameObject.scene);
@@ -339,7 +339,7 @@ namespace EcoQuest
 
         void Go()
         {
-            clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            clock += Mathf.Min(PagePause.Delta, .05f);
             Draw();
         }
 

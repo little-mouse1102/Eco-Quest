@@ -111,12 +111,12 @@ namespace EcoQuest
 
         void Update()
         {
-            Move(Time.unscaledDeltaTime);
+            Move(PagePause.Delta);
         }
 
         void Move(float dt)
         {
-            float t = Time.unscaledTime;
+            float t = PagePause.Now;
             for (int i = 0; i < flies.Count; i++)
             {
                 var f = flies[i];

@@ -65,14 +65,14 @@ namespace EcoQuest
         {
             if (show == null || !show.IsOpen) return;
             if (Input.GetKeyDown(KeyCode.Escape)) RequestClose();
-            if (closeAt > 0f && Time.unscaledTime >= closeAt) { closeAt = -1f; Close(); }
+            if (closeAt > 0f && PagePause.Now >= closeAt) { closeAt = -1f; Close(); }
             if (toastAt > 0f)
             {
-                float k = Mathf.Clamp01((Time.unscaledTime - toastAt) / 0.25f);
+                float k = Mathf.Clamp01((PagePause.Now - toastAt) / 0.25f);
                 float s = k < 1f ? 0.5f + 0.5f * k + 0.2f * Mathf.Sin(k * Mathf.PI) : 1f;
                 toast.transform.localScale = new Vector3(s, s, 1f);
             }
-            if (avatarHintUntil > 0f && Time.unscaledTime >= avatarHintUntil) { avatarHintUntil = -1f; ResetAvatarTitle(); }
+            if (avatarHintUntil > 0f && PagePause.Now >= avatarHintUntil) { avatarHintUntil = -1f; ResetAvatarTitle(); }
         }
 
         public void Open()
@@ -136,7 +136,7 @@ namespace EcoQuest
             for (int i = 0; i < tiers.Count; i++)
             {
                 yield return UnlockTier(tiers[i]);
-                yield return new WaitForSecondsRealtime(0.18f);
+                yield return PagePause.Wait(0.18f);
             }
             ResetAvatarTitle();
             Refresh();
@@ -170,7 +170,7 @@ namespace EcoQuest
             }
 
             const float dur = 0.85f;
-            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < dur; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / dur);
                 float s = k < 0.45f
@@ -229,7 +229,7 @@ namespace EcoQuest
             if (rootGroup != null) rootGroup.interactable = false;
             ShowToast("Saved!");
             if (Saved != null) Saved();
-            closeAt = Time.unscaledTime + 0.9f;
+            closeAt = PagePause.Now + 0.9f;
         }
 
         void PickAvatar(string species, int tier)
@@ -270,7 +270,7 @@ namespace EcoQuest
             busy = true;
             if (rootGroup != null) rootGroup.interactable = false;
             ShowToast("Unsaved!");
-            closeAt = Time.unscaledTime + 0.9f;
+            closeAt = PagePause.Now + 0.9f;
         }
 
         // problems with the name show right under the name box
@@ -286,7 +286,7 @@ namespace EcoQuest
         {
             avatarTitle.text = s;
             avatarTitle.GetComponent<Outline>().effectColor = Bad;
-            avatarHintUntil = Time.unscaledTime + 2f;
+            avatarHintUntil = PagePause.Now + 2f;
         }
         void ResetAvatarTitle()
         {
@@ -297,7 +297,7 @@ namespace EcoQuest
         }
 
         // "Saved!" pops up in the middle of the window, then the window closes
-        void ShowToast(string text) { toastText.text = text; toast.gameObject.SetActive(true); toast.transform.SetAsLastSibling(); toastAt = Time.unscaledTime; }
+        void ShowToast(string text) { toastText.text = text; toast.gameObject.SetActive(true); toast.transform.SetAsLastSibling(); toastAt = PagePause.Now; }
         void HideToast() { if (toast != null) toast.gameObject.SetActive(false); toastAt = -1f; }
 
         void Refresh()

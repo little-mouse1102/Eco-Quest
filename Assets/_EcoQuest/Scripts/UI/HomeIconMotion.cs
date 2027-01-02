@@ -48,7 +48,7 @@ namespace EcoQuest
 
         void LateUpdate()
         {
-            float t = Time.unscaledTime;
+            float t = PagePause.Now;
 
             if (achievementIcon != null)
             {

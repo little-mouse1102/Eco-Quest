@@ -143,6 +143,12 @@ namespace EcoQuest
                 else if (confirm.activeSelf) confirm.SetActive(false); else Close();
             }
             UpdateGearPosition();
+            PagePause.Hold(this, dim != null && dim.activeSelf);      // while the panel is open, the page behind it stands still
+        }
+
+        void OnDisable()
+        {
+            PagePause.Hold(this, false);                              // never leave a page frozen
         }
 
         void UpdateGearPosition()

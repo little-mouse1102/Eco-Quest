@@ -20,8 +20,6 @@ namespace EcoQuest
         public AudioClip clickSound;
 
         AudioSource audioSource;
-        float timeBefore = 1f;
-        bool paused;
 
         void Awake()
         {
@@ -62,8 +60,7 @@ namespace EcoQuest
 
         void Pause(bool on)
         {
-            if (on && !paused) { timeBefore = Time.timeScale; Time.timeScale = 0f; paused = true; }
-            else if (!on && paused) { Time.timeScale = timeBefore; paused = false; }
+            PagePause.Hold(this, on);
         }
 
         void OnDisable()

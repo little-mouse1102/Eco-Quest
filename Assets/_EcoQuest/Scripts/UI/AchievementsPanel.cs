@@ -127,7 +127,7 @@ namespace EcoQuest
                 unlockFx.Add(tag.gameObject);
             }
             const float dur = 1.05f;
-            for (float t = 0f; t < dur; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < dur; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / dur);
                 float s = k < 0.45f
@@ -454,7 +454,7 @@ namespace EcoQuest
             float e = 0f;
             while (e < time)
             {
-                e += Time.unscaledDeltaTime;
+                e += PagePause.Delta;
                 float k = Mathf.Clamp01(e / time);
                 k = k * k * (3f - 2f * k);
                 float s = Mathf.Lerp(a, b, k);

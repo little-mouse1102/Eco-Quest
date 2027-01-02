@@ -121,8 +121,8 @@ namespace EcoQuest
         IEnumerator PopUp(Wheel w, float delay)
         {
             w.root.localScale = Vector3.zero;
-            yield return new WaitForSecondsRealtime(delay);
-            for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
+            yield return PagePause.Wait(delay);
+            for (float t = 0f; t < 0.5f; t += PagePause.Delta)
             {
                 float k = t / 0.5f - 1f;
                 w.root.localScale = Vector3.one * (1f + 2.7f * k * k * k + 1.7f * k * k);
@@ -147,7 +147,7 @@ namespace EcoQuest
         IEnumerator Colour(Wheel w, float delay)
         {
             w.colouring = true;                // so that it never starts again from grey
-            for (float t = -delay; t < ColourTime; t += Time.unscaledDeltaTime)
+            for (float t = -delay; t < ColourTime; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / ColourTime);
                 SetGrey(w, 1f - Mathf.SmoothStep(0f, 1f, k));
@@ -161,7 +161,7 @@ namespace EcoQuest
 
         void Update()
         {
-            float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            float t = PagePause.Now, dt = PagePause.Delta;
             spin = Mathf.MoveTowards(spin, spinTarget, dt / SpinUpTime);
             for (int i = 0; i < wheels.Count; i++)
             {

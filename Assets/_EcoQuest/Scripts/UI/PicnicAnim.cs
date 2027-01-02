@@ -83,7 +83,7 @@ namespace EcoQuest
                 float holdTime = Mathf.Max(0f, hold[Mathf.Min(idx, hold.Length - 1)]);
                 while (t < holdTime)
                 {
-                    float dt = Time.unscaledDeltaTime;
+                    float dt = PagePause.Delta;
                     t += dt;
 
                     if (jumpHappy)
@@ -206,10 +206,10 @@ namespace EcoQuest
             v.transform.SetAsLastSibling();
             SetA(v, 0f);
             float t = 0f;
-            while (t < inT) { t += Time.unscaledDeltaTime; SetA(v, Mathf.Clamp01(t / inT)); yield return null; }
+            while (t < inT) { t += PagePause.Delta; SetA(v, Mathf.Clamp01(t / inT)); yield return null; }
             yield return WaitReal(keep);
             t = 0f;
-            while (t < outT) { t += Time.unscaledDeltaTime; SetA(v, 1f - Mathf.Clamp01(t / outT)); yield return null; }
+            while (t < outT) { t += PagePause.Delta; SetA(v, 1f - Mathf.Clamp01(t / outT)); yield return null; }
             SetA(v, 0f);
         }
 
@@ -243,7 +243,7 @@ namespace EcoQuest
             float t = 0f;
             while (t < seconds)
             {
-                t += Time.unscaledDeltaTime;
+                t += PagePause.Delta;
                 yield return null;
             }
         }
@@ -257,7 +257,7 @@ namespace EcoQuest
             float t = 0f;
             while (t < dur)
             {
-                t += Time.unscaledDeltaTime;
+                t += PagePause.Delta;
                 float k = Mathf.Clamp01(t / dur);
                 k = k * k * (3f - 2f * k);              // ease in and out
                 SetA(frames[to], k);
@@ -385,7 +385,7 @@ namespace EcoQuest
 
         void LateUpdate()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = PagePause.Delta;
 
             // material only: the girl and the dog breathe, nod and wag their tail inside the picture.
             // The blanket / mat itself never moves (no hop, no sway of the whole group).
@@ -398,7 +398,7 @@ namespace EcoQuest
                 float vis = frames[HappyFrame].color.a;
                 var ti = tail.GetComponent<Image>();
                 if (ti != null) { var c = ti.color; c.a = vis; ti.color = c; }
-                float ang = Mathf.Sin(Time.unscaledTime * wagSpeed * 2f * Mathf.PI) * wagAngle * vis - (1f - vis) * 30f;   // lies down behind the back when hidden
+                float ang = Mathf.Sin(PagePause.Now * wagSpeed * 2f * Mathf.PI) * wagAngle * vis - (1f - vis) * 30f;   // lies down behind the back when hidden
                 tail.localEulerAngles = new Vector3(0f, 0f, ang);
             }
             if (breathMat != null)

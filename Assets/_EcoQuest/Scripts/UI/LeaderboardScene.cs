@@ -319,7 +319,7 @@ namespace EcoQuest
         {
             float t = climbStart < 0f ? -1f : clock - climbStart;
             bool busy = t > 0f && t < PopOut + moveTime + Land + 1f;
-            quiet = Mathf.MoveTowards(quiet, busy ? .3f : 1f, Time.unscaledDeltaTime * (busy ? 3f : 1f));
+            quiet = Mathf.MoveTowards(quiet, busy ? .3f : 1f, PagePause.Delta * (busy ? 3f : 1f));
             if (musicSource != null) musicSource.volume = .68f * GameSettings.Music * quiet;
             foreach (var source in skySounds) if (source != null) source.volume = quiet;
         }
@@ -726,7 +726,7 @@ namespace EcoQuest
                 return;
             }
             if (over != null) over.blocksRaycasts = true;
-            clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            clock += Mathf.Min(PagePause.Delta, .05f);
             while (nextPodium < PodiumTimes.Length && clock >= PodiumTimes[nextPodium])
             {
                 int rank = nextPodium++;
@@ -739,7 +739,7 @@ namespace EcoQuest
             float keys = (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f);
             float end = scroll.content.rect.height - scroll.viewport.rect.height;
             if (keys != 0f && end > 1f)
-                scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(scroll.content.anchoredPosition.y + keys * 460f * Time.unscaledDeltaTime, 0f, end));
+                scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(scroll.content.anchoredPosition.y + keys * 460f * PagePause.Delta, 0f, end));
             Animate();
             Duck();
         }
@@ -815,7 +815,7 @@ namespace EcoQuest
         {
             var dots = sparks.Begin();
             float t = climbStart < 0f ? -1f : clock - climbStart;
-            bump = Mathf.MoveTowards(bump, 0f, Time.unscaledDeltaTime * 6f);
+            bump = Mathf.MoveTowards(bump, 0f, PagePause.Delta * 6f);
             flying.root.gameObject.SetActive(moving && clock > 1f);
             if (climbStart < 0f || t < 0f)
             {

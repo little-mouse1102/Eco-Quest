@@ -179,7 +179,7 @@ namespace EcoQuest
         IEnumerator Fade(bool open)
         {
             float time = open ? .28f : .18f;
-            for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < time; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / time);
                 if (!open) k = 1f - k;
@@ -567,19 +567,19 @@ namespace EcoQuest
         // The lock rattles, opens and fades away; then the decoration slowly gets its full colours.
         IEnumerator Unlock(Slot s)
         {
-            for (float t = 0f; t < .4f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .4f; t += PagePause.Delta)
             {
                 s.lockRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 48f) * 9f);
                 yield return null;
             }
             s.lockRoot.localRotation = Quaternion.identity;
             UiUnlockSound.Play();
-            for (float t = 0f; t < .35f; t += Time.unscaledDeltaTime)       // the bow springs open
+            for (float t = 0f; t < .35f; t += PagePause.Delta)       // the bow springs open
             {
                 if (s.lockBow != null) s.lockBow.localRotation = Quaternion.Euler(0f, 0f, -30f * Mathf.Clamp01(t / .14f));
                 yield return null;
             }
-            for (float t = 0f; t < .45f; t += Time.unscaledDeltaTime)       // and the lock fades away
+            for (float t = 0f; t < .45f; t += PagePause.Delta)       // and the lock fades away
             {
                 s.lockFade.alpha = 1f - Mathf.SmoothStep(0f, 1f, t / .45f);
                 yield return null;
@@ -590,7 +590,7 @@ namespace EcoQuest
             ResetLock(s);
             var middle = s.lockHome + new Vector2(0f, 8f);
             GoldSparkles.Create(s.root, new List<Vector2> { middle + new Vector2(-55f, 0f), middle, middle + new Vector2(55f, 0f) }, 7, 52f, ColourTime * .6f);
-            for (float t = 0f; t < ColourTime; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < ColourTime; t += PagePause.Delta)
             {
                 SetPale(s, Pale * (1f - Mathf.SmoothStep(0f, 1f, t / ColourTime)));
                 yield return null;
@@ -633,7 +633,7 @@ namespace EcoQuest
         // ---------------- little animations ----------------
         void Update()
         {
-            float dt = Time.unscaledDeltaTime, t = Time.unscaledTime;
+            float dt = PagePause.Delta, t = PagePause.Now;
             for (int i = 0; i < slots.Count; i++)
             {
                 var s = slots[i];
@@ -714,7 +714,7 @@ namespace EcoQuest
 
         IEnumerator Bounce(Slot s)
         {
-            for (float t = 0f; t < .45f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .45f; t += PagePause.Delta)
             {
                 s.root.localScale = Vector3.one * (1f + .12f * Mathf.Sin(Mathf.Clamp01(t / .45f) * Mathf.PI));
                 yield return null;
@@ -724,7 +724,7 @@ namespace EcoQuest
 
         IEnumerator Shake(Slot s)
         {
-            for (float t = 0f; t < .3f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .3f; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / .3f);
                 s.root.anchoredPosition = s.home + new Vector2(Mathf.Sin(k * Mathf.PI * 5f) * 9f * (1f - k), 0f);
@@ -741,14 +741,14 @@ namespace EcoQuest
             for (int i = 0; i < 5; i++)
             {
                 StartCoroutine(FlySeed(from, to, i % 2 == 0 ? 1f : -1f));
-                yield return new WaitForSecondsRealtime(.08f);
+                yield return PagePause.Wait(.08f);
             }
         }
 
         IEnumerator FlySeed(Vector2 from, Vector2 to, float side)
         {
             var rt = Picture(room, "PayingSeed", seed, from, new Vector2(44f, 44f)).rectTransform;
-            for (float t = 0f; t < .5f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < .5f; t += PagePause.Delta)
             {
                 float k = Mathf.Clamp01(t / .5f), arc = Mathf.Sin(k * Mathf.PI);
                 rt.anchoredPosition = Vector2.Lerp(from, to, k) + new Vector2(side * 40f * arc, 70f * arc);
