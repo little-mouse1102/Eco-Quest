@@ -7,7 +7,7 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | Fredoka SemiBold (Fredoka-SemiBold.ttf) | Font | Milena Brandão, Hafontia / The Fredoka Project Authors | [fonts.google.com/specimen/Fredoka](https://fonts.google.com/specimen/Fredoka) | SIL OFL 1.1 | UI text, buttons, headings |
 | New Platformer Pack v1.1 — selected sprites, tiles and backgrounds | Visual | Kenney | [kenney.nl/assets/new-platformer-pack](https://kenney.nl/assets/new-platformer-pack) | CC0 1.0 | Level environment and platform art |
 | New Platformer Pack v1.1 — sfx_bump, sfx_gem, sfx_hurt, sfx_magic, sfx_select | Sound | Kenney | [kenney.nl/assets/new-platformer-pack](https://kenney.nl/assets/new-platformer-pack) | CC0 1.0 | Sorting, UI, Login and Ending sounds |
-| Interface Sounds — confirmation_001.ogg, confirmation_002.ogg, confirmation_004.ogg | Sound | Kenney | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0 | Leaderboard rank change (Rank_Move.wav); unlock card; trophy chime |
+| Interface Sounds — confirmation_001.ogg, confirmation_002.ogg, confirmation_004.ogg | Sound | Kenney | [kenney.nl/assets/interface-sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0 | Leaderboard rank change (Rank_Move.wav); unlock card; trophy chime; all seeds collected (SeedsDone.ogg) |
 | Music Jingles — jingles_STEEL10.ogg | Sound | Kenney | [kenney.nl/assets/music-jingles](https://kenney.nl/assets/music-jingles) | CC0 1.0 | Victory reveal chime |
 | Completion sound — gmae.wav | Sound | Brandon Morris (submitted by HaelDB) | [opengameart.org/content/completion-sound](https://opengameart.org/content/completion-sound) | CC0 1.0 / OGA-BY 3.0 | Victory sparkle |
 | dog_barking_mono.wav | Sound | Brandon Morris | [opengameart.org/content/dog-barking-mono](https://opengameart.org/content/dog-barking-mono) | CC0 1.0 | Ashi's warning bark; Story dog bark (26.0–27.5 s) |
@@ -33,7 +33,7 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | MapLevelClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #2569](https://assets.mixkit.co/active_storage/sfx/2569/2569-preview.mp3) | Mixkit SFX Free | Map-level click |
 | TutorialClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1113](https://assets.mixkit.co/active_storage/sfx/1113/1113-preview.mp3) | Mixkit SFX Free | Tutorial / Home click |
 | UnlockNotification.wav | Sound | Mixkit (Envato) | [Mixkit SFX #253](https://assets.mixkit.co/active_storage/sfx/253/253-preview.mp3) | Mixkit SFX Free | Unlock notification |
-| SeedPop.mp3 (“bubble pop 1”) | Sound | nomentero | [freesound.org/people/nomentero/sounds/744139](https://freesound.org/people/nomentero/sounds/744139/) | CC0 1.0 | Seeds landing on the seed reward page |
+| SeedPop.mp3 (“bubble pop 1”) | Sound | nomentero | [freesound.org/people/nomentero/sounds/744139](https://freesound.org/people/nomentero/sounds/744139/) | CC0 1.0 | Seeds landing on the seed reward page and on the notice board |
 | ForestBirdsAmbience.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1210](https://assets.mixkit.co/active_storage/sfx/1210/1210-preview.mp3) | Mixkit SFX Free | Home / Map ambience |
 | VictoryDrums.wav | Sound | Mixkit (Envato) | [Mixkit SFX #555](https://assets.mixkit.co/active_storage/sfx/555/555-preview.mp3) | Mixkit SFX Free | Victory drum loop |
 | LoginWalk.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1921](https://assets.mixkit.co/active_storage/sfx/1921/1921-preview.mp3) | Mixkit SFX Free | Login grass walk |

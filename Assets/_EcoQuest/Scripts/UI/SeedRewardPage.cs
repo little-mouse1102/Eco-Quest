@@ -28,10 +28,7 @@ namespace EcoQuest
         int after;
         int trophyMask;
 
-        // the sound of a seed that lands on the sign: the five seeds of one reward go up in pitch
-        const float PopVolume = .93f;
-        static readonly float[] Notes = { 1f, 1.122f, 1.26f, 1.498f, 1.682f };
-        readonly AudioSource[] pops = new AudioSource[5];
+        SeedSounds sounds;
 
         public static void Show(VictoryScene source)
         {
@@ -51,16 +48,7 @@ namespace EcoQuest
         void Build()
         {
             seed = Resources.Load<Sprite>("Victory/Seed");
-            var pop = Resources.Load<AudioClip>("Victory/SeedPop");
-            for (int i = 0; i < pops.Length; i++)
-            {
-                pops[i] = gameObject.AddComponent<AudioSource>();
-                pops[i].playOnAwake = false;
-                pops[i].spatialBlend = 0f;
-                pops[i].clip = pop;
-                pops[i].pitch = Notes[i];
-                pops[i].volume = PopVolume;
-            }
+            sounds = gameObject.AddComponent<SeedSounds>();
             font = victory.rewardTitle != null ? victory.rewardTitle.font : null;
             if (font == null) font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -147,7 +135,7 @@ namespace EcoQuest
             }
             shown = after;
             balance.text = shown.ToString();
-            if (victory.trophyChime != null) pops[0].PlayOneShot(victory.trophyChime, .7f);
+            sounds.Done();
             total.text = "+" + (after - before) + " seeds added to your collection";
             AddContinue();
         }
@@ -219,7 +207,7 @@ namespace EcoQuest
             shown = Mathf.Min(after, shown + credit);
             balance.text = shown.ToString();
             pulse = 1f;
-            if (pops[note].clip != null) pops[note].Play();
+            sounds.Pop(note);
         }
 
         void Update()

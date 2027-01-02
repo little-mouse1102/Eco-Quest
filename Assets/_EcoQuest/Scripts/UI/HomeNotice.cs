@@ -257,7 +257,8 @@ namespace EcoQuest
             p.seeds += GiftSeeds;
             p.newLevelGift = 1;
             p.Save();
-            UiUnlockSound.Play();
+            var sounds = GetComponent<SeedSounds>();                // the same sounds as on the seed page after Victory
+            if (sounds == null) sounds = gameObject.AddComponent<SeedSounds>();
             giftSeed.gameObject.SetActive(false);
             giftLine.text = GiftSeeds + " seeds claimed!";
             giftLine.fontSize = 42;
@@ -274,7 +275,7 @@ namespace EcoQuest
                 seeds[i] = NewImage(page.transform, "Flying Seed", picture, new Vector2(54f, 54f)).rectTransform;
                 seeds[i].gameObject.SetActive(false);
             }
-            int arrived = 0;
+            int arrived = 0, heard = 0;
             for (float t = 0f; arrived < many && page.IsOpen; t += PagePause.Delta)
             {
                 Vector3 from = giftSeed.position, to = seedPill.GetChild(0).position;
@@ -289,12 +290,14 @@ namespace EcoQuest
                     seeds[i].position = Vector3.Lerp(from, to, k) + Vector3.up * (up * (60f + 16f * (i % 4)) * Mathf.Sin(k * Mathf.PI));
                     seeds[i].localRotation = Quaternion.Euler(0f, 0f, 200f * k + i * 40f);
                 }
+                for (; heard < arrived; heard++) sounds.Pop(heard);
                 string now = (before + GiftSeeds * arrived / many).ToString();
                 if (seedCount.text != now) { seedCount.text = now; pillBounce = 1f; }
                 yield return null;
             }
             foreach (var seed in seeds) Destroy(seed.gameObject);
             seedCount.text = (before + GiftSeeds).ToString();
+            sounds.Done();
 
             SetButton("See Ranking", 330f);
             enter.gameObject.SetActive(true);
