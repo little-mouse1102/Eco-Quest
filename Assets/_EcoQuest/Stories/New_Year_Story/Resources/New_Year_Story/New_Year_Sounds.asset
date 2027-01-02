@@ -1,0 +1,583 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c1e5a90b3d84f6e9a2d41c8f05b7e36, type: 3}
+  m_Name: New_Year_Sounds
+  m_EditorClassIdentifier: 
+  sounds:
+  - name: 'Opening firework 1'
+    time: 0.85
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.5
+    pitch: 1
+    side: -0.3
+    skip: 0.43
+    length: 0
+  - name: 'Opening firework 2'
+    time: 1.8
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.5
+    pitch: 1.04
+    side: 0.3
+    skip: 0.43
+    length: 0
+  - name: 'Opening firework 3'
+    time: 2.75
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.5
+    pitch: 1.08
+    side: -0.3
+    skip: 0.43
+    length: 0
+  - name: 'Opening firework 4'
+    time: 3.7
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.5
+    pitch: 1
+    side: 0.3
+    skip: 0.43
+    length: 0
+  - name: '3 - flies up'
+    time: 32.95
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.35
+    pitch: 1
+    side: 0
+    skip: 0
+    length: 0.85
+  - name: '3 - bursts'
+    time: 33.75
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 0.9
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '3 - deep boom'
+    time: 33.75
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.9
+    pitch: 0.55
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '3 - beep'
+    time: 33.75
+    clip: {fileID: 8300000, guid: 65da4da6648d44359fedcfb1e88cb1a1, type: 3}
+    volume: 0.5
+    pitch: 1
+    side: 0
+    skip: 0
+    length: 0
+  - name: '3 - stars'
+    time: 33.85
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 1
+    pitch: 1
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: '2 - flies up'
+    time: 34.1
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.35
+    pitch: 1
+    side: 0
+    skip: 0
+    length: 0.85
+  - name: '2 - bursts'
+    time: 34.9
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 0.96
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '2 - deep boom'
+    time: 34.9
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.9
+    pitch: 0.55
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '2 - beep'
+    time: 34.9
+    clip: {fileID: 8300000, guid: 65da4da6648d44359fedcfb1e88cb1a1, type: 3}
+    volume: 0.5
+    pitch: 1.12
+    side: 0
+    skip: 0
+    length: 0
+  - name: '2 - stars'
+    time: 35
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 1
+    pitch: 1.07
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: '1 - flies up'
+    time: 35.25
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.35
+    pitch: 1
+    side: 0
+    skip: 0
+    length: 0.85
+  - name: '1 - bursts'
+    time: 36.05
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 1.02
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '1 - deep boom'
+    time: 36.05
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.9
+    pitch: 0.55
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '1 - beep'
+    time: 36.05
+    clip: {fileID: 8300000, guid: 65da4da6648d44359fedcfb1e88cb1a1, type: 3}
+    volume: 0.5
+    pitch: 1.33
+    side: 0
+    skip: 0
+    length: 0
+  - name: '1 - stars'
+    time: 36.15
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 1
+    pitch: 1.13
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: 'Happy - flies up'
+    time: 36.4
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.25
+    pitch: 1.05
+    side: -0.35
+    skip: 0
+    length: 0.85
+  - name: 'New - flies up'
+    time: 36.85
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.25
+    pitch: 1.05
+    side: 0
+    skip: 0
+    length: 0.85
+  - name: 'Happy - bursts'
+    time: 37.2
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 0.8
+    side: -0.35
+    skip: 0.43
+    length: 0
+  - name: 'Happy - deep boom'
+    time: 37.2
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.7
+    pitch: 0.55
+    side: -0.35
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 1'
+    time: 37.2
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1
+    side: -0.6
+    skip: 0.43
+    length: 0
+  - name: 'Happy - stars'
+    time: 37.3
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 0.9
+    pitch: 1
+    side: -0.35
+    skip: 0.19
+    length: 0
+  - name: 'Year - flies up'
+    time: 37.3
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.25
+    pitch: 1.05
+    side: 0.35
+    skip: 0
+    length: 0.85
+  - name: 'Happy New Year - magic'
+    time: 37.35
+    clip: {fileID: 8300000, guid: 94101a1204624858a619c1054db7d407, type: 3}
+    volume: 1
+    pitch: 1
+    side: 0
+    skip: 0.1
+    length: 0
+  - name: 'Side firework 2'
+    time: 37.5
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.05
+    side: 0.6
+    skip: 0.43
+    length: 0
+  - name: 'New - bursts'
+    time: 37.65
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 0.95
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'New - deep boom'
+    time: 37.65
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.7
+    pitch: 0.55
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'New - stars'
+    time: 37.75
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 0.9
+    pitch: 1.19
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: '2027 - flies up'
+    time: 37.8
+    clip: {fileID: 8300000, guid: e324241e0c38d394aa04d2b3683256e1, type: 3}
+    volume: 0.25
+    pitch: 1.05
+    side: 0
+    skip: 0
+    length: 0.85
+  - name: 'Side firework 3'
+    time: 37.8
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.1
+    side: -0.35
+    skip: 0.43
+    length: 0
+  - name: 'Year - bursts'
+    time: 38.1
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 1.02
+    side: 0.35
+    skip: 0.43
+    length: 0
+  - name: 'Year - deep boom'
+    time: 38.1
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.7
+    pitch: 0.55
+    side: 0.35
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 4'
+    time: 38.1
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.15
+    side: 0.35
+    skip: 0.43
+    length: 0
+  - name: 'Year - stars'
+    time: 38.2
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 0.9
+    pitch: 1.27
+    side: 0.35
+    skip: 0.19
+    length: 0
+  - name: 'Side firework 5'
+    time: 38.4
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1
+    side: -0.7
+    skip: 0.43
+    length: 0
+  - name: '2027 - bursts'
+    time: 38.6
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 1
+    pitch: 0.86
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '2027 - deep boom'
+    time: 38.6
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.7
+    pitch: 0.55
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: '2027 - stars'
+    time: 38.7
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 0.9
+    pitch: 1.07
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: 'Side firework 6'
+    time: 38.7
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.05
+    side: 0.7
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 7'
+    time: 39
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.1
+    side: -0.6
+    skip: 0.43
+    length: 0
+  - name: 'Happy New Year - magic again'
+    time: 39.3
+    clip: {fileID: 8300000, guid: 94101a1204624858a619c1054db7d407, type: 3}
+    volume: 0.8
+    pitch: 1.1
+    side: 0
+    skip: 0.1
+    length: 0
+  - name: 'Side firework 8'
+    time: 39.3
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.15
+    side: 0.6
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 9'
+    time: 39.6
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1
+    side: -0.35
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 10'
+    time: 39.9
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.05
+    side: 0.35
+    skip: 0.43
+    length: 0
+  - name: 'Side firework 11'
+    time: 40.2
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.4
+    pitch: 1.1
+    side: -0.7
+    skip: 0.43
+    length: 0
+  - name: 'Words fall - stars'
+    time: 41.2
+    clip: {fileID: 8300000, guid: dd111f043cf449edbe512c48dcc2d134, type: 3}
+    volume: 0.7
+    pitch: 0.9
+    side: 0
+    skip: 0.19
+    length: 0
+  - name: 'Phone buzzes'
+    time: 44.2
+    clip: {fileID: 8300000, guid: d801f3f7ed2b41359142c9e28571dcf8, type: 3}
+    volume: 1
+    pitch: 1
+    side: 0
+    skip: 41.45
+    length: 0.3
+  - name: 'Phone message'
+    time: 44.55
+    clip: {fileID: 8300000, guid: d801f3f7ed2b41359142c9e28571dcf8, type: 3}
+    volume: 1
+    pitch: 1
+    side: 0
+    skip: 41.8
+    length: 0.85
+  - name: 'Evening firework 1'
+    time: 51.25
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 2'
+    time: 52.2
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.05
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 3'
+    time: 53.15
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.1
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 4'
+    time: 54.1
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.15
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 5'
+    time: 55.05
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 6'
+    time: 56
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.05
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 7'
+    time: 56.95
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.1
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 8'
+    time: 57.9
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.15
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 9'
+    time: 58.85
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 10'
+    time: 59.8
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.05
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 11'
+    time: 60.75
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.1
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 12'
+    time: 61.7
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.15
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 13'
+    time: 62.65
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 14'
+    time: 63.6
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.05
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 15'
+    time: 64.55
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.1
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 16'
+    time: 65.5
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.15
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 17'
+    time: 66.45
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1
+    side: 0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 18'
+    time: 67.4
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.05
+    side: 0
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 19'
+    time: 68.35
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.1
+    side: -0.4
+    skip: 0.43
+    length: 0
+  - name: 'Evening firework 20'
+    time: 69.3
+    clip: {fileID: 8300000, guid: a4abe4e651384815a699bc76be4b5367, type: 3}
+    volume: 0.38
+    pitch: 1.15
+    side: 0.4
+    skip: 0.43
+    length: 0

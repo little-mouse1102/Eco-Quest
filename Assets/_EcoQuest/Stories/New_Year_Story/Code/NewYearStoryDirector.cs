@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,13 +18,19 @@ namespace EcoQuest
     {
         public const string SceneName = "New_Year_Story";
         const string LevelScene = "level_new";
-        const float FilmLength = 69.25f;                 // in seconds
+        const float FilmLength = 72f;                 // in seconds
 
         // Follow the actual video end even if the device needed time to prepare it.
         float finishAt = FilmLength + 12f, lastTime;
         protected override float End => broken ? 1f : finishAt;
-        [SerializeField] AudioClip rooftopMusic, rooftopEffects, countdownTick;
-        AudioSource score, foley, fireworkTrack;
+        [SerializeField] AudioClip rooftopMusic, countdownTick;
+        AudioSource score, ticks;
+
+        // the sound effects: every one is a clip of its own, see the file New_Year_Sounds
+        class Voice { public AudioSource source; public float volume, left; }
+        readonly List<Voice> voices = new List<Voice>();
+        NewYearSounds effects;
+        float heard = -1f;                   // the second of the film up to which the sounds have played
         bool audioStarted, exiting;
         float fade = 1f;
 
@@ -39,21 +46,46 @@ namespace EcoQuest
             return source;
         }
 
-        // Both tracks are cut against frame zero of the silent film, not scene load.
+        // The music follows the film, not the loading of the scene. So do the sound effects.
         void UpdateSound()
         {
             if (exiting || broken) fade = Mathf.MoveTowards(fade, 0f, Time.unscaledDeltaTime / .32f);
-            // Keep card, phone, voice and fireworks clearly above the new music bed.
             score.volume = .20f * GameSettings.Music * fade;
-            foley.volume = 1.50f * fade;
-            if (fireworkTrack != null) fireworkTrack.volume = 2.00f * fade;
+            foreach (var voice in voices)
+            {
+                if (!voice.source.isPlaying) continue;
+                voice.left -= Time.unscaledDeltaTime;
+                if (voice.left <= 0f) voice.source.Stop();
+                else voice.source.volume = voice.volume * fade * Mathf.Clamp01(voice.left / .05f);      // a soft end, no click
+            }
             if (exiting || broken || film.frame < 0 || !film.isPlaying) return;
 
             float seconds = (float)film.time;
             Sync(score, seconds, !audioStarted);
-            Sync(foley, seconds, !audioStarted);
-            if (fireworkTrack != null) Sync(fireworkTrack, seconds, !audioStarted);
             audioStarted = true;
+            if (effects == null || seconds <= heard) return;
+            foreach (var sound in effects.sounds)
+                if (sound.clip != null && sound.time > heard && sound.time <= seconds && seconds - sound.time < .5f) Play(sound);
+            heard = seconds;
+        }
+
+        void Play(NewYearSounds.Sound sound)
+        {
+            var voice = voices.Find(v => !v.source.isPlaying);
+            if (voice == null)
+            {
+                voice = new Voice { source = Track(null) };
+                voices.Add(voice);
+            }
+            float skip = Mathf.Clamp(sound.skip, 0f, sound.clip.length - .01f), pitch = Mathf.Max(.1f, sound.pitch);
+            voice.volume = sound.volume;
+            voice.left = sound.length > 0f ? sound.length : (sound.clip.length - skip) / pitch + 1f;
+            voice.source.clip = sound.clip;
+            voice.source.pitch = pitch;
+            voice.source.panStereo = sound.side;
+            voice.source.volume = sound.volume * fade;
+            voice.source.time = skip;
+            voice.source.Play();
         }
 
         static void Sync(AudioSource source, float seconds, bool start)
@@ -73,15 +105,15 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
-            // Keep the New Year story pinned to its current music and foley even if the
+            // Keep the New Year story pinned to its current music even if the
             // scene still has an older serialized AudioClip reference.
             var freshMusic = Resources.Load<AudioClip>("HolidayNewYear");
             if (freshMusic != null) rooftopMusic = freshMusic;
-            var freshFoley = Resources.Load<AudioClip>("NewYearFoley");
-            if (freshFoley != null) rooftopEffects = freshFoley;
             score = Track(rooftopMusic);
-            foley = Track(rooftopEffects);
-            fireworkTrack = Track(Resources.Load<AudioClip>("NewYearFireworks"));
+            ticks = Track(null);
+            effects = Resources.Load<NewYearSounds>("New_Year_Story/New_Year_Sounds");
+            if (effects == null) Debug.LogWarning("The sounds of the New Year film are missing.");
+            else foreach (var sound in effects.sounds) if (sound.clip != null) sound.clip.LoadAudioData();      // ready before the film starts
             film = gameObject.AddComponent<VideoPlayer>();
             film.playOnAwake = false;
             film.isLooping = false;
@@ -111,8 +143,7 @@ namespace EcoQuest
         protected override void OpenNext()
         {
             score.Stop();
-            foley.Stop();
-            if (fireworkTrack != null) fireworkTrack.Stop();
+            foreach (var voice in voices) voice.source.Stop();
             film.Stop();
             StartCoroutine(Countdown());
         }
@@ -167,9 +198,9 @@ namespace EcoQuest
                 number.text = n.ToString();
                 if (countdownTick)
                 {
-                    foley.volume = .62f;
-                    foley.pitch = n == 3 ? 1f : n == 2 ? 1.12246f : 1.33484f;
-                    foley.PlayOneShot(countdownTick);
+                    ticks.volume = .62f;
+                    ticks.pitch = n == 3 ? 1f : n == 2 ? 1.12246f : 1.33484f;
+                    ticks.PlayOneShot(countdownTick);
                 }
                 for (float t = 0; t < 1; t += Time.unscaledDeltaTime)
                 {
