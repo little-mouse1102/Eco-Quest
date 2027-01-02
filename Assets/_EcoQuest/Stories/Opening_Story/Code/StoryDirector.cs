@@ -21,10 +21,14 @@ namespace EcoQuest
         const float End = 36.2f;
         const float WindStart = 1f, WindEnd = 3f;
         const float MusicStart = 3f, MusicEnd = 30f;
-        const float EndingMusicStart = 31f, EndingMusicEnd = End;
+        const float EndingMusicStart = 30f, EndingMusicEnd = End;   // 1 s quiet lead-in before the black thoughts at 31 s
+        const float EndingMusicOffset = 40f;   // start in the climax lead-in
         const float DizzyStart = 4.75f, DizzyEnd = 6.25f;
         const float MagicStart = 11.6f, MagicEnd = 14.4f;
         const float DropStart = 14.4f;
+        const float ItemFallStart = 14f, ItemFallStep = .035f;
+        const float RustleStart = 17.9f, RustleEnd = 21.1f;   // keep it through the black gap; stop when Ashi appears
+        const float RustleFadeIn = 1.5f, RustleFadeOut = 0.4f;
         const float JunkDropEnd = 15.52f, CardboardDropEnd = 15.00f, CanDropEnd = 15.16f;
         const float JunkDropOffset = 0.70f, CardboardDropOffset = 1.81f, CanDropOffset = 4.74f;
         const float SparkStart = 16.7f, SparkEnd = 17.95f;
@@ -37,7 +41,7 @@ namespace EcoQuest
         const float BinDropOffset = 0.09f;
         const float WindFadeIn = 0.15f, WindFadeOut = 0.3f;
         const float MusicFadeIn = 0.4f, MusicFadeOut = 1.5f;
-        const float EndingMusicFadeIn = 0.3f, EndingMusicFadeOut = 1f;
+        const float EndingMusicFadeIn = 1f, EndingMusicFadeOut = 1f;
         const float DizzyFadeIn = 0.05f, DizzyFadeOut = 0.2f;
         const float MagicFadeIn = 0.15f, MagicFadeOut = 0.4f;
         const float SparkFadeIn = 0.02f, SparkFadeOut = 0.08f;
@@ -86,6 +90,8 @@ namespace EcoQuest
         AudioClip windClip, musicClip, dizzyClip, magicClip, sparkClip;
         AudioClip endingMusicClip;
         AudioClip smallJunkClip, cardboardClip, canClip;
+        AudioClip heavyDropClip, glassDropClip;
+        AudioClip rustleClip;
         AudioClip footstepsClip;
         AudioClip barkClip;
         [SerializeField, Range(0f, 1f)] private float windVolume = 1f;
@@ -97,15 +103,23 @@ namespace EcoQuest
         [SerializeField, Range(0f, 1f)] private float smallJunkVolume = .35f;
         [SerializeField, Range(0f, 1f)] private float cardboardVolume = .85f;
         [SerializeField, Range(0f, 1f)] private float canVolume = .22f;
+        [SerializeField, Range(0f, 1f)] private float heavyDropVolume = .65f;
+        [SerializeField, Range(0f, 1f)] private float glassDropVolume = .55f;
+        [SerializeField, Range(0f, 1f)] private float rustleVolume = .30f;
         [SerializeField, Range(0f, 1f)] private float footstepsVolume = 1f;
         [SerializeField, Range(0f, 1f)] private float barkVolume = .7f;
         [SerializeField, Range(0f, 1f)] private float binDropVolume = .25f;
         AudioSource windSource, musicSource, dizzySource, magicSource, sparkSource;
         AudioSource endingMusicSource;
         AudioSource smallJunkSource, cardboardSource, canSource;
+        AudioSource dropFxSource;
         AudioSource tayinFootstepsSource, ashiFootstepsSource, lateFootstepsSource;
         AudioSource barkSource;
         AudioSource binDropSource;
+        AudioSource rustleSource;
+        struct DropCue { public float time; public AudioClip clip; public float volume; }
+        readonly List<DropCue> dropCues = new List<DropCue>();
+        int nextDropCue;
         float clock;
         int frames;
         bool finished;
@@ -120,13 +134,16 @@ namespace EcoQuest
             var library = Resources.Load<StoryAudioLibrary>("StoryAudioLibrary");
             windClip = FindClip(library, "short wind sound");
             musicClip = FindClip(library, "i_want_to_go_home");
-            endingMusicClip = FindClip(library, "Elevate Inspirate");
+            endingMusicClip = FindClip(library, "leberch-heartwarming-story-519358");
             dizzyClip = FindClip(library, "413390__flood-mix__dizzy");
             magicClip = FindClip(library, "519415__iridiuss__magical-focus-energy");
             sparkClip = FindClip(library, "880770__qvantor__cartoon-wink-sparkle");
             smallJunkClip = FindClip(library, "174631__altfuture__small-junk-dropped");
             cardboardClip = FindClip(library, "215474__thewavlab__cardboardboxes_02");
             canClip = FindClip(library, "875198__cb9382__empty-metal-can-falling-on-mic");
+            heavyDropClip = FindClip(library, "mixkit-wood-hard-hit-2182");
+            glassDropClip = FindClip(library, "mixkit-glass-break-with-hammer-thud-759");
+            rustleClip = FindClip(library, "freesound_community-empty_trash_bag_rustling-34486");
             footstepsClip = FindClip(library, "800337__foleymakers__foley-footsteps-grass-foley-makers");
             barkClip = FindClip(library, "dog_barking_mono");
             PrepareClip(windClip);
@@ -138,6 +155,9 @@ namespace EcoQuest
             PrepareClip(smallJunkClip);
             PrepareClip(cardboardClip);
             PrepareClip(canClip);
+            PrepareClip(heavyDropClip);
+            PrepareClip(glassDropClip);
+            PrepareClip(rustleClip);
             PrepareClip(footstepsClip);
             PrepareClip(barkClip);
 #if UNITY_EDITOR
@@ -145,6 +165,7 @@ namespace EcoQuest
                 + ", clips=" + ClipState(windClip) + "/" + ClipState(musicClip) + "/"
                 + ClipState(dizzyClip) + "/" + ClipState(magicClip) + "/" + ClipState(sparkClip)
                 + "/" + ClipState(smallJunkClip) + "/" + ClipState(cardboardClip) + "/" + ClipState(canClip)
+                + "/" + ClipState(heavyDropClip) + "/" + ClipState(glassDropClip)
                 + "/" + ClipState(footstepsClip) + "/" + ClipState(barkClip) + "/" + ClipState(endingMusicClip));
 #endif
             foreach (var folder in new[] { "Shared_Story", "Opening_Story" })
@@ -196,6 +217,10 @@ namespace EcoQuest
             canSource.playOnAwake = false;
             canSource.clip = canClip;
             canSource.spatialBlend = 0f;
+            dropFxSource = gameObject.AddComponent<AudioSource>();
+            dropFxSource.playOnAwake = false;
+            dropFxSource.spatialBlend = 0f;
+            BuildDropCues();
             tayinFootstepsSource = gameObject.AddComponent<AudioSource>();
             tayinFootstepsSource.playOnAwake = false;
             tayinFootstepsSource.clip = footstepsClip;
@@ -216,6 +241,11 @@ namespace EcoQuest
             binDropSource.playOnAwake = false;
             binDropSource.clip = canClip;
             binDropSource.spatialBlend = 0f;
+            rustleSource = gameObject.AddComponent<AudioSource>();
+            rustleSource.playOnAwake = false;
+            rustleSource.clip = rustleClip;
+            rustleSource.loop = true;
+            rustleSource.spatialBlend = 0f;
             BuildWords();
             DrawStory(0f);
         }
@@ -238,6 +268,8 @@ namespace EcoQuest
                 FadeOutSource(lateFootstepsSource);
                 FadeOutSource(barkSource);
                 FadeOutSource(binDropSource);
+                FadeOutSource(rustleSource);
+                if (dropFxSource != null) dropFxSource.Stop();
                 return;
             }
             frames++;
@@ -316,13 +348,89 @@ namespace EcoQuest
             return clip == null ? "missing" : clip.loadState.ToString();
         }
 
+        // Heavy objects use the wood hit when their individual picture reaches the ground.
+        // Glass bottles use the glass-break clip at their own hit time; the existing generic
+        // small-junk / cardboard / can beds remain underneath.
+        void BuildDropCues()
+        {
+            dropCues.Clear();
+            nextDropCue = 0;
+            for (int i = 0; i < Items.Length; i++)
+            {
+                var it = Items[i];
+                AudioClip clip = null;
+                float volume = 0f;
+                if (it.pic == "Trash_boxf" || it.pic.EndsWith("tire"))
+                {
+                    clip = heavyDropClip; volume = heavyDropVolume;
+                }
+                else if (it.pic.Contains("bottle"))
+                {
+                    clip = glassDropClip; volume = glassDropVolume;
+                }
+                if (clip == null) continue;
+
+                float fall = ItemFallStart + i * ItemFallStep;
+                float hit = fall + Mathf.Sqrt(2f * it.rise / 2600f);
+                dropCues.Add(new DropCue { time = hit, clip = clip, volume = volume });
+            }
+            dropCues.Sort((a, b) => a.time.CompareTo(b.time));
+        }
+
+        void PlayDropCues()
+        {
+            if (dropFxSource == null) return;
+            while (nextDropCue < dropCues.Count && clock >= dropCues[nextDropCue].time)
+            {
+                var cue = dropCues[nextDropCue];
+                if (cue.clip == null)
+                {
+                    nextDropCue++;
+                    continue;
+                }
+                if (cue.clip.loadState != AudioDataLoadState.Loaded)
+                {
+                    if (cue.clip.loadState != AudioDataLoadState.Loading) cue.clip.LoadAudioData();
+                    break;
+                }
+                nextDropCue++;
+                dropFxSource.PlayOneShot(cue.clip, cue.volume);
+            }
+        }
+
+        // The bag rustle starts under the "Clink... clank..." noise, slowly comes in, then
+        // fades out with the picture before the black thoughts section.
+        void SyncRustle()
+        {
+            if (rustleSource == null) return;
+            if (rustleClip == null || clock < RustleStart || clock >= RustleEnd)
+            {
+                if (rustleSource.isPlaying) rustleSource.Stop();
+                return;
+            }
+            if (rustleClip.loadState != AudioDataLoadState.Loaded)
+            {
+                if (rustleClip.loadState != AudioDataLoadState.Loading) rustleClip.LoadAudioData();
+                if (rustleSource.isPlaying) rustleSource.Stop();
+                return;
+            }
+            if (!rustleSource.isPlaying)
+            {
+                rustleSource.time = 0f;
+                rustleSource.Play();
+            }
+            float fadeIn = Mathf.Clamp01((clock - RustleStart) / RustleFadeIn);
+            float fadeOut = Mathf.Clamp01((RustleEnd - clock) / RustleFadeOut);
+            rustleSource.volume = rustleVolume * fadeIn * fadeOut;
+        }
+
         void UpdateStoryAudio()
         {
             SyncClip(windSource, windClip, WindStart, WindEnd, windVolume, WindFadeIn, WindFadeOut);
             float musicGain = musicVolume * GameSettings.Music * MusicGainAt(clock);
             SyncClip(musicSource, musicClip, MusicStart, MusicEnd, musicGain, MusicFadeIn, MusicFadeOut);
             float endingMusicGain = endingMusicVolume * GameSettings.Music;
-            SyncClip(endingMusicSource, endingMusicClip, EndingMusicStart, EndingMusicEnd, endingMusicGain, EndingMusicFadeIn, EndingMusicFadeOut);
+            SyncClip(endingMusicSource, endingMusicClip, EndingMusicStart, EndingMusicEnd, endingMusicGain, EndingMusicFadeIn, EndingMusicFadeOut, EndingMusicOffset);
             SyncClip(dizzySource, dizzyClip, DizzyStart, DizzyEnd, dizzyVolume, DizzyFadeIn, DizzyFadeOut);
             SyncClip(magicSource, magicClip, MagicStart, MagicEnd, magicVolume, MagicFadeIn, MagicFadeOut);
             SyncClip(sparkSource, sparkClip, SparkStart, SparkEnd, sparkVolume, SparkFadeIn, SparkFadeOut);
@@ -334,6 +442,8 @@ namespace EcoQuest
             SyncClip(lateFootstepsSource, footstepsClip, LateFootstepsStart, LateFootstepsEnd, footstepsVolume, FootstepsFadeIn, FootstepsFadeOut, LateFootstepsOffset);
             SyncClip(barkSource, barkClip, BarkStart, BarkEnd, barkVolume, BarkFadeIn, BarkFadeOut);
             SyncClip(binDropSource, canClip, BinDropStart, BinDropEnd, binDropVolume, BinDropFadeIn, BinDropFadeOut, BinDropOffset);
+            PlayDropCues();
+            SyncRustle();
         }
 
         // lower the music under the dizzy effect, then bring it back up
@@ -604,7 +714,7 @@ namespace EcoQuest
                     float a = Part(t, 11.4f + i * 0.09f, 13.9f + i * 0.04f);
                     up = it.rise * (1f - Mathf.Pow(1f - a, 2.2f)) + 8f * Mathf.Sin(t * 4f + i * 1.7f) * Mathf.Min(1f, a * 3f);
                     turn = a * (i % 2 == 1 ? 28f : -28f) * Mathf.Sin(t * 1.1f + i);
-                    float fall = 14f + i * 0.035f;
+                    float fall = ItemFallStart + i * ItemFallStep;
                     if (t > fall)
                     {
                         float time = Mathf.Sqrt(2f * it.rise / 2600f), k = t - fall;
