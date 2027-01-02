@@ -18,6 +18,7 @@ namespace EcoQuest
         public int piecesPerBurst = 26;
         public float launchFrom = -6.5f;     // where the rocket starts (below the screen)
         public int order = 2;
+        public bool useNightColors;          // soft, light colours for the dark ending sky
         public AudioClip popSound;
         public float popVolume = 0.35f;
         public bool playing;
@@ -80,7 +81,7 @@ namespace EcoQuest
             Vector3 start = new Vector3(target.x, launchFrom, 0f);
             if (launchSound != null) audioSource.PlayOneShot(launchSound, 0.25f);
             float t = 0f, time = UnityEngine.Random.Range(0.85f, 1.15f), trail = 0f, wob = UnityEngine.Random.Range(0f, 6f);
-            var rocket = FlyingPiece.Spawn(Dot(), start, 0.26f, order + 1, transform);
+            var rocket = FlyingPiece.Spawn(Dot(), start, 0.26f, order, transform);
             rocket.enabled = false;                                        // moved by this script, not by itself
             var rsr = rocket.GetComponent<SpriteRenderer>();
             rsr.color = rocketColor;
@@ -119,7 +120,7 @@ namespace EcoQuest
             go.transform.position = at;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = Dot();
-            sr.sortingOrder = order + 1;
+            sr.sortingOrder = order;
             for (float t = 0f; t < 0.22f; t += Time.deltaTime)
             {
                 float k = t / 0.22f;
@@ -179,7 +180,9 @@ namespace EcoQuest
             for (float t = 0f; t < FireworkLook.Life; t += Time.deltaTime)
             {
                 dots.Clear();
-                FireworkLook.Burst(dots, Vector2.zero, radius, t, FireworkLook.Outside(color), FireworkLook.Inside(color), true);
+                Color outside = useNightColors ? FireworkLook.NightOutside(color) : FireworkLook.Outside(color);
+                Color inside = useNightColors ? FireworkLook.NightInside(color) : FireworkLook.Inside(color);
+                FireworkLook.Burst(dots, Vector2.zero, radius, t, outside, inside, true);
                 Fill(mesh, dots);
                 yield return null;
             }

@@ -1491,7 +1491,8 @@ MonoBehaviour:
   interval: 0.9
   piecesPerBurst: 0
   launchFrom: -6.5
-  order: 2
+  order: 1
+  useNightColors: 1
   popSound: {fileID: 8300000, guid: beede8208012df6449f2170cd51020ba, type: 3}
   popVolume: 0.35
   playing: 0

@@ -19,15 +19,16 @@ MonoBehaviour:
   wash: {fileID: 8300000, guid: 3c25d6ee2531f4d42b89ab0ba6dec1a4, type: 3}
   splash: {fileID: 8300000, guid: 76dd3453e1420bb4b98fd7db9ef6eb4d, type: 3}
   meteor: {fileID: 8300000, guid: dd73b94c5ca24d0092c82c3f44acc9e1, type: 3}
-  stones: {fileID: 8300000, guid: 8d75fc47191246c7a3f85893c683faea, type: 3}
-  portalOut: {fileID: 8300000, guid: 5fce9306c362426c8d435f81c53eaf32, type: 3}
+  shootingStar: {fileID: 8300000, guid: c6bdaf42274a42b49389cd12c4031872, type: 3}
+  stones: {fileID: 8300000, guid: 2242c7eb55b04cfab23d1d6a0a4a096f, type: 3}
+  portalOut: {fileID: 8300000, guid: 4406a6c1f5424636af84198aa28efd25, type: 3}
   bigJump: {fileID: 8300000, guid: e214aa509efb4766b371d32e3ac272bb, type: 3}
   beforeMusic: {fileID: 8300000, guid: 654a5cafb1602da4eaaa3b31a5a4e30d, type: 3}
   afterMusic: {fileID: 8300000, guid: 39a89203395e8ea4f89bc176cae7adfa, type: 3}
   beachBeforeMusic: {fileID: 8300000, guid: b65ea9f10526ac14589118cca9524286, type: 3}
   beachAfterMusic: {fileID: 8300000, guid: 7e55ed3fbab5e294ca15303118954d68, type: 3}
   portalBeforeMusic: {fileID: 8300000, guid: b6eb35775c156834691229a3fc46153d, type: 3}
-  portalAfterMusic: {fileID: 8300000, guid: 556437578e56fd44facae5f8eae7246d, type: 3}
+  portalAfterMusic: {fileID: 8300000, guid: 09a93d12d21e4c9dbea05c9eaff91ec4, type: 3}
   softStep: {fileID: 8300000, guid: b2371b97f64e4ba18cd62b4988901091, type: 3}
   sandStep: {fileID: 8300000, guid: f83bd2417aa04c13a80214f485ddd01e, type: 3}
   jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
@@ -46,4 +47,4 @@ MonoBehaviour:
   softAww: {fileID: 8300000, guid: aed20807322a4284a6b8921d1fe9fbef, type: 3}
   yay: {fileID: 8300000, guid: b0a6e2b5a8b7459eb541a0d4653f552f, type: 3}
   woohoo: {fileID: 8300000, guid: d46bf042bdad4571a52382471348bcd4, type: 3}
-  wow: {fileID: 8300000, guid: 3a03bbf9c4fc4434bb637e3ffbce4e15, type: 3}
+  wow: {fileID: 8300000, guid: 3bf199f9c55e46168f78cafe1da1720a, type: 3}

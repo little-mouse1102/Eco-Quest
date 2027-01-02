@@ -17,7 +17,7 @@ namespace EcoQuest
 
         StorySceneSoundBank clips;
         AudioSource sea, gulls, wind, birds, music;
-        AudioSource feet, magic, sparkle, bark, splash, wash, meteor, stones, portalOut, bigJump;
+        AudioSource feet, magic, sparkle, bark, splash, wash, meteor, stones, portalOut, bigJump, shootingStar;
         AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, cheerFx;
         AudioSource colorWhooshFx, trashPopFx, lifeBellsFx;
         float previous = -10f, voiceUntil = -1f;
@@ -169,7 +169,7 @@ namespace EcoQuest
             Add(.9f, Kind.Bubble); Add(1.04f, Kind.Cheer, .88f);
             Add(2.8f, Kind.Turn, .45f);
             Add(5.1f, Kind.Turn, .4f);
-            Add(9.2f, Kind.Bubble, .9f); Add(9.34f, Kind.Yay, .84f);
+            Add(9.2f, Kind.Bubble, .9f); Add(9.34f, Kind.Wow, .84f);
             Add(13.2f, Kind.Bubble, .7f);
             Add(19.2f, Kind.Bubble, .7f);
             Add(20.4f, Kind.Bubble, .28f, 1f);
@@ -252,6 +252,7 @@ namespace EcoQuest
             splash = Source(clips.splash, false);
             wash = Source(clips.wash, false);
             meteor = Source(clips.meteor, false);
+            shootingStar = Source(clips.shootingStar, false);
             stones = Source(clips.stones, false);
             portalOut = Source(clips.portalOut, false);
             bigJump = Source(clips.bigJump, false);
@@ -337,9 +338,11 @@ namespace EcoQuest
             float musicLevel = (After ? .19f : .18f) * (speaking ? .58f : 1f);
             if (scene == StoryScene.PortalAfter)
             {
-                // quiet while the sky is dark, then back with her power
+                // quiet while the sky is dark; the new full-ensemble music enters only
+                // after colour returns, fading in slowly with her power.
                 float dark = Ramp(t, 5.2f, 6.2f) * (1f - Ramp(t, 11.9f, 12.8f));
                 musicLevel *= Mathf.Lerp(1f, .45f, dark);
+                musicLevel *= Ramp(t, 11.9f, 15f);
             }
             Bed(music, musicLevel * GameSettings.Music * otherFade);
 
@@ -354,12 +357,17 @@ namespace EcoQuest
             colorWhooshFx.volume = (After ? .18f : .12f) * otherFade; trashPopFx.volume = .18f * otherFade;
             lifeBellsFx.volume = .24f * otherFade;
             splash.volume = .34f * otherFade; wash.volume = .30f * otherFade;
-            meteor.volume = .30f * otherFade; stones.volume = .22f * otherFade;
+            meteor.volume = .30f * otherFade; shootingStar.volume = .28f * otherFade;
+            // Use the selected shot-light stone energy while the stones return.
+            float stonesTail = scene == StoryScene.PortalAfter
+                ? 1f - Mathf.SmoothStep(0f, 1f, Ramp(t, 17.9f, 18.3f)) : 1f;
+            stones.volume = .40f * stonesTail * otherFade;
             // The portal recording swells about two seconds in, directly under the worlds-connected line.
             // Keep its opening breath, then let it fade away before that quiet dialogue moment.
             float portalTail = scene == StoryScene.PortalAfter
                 ? 1f - Mathf.SmoothStep(0f, 1f, Ramp(t, 19.15f, 20.15f)) : 1f;
             portalOut.volume = (scene == StoryScene.PortalAfter ? .13f : .24f) * portalTail * otherFade;
+            if (scene == StoryScene.PortalAfter && t >= 18.3f && stones.isPlaying) stones.Stop();
             if (scene == StoryScene.PortalAfter && t >= 20.15f && portalOut.isPlaying) portalOut.Stop();
             bigJump.volume = .30f * otherFade;
             // the after-stories bark louder, and the rest of the scene steps back for it
@@ -394,9 +402,10 @@ namespace EcoQuest
                 {
                     if (Cross(t, 2.8f)) Cue(magic);
                     // three lights fall from the sky into her hands
-                    if (Cross(t, 6.3f)) Cue(sparkle);
-                    if (Cross(t, 7f)) Cue(sparkle);
-                    if (Cross(t, 7.7f)) Cue(sparkle);
+                    if (Cross(t, 6.3f)) { shootingStar.pitch = .96f; Cue(shootingStar); }
+                    if (Cross(t, 7f)) { shootingStar.pitch = 1f; Cue(shootingStar); }
+                    if (Cross(t, 7.7f)) { shootingStar.pitch = 1.04f; Cue(shootingStar); }
+                    // keep the original bright impact at the hands
                     if (Cross(t, 7.25f)) Cue(meteor);
                     if (Cross(t, 7.95f)) Cue(meteor);
                     if (Cross(t, 8.65f)) Cue(meteor);

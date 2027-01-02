@@ -13,6 +13,7 @@ namespace EcoQuest
         public AudioClip wash, splash;
         // the portal
         public AudioClip meteor, stones, portalOut, bigJump;
+        public AudioClip shootingStar;
         // music
         public AudioClip beforeMusic, afterMusic;
         // the Level 3 and Level 4 stories each have their own tracks

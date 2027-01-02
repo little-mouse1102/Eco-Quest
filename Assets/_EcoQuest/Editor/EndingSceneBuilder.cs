@@ -53,7 +53,8 @@ namespace EcoQuest
             fw.sparks = LoadAll(Art + "Sparks");
             fw.flash = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "Firework_Burst.png");
             fw.popSound = AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "sfx_gem.ogg");
-            fw.order = 2;
+            fw.order = 1;                             // behind the portal stones and characters
+            fw.useNightColors = true;                 // soft, light colours for the ending
             fw.bursts = LoadAll(Art + "Fireworks");     // the five drawn fireworks
             fw.piecesPerBurst = 0;                        // no extra flying sparks, only the drawn burst
 
