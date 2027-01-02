@@ -49,6 +49,7 @@ namespace EcoQuest
         }
 
         readonly List<Event> events = new List<Event>();
+        readonly List<float> walkContacts = new List<float>();
 
         void Add(float time, Kind kind, float gain = 1f, float pitch = 1f, float pan = 0f)
         { events.Add(new Event(time, kind, gain, pitch, pan)); }
@@ -95,6 +96,21 @@ namespace EcoQuest
             foreach (var at in times)
                 if (at.x - last >= .10f)
                 { Add(at.x, Kind.Vanish, .52f, 1.18f + (at.x - start) * .07f, at.y); last = at.x; }
+        }
+
+        void MakeWalkContacts()
+        {
+            walkContacts.Clear();
+            if (After) return;
+            float targetX = scene == StoryScene.BeachBefore ? 820f : 882f;
+            int last = -1;
+            for (float t = ArriveStory.WalkStart; t <= ArriveStory.WalkEnd; t += .002f)
+            {
+                int frame = ArriveStory.WalkFrameAt(t, targetX);
+                if (frame != last && (frame == ArriveStory.WalkContactA || frame == ArriveStory.WalkContactB))
+                    walkContacts.Add(t);
+                last = frame;
+            }
         }
 
         void MakeEvents()
@@ -229,7 +245,7 @@ namespace EcoQuest
             else if (scene == StoryScene.PortalAfter && clips.portalAfterMusic != null) musicClip = clips.portalAfterMusic;
             music = Source(musicClip, true);
 
-            feet = Source(clips.softStep, false);
+            feet = Source(scene == StoryScene.BeachBefore && clips.sandStep != null ? clips.sandStep : clips.softStep, false);
             magic = Source(clips.magic, false);
             sparkle = Source(clips.sparkle, false);
             bark = Source(clips.bark, false);
@@ -253,6 +269,7 @@ namespace EcoQuest
             lifeBellsFx = Source(clips.lifeBells, false);
 
             MakeEvents();
+            MakeWalkContacts();
         }
 
         bool Cross(float t, float cue) { return previous < cue && t >= cue; }
@@ -310,9 +327,9 @@ namespace EcoQuest
             // ---------- the walk-in ----------
             feet.volume = .30f * otherFade;
             if (!After && leaving < 0f)
-                for (int i = 0; i < 10; i++)
-                    if (Cross(t, .43f + i * .30f))
-                    { feet.pitch = i % 2 == 0 ? 1f : .97f; Cue(feet); }
+                foreach (float at in walkContacts)
+                    if (Cross(t, at))
+                    { feet.pitch = Mathf.RoundToInt(at * 10f) % 2 == 0 ? 1f : .97f; Cue(feet); }
             if ((After || t >= 3.45f || leaving >= 0f) && feet.isPlaying) feet.Stop();
 
             // ---------- the music ----------

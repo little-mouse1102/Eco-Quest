@@ -1,5 +1,8 @@
 # Level 3 (beach) story sound effects
 
+New Before Level 3 beach footsteps:
+- TayinSandStep.mp3: "Short sharp footstep on sand" from Soundinator, source "Fantozzi's Footsteps (Grass/Sand & Stone)" by qubodup on OpenGameArt, CC0 1.0. 0.3 s, used only for Tayin's walk-in in Before_Level3_Story.
+
 New background beds, downloaded from Pixabay (Pixabay Content License - free for commercial use, no attribution required):
 - BeachSeaGentle.mp3: "Sea gently lapping waves far away" by JonathanSlatterM, 1:15. Gentle, warm sea for both beach stories; quiet and a little dull in Before_Level3_Story, fuller in After_Level3_Story, with a swell under the big wave.
 - BeachSeagulls.mp3: "Seagulls by the sea", 3:14. Soft distant gulls that come in with the clean blue sea in After_Level3_Story.
