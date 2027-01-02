@@ -15303,6 +15303,11 @@ MonoBehaviour:
   walkSfx: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
   walkVolume: 1
   pushingPose: {fileID: 21300000, guid: 68444b680aee50edb70f8049e79f15c4, type: 3}
+  pushingFrames:
+  - {fileID: 21300000, guid: d031676a87cd4dce8ca6c2558b4a98c7, type: 3}
+  - {fileID: 21300000, guid: 6a446868cd844742bce701f78e918905, type: 3}
+  - {fileID: 21300000, guid: a98fbddf190e40d1b786220a6842bb9e, type: 3}
+  - {fileID: 21300000, guid: d5e7c9ae6a294a33b12336ce296169dd, type: 3}
 --- !u!114 &1583
 MonoBehaviour:
   m_ObjectHideFlags: 0

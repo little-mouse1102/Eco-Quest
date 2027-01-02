@@ -23530,6 +23530,7 @@ MonoBehaviour:
   walkSfx: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
   walkVolume: 1
   pushingPose: {fileID: 0}
+  pushingFrames: []
 --- !u!114 &1884
 MonoBehaviour:
   m_ObjectHideFlags: 0
