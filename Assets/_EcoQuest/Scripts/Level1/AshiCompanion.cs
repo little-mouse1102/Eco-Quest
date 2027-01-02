@@ -211,6 +211,13 @@ namespace EcoQuest
             var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
             Vector2 safe = origin;
             float surfaceY = origin.y;
+            float footOffset = .025f;
+            if (grounded && FloorAt(origin.x, origin.y, out var originFloor))
+                footOffset = origin.y - originFloor.point.y;
+            // The visual feet sit slightly lower than the old .025 clearance. Keep the
+            // obstacle probe at its original clearance above the floor, otherwise the
+            // box intersects the platform itself and SafeOffset returns the origin.
+            float obstacleLift = Mathf.Max(0f, .025f - footOffset);
             int steps = Mathf.CeilToInt(Mathf.Abs(offset) / .06f);
             for (int i = 1; i <= steps; i++)
             {
@@ -219,12 +226,12 @@ namespace EcoQuest
                 {
                     if (!FloorAt(point.x, surfaceY, out var floor)) break;
                     surfaceY = floor.point.y;
-                    point.y = floor.point.y + .025f;
+                    point.y = floor.point.y + footOffset;
                     if (Mathf.Abs(point.y - origin.y) > .45f) break;
                     // Keep the uphill paw above a tilting deck.
                     point.y += Mathf.Abs(floor.normal.x) * width * .5f / floor.normal.y;
                 }
-                Vector2 centre = point + Vector2.up * (height * .5f);
+                Vector2 centre = point + Vector2.up * (height * .5f + obstacleLift);
                 if (Physics2D.OverlapBox(centre, new Vector2(width, height), 0f, filter, obstacles) > 0) break;
                 safe = point;
             }
@@ -239,7 +246,7 @@ namespace EcoQuest
             var sample = new TrailPoint
             {
                 time = Time.time,
-                feet = new Vector2(bounds.center.x, bounds.min.y + .025f),
+                feet = new Vector2(bounds.center.x, bounds.min.y - .015f),
                 ladder = player.IsOnLadder,
                 grounded = player.IsGrounded && !player.IsOnLadder,
                 rising = !player.IsGrounded && player.VerticalSpeed > .1f,
@@ -294,7 +301,10 @@ namespace EcoQuest
             // Only correct an obstructed interpolation. An open ledge is a valid
             // part of the trail, even after Tayin has landed on another floor.
             var filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = groundMask };
-            if (!state.ladder && Physics2D.OverlapBox(paw + Vector2.up * (height * .5f),
+            // Keep this obstacle probe at its old clearance. The feet were lowered by
+            // .04m for visual contact; without this the probe hits the floor itself and
+            // bypasses the MoveTowards interpolation on every frame.
+            if (!state.ladder && Physics2D.OverlapBox(paw + Vector2.up * (height * .5f + .04f),
                 new Vector2(width, height), 0f, filter, obstacles) > 0)
             {
                 Vector2 corrected = SafeOffset(target, paw.x - target.x, false, width);
