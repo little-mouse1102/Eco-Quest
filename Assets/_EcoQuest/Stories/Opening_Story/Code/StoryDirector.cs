@@ -626,16 +626,22 @@ namespace EcoQuest
                     rot: 80f + 300f * a, alpha: 1f - Part(t, atBin + 0.8f, atBin + 0.95f), shadow: false);
             }
 
-            if (t < atBin + 0.1f) Draw("Ashi_Walk_" + (Mathf.FloorToInt((t - 21.1f) / 0.62f * 16f) % 16).ToString("00"), ashiX, ground, ashi);
+            if (t < atBin + 0.1f)
+            {
+                // The opening uses its own walk cycle: Ashi is muddy and carrying the bottle.
+                float walkTime = Mathf.Clamp(t - 21.1f, 0f, atBin - 21.1f);
+                int frame = Mathf.FloorToInt(walkTime / 0.16f) % 6;
+                Draw("Opening_Ashi_Walk_" + frame.ToString("00"), ashiX, ground, ashi);
+            }
             else if (t < 26f)
             {
                 float j = Part(t, atBin + 0.1f, atBin + 0.5f);
-                Draw("Ashi_Stand", ashiX - 6f, ground, ashi * 1.04f, rot: t > atBin + 0.9f ? 2f * Mathf.Sin(t * 14f) : 0f, lift: 40f * Mathf.Sin(j * Mathf.PI));
+                Draw("Opening_Ashi_Stand", ashiX - 6f, ground, ashi, rot: t > atBin + 0.9f ? 2f * Mathf.Sin(t * 14f) : 0f, lift: 40f * Mathf.Sin(j * Mathf.PI));
             }
             else
             {
                 bool bark = t < 27.6f && Mathf.Repeat(t, 0.5f) < 0.28f;             // he barks, then only looks at her
-                Draw(bark ? "Ashi_Bark" : "Ashi_Stand", ashiX - 10f, ground, ashi * 1.04f, flip: true,
+                Draw(bark ? "Opening_Ashi_Bark" : "Opening_Ashi_Stand", ashiX - 6f, ground, ashi, flip: true,
                     lift: t < 27.2f ? 26f * Mathf.Abs(Mathf.Sin((t - 26f) * 7f)) : 0f);
             }
 
