@@ -119,6 +119,14 @@ namespace EcoQuest
         {
             rb = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<Collider2D>();
+            // The collider sits on the physics skin above the floor while the sprite
+            // feet are drawn at the collider bottom. Raise the collider relative to
+            // the root so the visual character stands that same small distance lower.
+            if (bodyCollider is BoxCollider2D playerBox)
+            {
+                float scaleY = Mathf.Max(.0001f, Mathf.Abs(bodyCollider.transform.lossyScale.y));
+                playerBox.offset += new Vector2(0f, .015f / scaleY);
+            }
             if (cloudLift != null)
             {
                 var rail = cloudLift.GetComponent<RailMotion>();
@@ -361,9 +369,17 @@ namespace EcoQuest
                         if (isOnLadder || floorHits[i].normal.y < .55f ||
                             Physics2D.GetIgnoreCollision(bodyCollider, floor)) continue;
                         // On the lift the character rises with the deck, even while standing still.
+                        // Any real contact still carries the player, so keep grounded even when
+                        // the centre is at/over the lip. Releasing the direction at the lip makes
+                        // the player slide off instead of staying in the jump pose on an upward vy.
+                        bool overLiftDeck = playerBounds.center.x >= floor.bounds.min.x &&
+                            playerBounds.center.x <= floor.bounds.max.x;
                         if (floor == cloudLift && rb.velocity.y <= liftSpeed + .1f)
                         {
                             isGrounded = true;
+                            if (!overLiftDeck && Mathf.Abs(horizontalInput) < .01f)
+                                horizontalEdgeSlide = (playerBounds.center.x < floor.bounds.min.x ? -1f : 1f)
+                                    * DryCrateEdgeSlipSpeed;
                             continue;
                         }
                         Bounds deck = floor.bounds;
@@ -371,15 +387,28 @@ namespace EcoQuest
                         bool dryCrateDeck = IsDryCrateDeck(floor, deckBody);
                         if (rb.velocity.y > .1f)
                         {
-                            // A floating crate can carry a supported player upward.
-                            // Only accept its actual solid top while in contact and not jumping away.
-                            if (deckBody == null ||
-                                !deckBody.TryGetComponent(out FloatingCrate floatingCrate) ||
-                                !floatingCrate.IsFloatingSurface(floor) ||
+                            // Any solid dynamic/kinematic deck can carry a supported player
+                            // upward (floating crate, swinging rope deck, hoist, lift).
+                            // Accept only actual top contact while moving with that deck; a
+                            // real jump separates faster and is rejected by the relative speed.
+                            if (deckBody == null || deckBody.bodyType == RigidbodyType2D.Static ||
                                 !bodyCollider.IsTouching(floor) ||
-                                playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x ||
-                                playerBounds.min.y < deck.max.y - .045f ||
-                                rb.velocity.y - deckBody.velocity.y > .1f) continue;
+                                playerBounds.min.y < deck.max.y - .045f) continue;
+                            Vector2 deckPointVelocity = deckBody.GetPointVelocity(
+                                new Vector2(playerBounds.center.x, deck.max.y));
+                            if (deckPointVelocity.y <= .1f ||
+                                rb.velocity.y - deckPointVelocity.y > .1f) continue;
+                            if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
+                            {
+                                // The collider still touches the rising deck: keep the grounded
+                                // pose instead of treating the carry as a jump. With no input,
+                                // slide off the edge while still grounded, then drop when contact ends.
+                                if (Mathf.Abs(horizontalInput) < .01f)
+                                    horizontalEdgeSlide = (playerBounds.center.x < deck.min.x ? -1f : 1f)
+                                        * DryCrateEdgeSlipSpeed;
+                                isGrounded = true;
+                                continue;
+                            }
                         }
                         if (playerBounds.center.x < deck.min.x || playerBounds.center.x > deck.max.x)
                         {
@@ -439,9 +468,7 @@ namespace EcoQuest
                             bool dryCrateDeck = IsDryCrateDeck(floor, deckBody);
                             float overhang = Mathf.Max(deck.min.x - playerBounds.center.x,
                                 playerBounds.center.x - deck.max.x);
-                            bool beyondEdge = dryCrateDeck
-                                ? overhang > dryCrateOverhang
-                                : overhang > 0f;
+                            bool beyondEdge = overhang > 0f;
                             if (fixedPlatform && beyondEdge && !isOnLadder &&
                                 floor != cratePlatform && floor != ignoredLadderTop)
                             {
@@ -461,6 +488,21 @@ namespace EcoQuest
                                 {
                                     // A dry crate corner stays solid; slip off gently instead of
                                     // snapping sideways or hovering with only the corner touching.
+                                    float side = playerBounds.center.x < deck.min.x ? -1f : 1f;
+                                    horizontalEdgeSlide = side * DryCrateEdgeSlipSpeed;
+                                }
+                                continue;
+                            }
+
+                            // Moving supports (the floating crate in water and the cloud lift)
+                            // must not keep grounded=true once the player's centre has left
+                            // the deck. No input means a gentle slide off the lip; holding a
+                            // direction still leaves that direction under player control.
+                            if (beyondEdge && !isOnLadder && floor != ignoredLadderTop)
+                            {
+                                if (Mathf.Abs(horizontalInput) < .01f &&
+                                    playerBounds.min.y >= deck.max.y - .045f)
+                                {
                                     float side = playerBounds.center.x < deck.min.x ? -1f : 1f;
                                     horizontalEdgeSlide = side * DryCrateEdgeSlipSpeed;
                                 }

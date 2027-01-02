@@ -15282,7 +15282,7 @@ MonoBehaviour:
   solidLadderOpening: 1
   secondLadder: {fileID: 1444}
   secondLadderTop: {fileID: 1234}
-  cratePlatform: {fileID: 1111}
+  cratePlatform: {fileID: 1564}
   cloudLift: {fileID: 0}
 --- !u!114 &1582
 MonoBehaviour:
