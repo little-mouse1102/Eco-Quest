@@ -3,6 +3,9 @@
 Background ambience (new, downloaded from Pixabay, Pixabay Content License - free for commercial use, no attribution required):
 - ParkWindLoop.mp3: "Wind ambience" by freesound_community (Pixabay sound 7073 page family), 2:56, gentle hollow wind for the grey park (Before_Level2_Story). https://pixabay.com/sound-effects/search/wind-ambience/
 - ParkFountainLoop.mp3: "small fountain" by freesound_community, 0:45, gentle fountain trickle for the waking park (After_Level2_Story). https://pixabay.com/sound-effects/nature-small-fountain-7073/
+- ParkFountain.wav: "water fountain_SF.wav" by tec_studio, Freesound 361926, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), about 10 s loop used as the waking-park fountain (replaces ParkFountainLoop.mp3 playback). https://freesound.org/people/tec_studio/sounds/361926/
+- ParkChildLaugh.wav: "Happy child laughing" from Mixkit, sound 2265, Mixkit Sound Effects Free License, about 2.4 s. Used quietly twice in After_Level2_Story at 8.6 s and 11.0 s for a little playground laughter; no attribution required. https://mixkit.co/free-sound-effects/children/
+- After_Level2_Story now reuses the existing ParkWindLoop.mp3 as a very quiet wind layer; the Before_Level2_Story wind is unchanged.
 
 Reused without changing any file (the same sound effects as the Level 1 story, so footsteps, dog bark and character voices stay identical):
 - softStep (TayinSoftStep.wav), bark (Audio/Ashi/dog_barking_mono.wav), bubble (StoryLevel1/BubblePop.mp3), hmm (StoryLevel1/TayinHmm.mp3), oh (StoryLevel1/TayinSoftSurprise.wav), jump (KenneyPlatformer/sfx_jump.ogg), disappear/bubble, grow (KenneyPlatformer/sfx_magic.ogg), magic (story/519415__iridiuss__magical-focus-energy.wav), sparkle (story/880770__qvantor__cartoon-wink-sparkle.wav), birds (StoryLevel1/TownBirds.mp3), leaves (StoryLevel1/SummerLeaves.mp3), splash (Water/splash_01.ogg).

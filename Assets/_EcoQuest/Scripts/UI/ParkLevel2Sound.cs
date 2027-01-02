@@ -13,6 +13,7 @@ namespace EcoQuest
 
         ParkLevel2SoundBank clips;
         AudioSource wind, fountain, splash, birds, leaves, feet, magic, sparkle, bark, music;
+        AudioSource childLaugh;
         AudioSource colorWhooshFx, trashPopFx, lifeBellsFx;
         AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, dialogueFx, cheerFx;
         float previous = -10f;
@@ -31,6 +32,7 @@ namespace EcoQuest
         }
 
         readonly List<Event> events = new List<Event>();
+        readonly List<float> walkContacts = new List<float>();
 
         void Add(float time, Kind kind, float gain = 1f, float pitch = 1f, float pan = 0f)
         { events.Add(new Event(time, kind, gain, pitch, pan)); }
@@ -102,6 +104,21 @@ namespace EcoQuest
                 { Add(at.x, Kind.Vanish, .52f, 1.18f + (at.x - 3f) * .07f, at.y); last = at.x; }
         }
 
+        // Before Level 2 walks into the park on grass, then reaches the stone path.
+        // Use the same animation contact frames as the picture; TX = 735 for the park.
+        void MakeWalkContacts()
+        {
+            walkContacts.Clear();
+            int last = -1;
+            for (float t = ArriveStory.WalkStart; t <= ArriveStory.WalkEnd; t += .002f)
+            {
+                int frame = ArriveStory.WalkFrameAt(t, 735f);
+                if (frame != last && (frame == ArriveStory.WalkContactA || frame == ArriveStory.WalkContactB))
+                    walkContacts.Add(t);
+                last = frame;
+            }
+        }
+
         void PlayEvent(Event e, float t)
         {
             AudioSource source; AudioClip clip;
@@ -149,6 +166,7 @@ namespace EcoQuest
             fountain = Source(clips.fountain, true);
             splash = Source(clips.splash, false);
             birds = Source(clips.birds, true);
+            childLaugh = Source(clips.childLaugh, false);
             leaves = Source(clips.leaves, true);
             feet = Source(clips.softStep, false);
             magic = Source(clips.magic, false);
@@ -170,6 +188,7 @@ namespace EcoQuest
             dialogueFx = Source(clips.encourage, false);
 
             MakeEvents();
+            MakeWalkContacts();
         }
 
         bool Cross(float t, float cue) { return previous < cue && t >= cue; }
@@ -198,18 +217,33 @@ namespace EcoQuest
                 (1f - Mathf.SmoothStep(0f, 1f, Ramp(t, woof + (after ? .8f : .98f), woof + (after ? 1.2f : 1.4f))));
             float otherFade = fade * Mathf.Lerp(1f, after ? .07f : .15f, barkFocus);
 
-            // Grey park: hollow wind and dry leaves. Waking park: fountain, birds and fresh leaves.
-            Bed(wind, after ? 0f : .16f * otherFade);
+            // Grey park: hollow wind and dry leaves. Waking park: fountain, a little wind, birds and fresh leaves.
+            Bed(wind, (after ? .07f * Ramp(t, 6.9f, 8.5f) : .16f) * otherFade);
             Bed(leaves, after ? .10f * Ramp(t, 6f, 8f) * otherFade : .05f * otherFade);
             Bed(fountain, after ? .22f * Ramp(t, 6.9f, 7.8f) * otherFade : 0f);
             Bed(birds, after ? .15f * Ramp(t, 7.8f, 10.5f) * otherFade : 0f);
+            childLaugh.volume = .12f * otherFade;
+            if (after && leaving < 0f)
+            {
+                if (Cross(t, 8.6f)) { childLaugh.pitch = 1f; Cue(childLaugh); }
+                if (Cross(t, 11.0f)) { childLaugh.pitch = .96f; Cue(childLaugh); }
+            }
 
-            // The same walk-in foley as Before_Level1: ten soft grass steps, no trailing loop.
+            // Grass until the character reaches the stone path (x ≈ 491 at 2.36s), then stone steps.
             feet.volume = .30f * otherFade;
+            if (!after)
+            {
+                AudioClip stepClip = t < 2.36f ? clips.softStep : clips.stoneStep;
+                if (feet.clip != stepClip)
+                {
+                    if (feet.isPlaying) feet.Stop();
+                    feet.clip = stepClip;
+                }
+            }
             if (!after && leaving < 0f)
-                for (int i = 0; i < 10; i++)
-                    if (Cross(t, .43f + i * .30f))
-                    { feet.pitch = i % 2 == 0 ? 1f : .97f; Cue(feet); }
+                foreach (float at in walkContacts)
+                    if (Cross(t, at))
+                    { feet.pitch = Mathf.RoundToInt(at * 10f) % 2 == 0 ? 1f : .97f; Cue(feet); }
             if ((after || t >= 3.45f || leaving >= 0f) && feet.isPlaying) feet.Stop();
 
             bool speaking = t < voiceUntil;
