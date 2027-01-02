@@ -27,9 +27,10 @@ namespace EcoQuest
 
         [SerializeField] private Sprite pushingPose;
         [SerializeField] private Sprite[] pushingFrames;
-        private const float PushingFrameRate = 6f;
-        // Used by the tutorial preview so its static pose matches the push loop.
+        public const float PushingFrameRate = 6f;
+        // Used by the tutorial preview so its static pose and push loop match the level.
         public Sprite PushingPose => HasPushingFrames ? pushingFrames[0] : pushingPose;
+        public Sprite[] PushingFrames => pushingFrames;
         private SpriteRenderer playerSprite;
         private Sprite standingPose;
         private bool showingPushPose;

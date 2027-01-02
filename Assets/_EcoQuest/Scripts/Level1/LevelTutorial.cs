@@ -20,6 +20,7 @@ namespace EcoQuest
         // Serialized from the Walk and Climb clip keys. Runtime clip sampling
         // can omit sprite references in a standalone player.
         [SerializeField] private Sprite[] previewWalkFrames, previewClimbFrames;
+        private Sprite[] previewPushFrames;
         private const float WalkFps = 24f, ClimbFps = 6f;
         private TrashData paper;
         private float started;
@@ -151,6 +152,7 @@ namespace EcoQuest
             dog = ashi.GetComponent<SpriteRenderer>().sprite;
             var playerAnim = Player.GetComponent<PlayerAnimator>();
             if (playerAnim != null && playerAnim.PushingPose != null) pushing = playerAnim.PushingPose;
+            previewPushFrames = playerAnim != null ? playerAnim.PushingFrames : null;
             if (newspaper != null) paper = newspaper.Data;
             if (lesson == Lesson.Pause)
             {
@@ -533,6 +535,21 @@ namespace EcoQuest
 
         private void DrawPushStep(float x, bool left, float progress)
         {
+            if (previewPushFrames != null && previewPushFrames.Length > 0 && previewPushFrames[0] != null)
+            {
+                // The regular push loop: four real sprites at six frames per second.
+                // CratePreview's push segment lasts 1.65s; keep frame 00 while E is
+                // held before movement starts, just like PlayerAnimator does.
+                float seconds = Mathf.Clamp01(progress) * 1.65f;
+                int frame = Mathf.FloorToInt(seconds * PlayerAnimator.PushingFrameRate) % previewPushFrames.Length;
+                Sprite pose = previewPushFrames[frame] ?? pushing;
+                // These frames have ~96px of transparent padding below the solid
+                // soles. At height 181 their sole lands at ~589.5 with y=523,
+                // matching the standing/walking footprint above the ground at 588.
+                if (pose != null) Picture(pose, x, 523f, 181f, left);
+                return;
+            }
+            // Fallback for a scene without the four-frame push set.
             // Keep both hands against the crate. Draw two slow strides behind the
             // skirt using the same walk frames as the approach, mirrored on the return.
             Sprite legs = WalkPose(.125f + progress);
