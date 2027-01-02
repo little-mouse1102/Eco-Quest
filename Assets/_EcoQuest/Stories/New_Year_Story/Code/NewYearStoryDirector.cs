@@ -22,7 +22,46 @@ namespace EcoQuest
         // Follow the actual video end even if the device needed time to prepare it.
         float finishAt = FilmLength + 12f, lastTime;
         protected override float End => broken ? 1f : finishAt;
-        protected override void MarkSeen(PlayerProfile p) { }
+        [SerializeField] AudioClip rooftopMusic, rooftopEffects, countdownTick;
+        AudioSource score, foley;
+        bool audioStarted, exiting;
+        float fade = 1f;
+
+        // TownStory begins the same short fade on Skip and on a normal ending.
+        protected override void MarkSeen(PlayerProfile p) { exiting = true; }
+
+        AudioSource Track(AudioClip clip)
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.clip = clip;
+            return source;
+        }
+
+        // Both tracks are cut against frame zero of the silent film, not scene load.
+        void UpdateSound()
+        {
+            if (exiting || broken) fade = Mathf.MoveTowards(fade, 0f, Time.unscaledDeltaTime / .32f);
+            score.volume = .68f * GameSettings.Music * fade;
+            foley.volume = .66f * fade;
+            if (exiting || broken || film.frame < 0 || !film.isPlaying) return;
+
+            float seconds = (float)film.time;
+            Sync(score, seconds, !audioStarted);
+            Sync(foley, seconds, !audioStarted);
+            audioStarted = true;
+        }
+
+        static void Sync(AudioSource source, float seconds, bool start)
+        {
+            if (!source.clip || seconds < 0f || seconds >= source.clip.length) return;
+            // Leave normal frame jitter alone. Recover after a video stall or a seek.
+            if (start || Mathf.Abs(source.time - seconds) > .12f)
+                source.timeSamples = Mathf.Min((int)(seconds * source.clip.frequency), source.clip.samples - 1);
+            if (start) source.Play();
+        }
+
         protected override void LoadPictures() { }
         protected override void NewWords(Font font) { }
 
@@ -31,6 +70,8 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            score = Track(rooftopMusic);
+            foley = Track(rooftopEffects);
             film = gameObject.AddComponent<VideoPlayer>();
             film.playOnAwake = false;
             film.isLooping = false;
@@ -50,7 +91,8 @@ namespace EcoQuest
         {
             lastTime = t;
             LookAt(PageW / 2f, PageH / 2f, 1f);
-            if (playing || broken || t < 0f || !film.isPrepared) return;
+            if (playing) { UpdateSound(); return; }
+            if (exiting || broken || t < 0f || !film.isPrepared) return;
             playing = true;
             finishAt = t + FilmLength + 1f;
             film.Play();
@@ -58,6 +100,8 @@ namespace EcoQuest
 
         protected override void OpenNext()
         {
+            score.Stop();
+            foley.Stop();
             film.Stop();
             StartCoroutine(Countdown());
         }
@@ -110,6 +154,12 @@ namespace EcoQuest
             for (int n = 3; n > 0; --n)
             {
                 number.text = n.ToString();
+                if (countdownTick)
+                {
+                    foley.volume = .62f;
+                    foley.pitch = n == 3 ? 1f : n == 2 ? 1.12246f : 1.33484f;
+                    foley.PlayOneShot(countdownTick);
+                }
                 for (float t = 0; t < 1; t += Time.unscaledDeltaTime)
                 {
                     stars.SetFloat("_Aspect", Screen.width / (float)Screen.height);
