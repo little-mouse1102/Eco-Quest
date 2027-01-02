@@ -5,6 +5,18 @@ namespace EcoQuest
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed partial class AshiCompanion : MonoBehaviour
     {
+        private const int WalkFrameCount = 6;
+        private const float WalkFrameSeconds = .28f;
+        private static readonly string[] WalkFrameResources =
+        {
+            "Characters/Ashi/WalkCycle/AshiWalk_00",
+            "Characters/Ashi/WalkCycle/AshiWalk_01",
+            "Characters/Ashi/WalkCycle/AshiWalk_02",
+            "Characters/Ashi/WalkCycle/AshiWalk_03",
+            "Characters/Ashi/WalkCycle/AshiWalk_04",
+            "Characters/Ashi/WalkCycle/AshiWalk_05"
+        };
+
         [SerializeField] private PlayerController player;
         [SerializeField] private Sprite idle;
         [SerializeField] private Sprite walk;
@@ -33,6 +45,11 @@ namespace EcoQuest
         private float stillTime;
         private Vector2 lastPosition;
         private float followDir = -1f;
+        private float followTurn;
+        private float followTurnDir;
+        private Sprite[] walkCycle;
+        private int walkFrameIndex;
+        private float walkFrameClock;
         private AudioSource barkAudio;
         private AudioSource sniffAudio;
         private float nextBark;
@@ -67,8 +84,20 @@ namespace EcoQuest
             sniffAudio.volume = sniffVolume;
             sniffAudio.clip = sniffSfx;
             sniffAudio.Stop();
+            LoadWalkCycle();
             SetPose(idle);
             ClearFollow();
+        }
+
+        private void LoadWalkCycle()
+        {
+            var frames = new Sprite[WalkFrameCount];
+            for (int i = 0; i < WalkFrameCount; i++)
+            {
+                frames[i] = Resources.Load<Sprite>(WalkFrameResources[i]);
+                if (frames[i] == null) return;
+            }
+            walkCycle = frames;
         }
 
         private void Update()
@@ -175,7 +204,6 @@ namespace EcoQuest
         private enum AirPose { Ground, Rising, Falling }
         private AirPose airPose;
         private float walkHold;
-        private float stridePhase;
         private Vector2 lastAnchor;
         private Collider2D support;
         private Vector2 localPaw;
@@ -185,7 +213,10 @@ namespace EcoQuest
             trail.Clear();
             hasPrevious = false;
             airPose = AirPose.Ground;
-            walkHold = stridePhase = 0f;
+            walkHold = 0f;
+            walkFrameIndex = 0;
+            walkFrameClock = 0f;
+            followTurn = followTurnDir = 0f;
             support = null;
             lastAnchor = playerCollider.bounds.center;
         }
@@ -218,22 +249,53 @@ namespace EcoQuest
             // obstacle probe at its original clearance above the floor, otherwise the
             // box intersects the platform itself and SafeOffset returns the origin.
             float obstacleLift = Mathf.Max(0f, .025f - footOffset);
-            int steps = Mathf.CeilToInt(Mathf.Abs(offset) / .06f);
-            for (int i = 1; i <= steps; i++)
+            bool TrySafeCandidate(Vector2 point, float groundY, out Vector2 result, out float newGroundY)
             {
-                Vector2 point = new Vector2(origin.x + offset * i / steps, origin.y);
+                result = point;
+                newGroundY = groundY;
                 if (grounded)
                 {
-                    if (!FloorAt(point.x, surfaceY, out var floor)) break;
-                    surfaceY = floor.point.y;
-                    point.y = floor.point.y + footOffset;
-                    if (Mathf.Abs(point.y - origin.y) > .45f) break;
+                    if (!FloorAt(point.x, groundY, out var floor)) return false;
+                    newGroundY = floor.point.y;
+                    result.y = floor.point.y + footOffset;
+                    if (Mathf.Abs(result.y - origin.y) > .45f) return false;
                     // Keep the uphill paw above a tilting deck.
-                    point.y += Mathf.Abs(floor.normal.x) * width * .5f / floor.normal.y;
+                    result.y += Mathf.Abs(floor.normal.x) * width * .5f / floor.normal.y;
                 }
-                Vector2 centre = point + Vector2.up * (height * .5f + obstacleLift);
-                if (Physics2D.OverlapBox(centre, new Vector2(width, height), 0f, filter, obstacles) > 0) break;
-                safe = point;
+                Vector2 centre = result + Vector2.up * (height * .5f + obstacleLift);
+                return Physics2D.OverlapBox(centre, new Vector2(width, height), 0f, filter, obstacles) == 0;
+            }
+            float distance = Mathf.Abs(offset);
+            if (distance < .0001f) return origin;
+            float direction = Mathf.Sign(offset);
+            int steps = Mathf.CeilToInt(distance / .06f);
+            for (int i = 1; i <= steps; i++)
+            {
+                float sampled = distance * i / steps;
+                Vector2 point = new Vector2(origin.x + direction * sampled, origin.y);
+                if (!TrySafeCandidate(point, surfaceY, out var candidate, out var nextSurfaceY))
+                {
+                    // The coarse 6cm grid shifts with the moving origin and makes the
+                    // returned rest point saw-tooth around a wall. Refine the boundary
+                    // continuously so the dog can hold a stable spot there.
+                    float low = Mathf.Abs(safe.x - origin.x);
+                    float high = sampled;
+                    for (int refine = 0; refine < 7; refine++)
+                    {
+                        float mid = (low + high) * .5f;
+                        Vector2 probe = new Vector2(origin.x + direction * mid, origin.y);
+                        if (TrySafeCandidate(probe, surfaceY, out var refined, out var refinedGroundY))
+                        {
+                            safe = refined;
+                            surfaceY = refinedGroundY;
+                            low = mid;
+                        }
+                        else high = mid;
+                    }
+                    break;
+                }
+                safe = candidate;
+                surfaceY = nextSurfaceY;
             }
             return safe;
         }
@@ -246,7 +308,10 @@ namespace EcoQuest
             var sample = new TrailPoint
             {
                 time = Time.time,
-                feet = new Vector2(bounds.center.x, bounds.min.y - .015f),
+                // bounds.center is a 50Hz physics-step value while the player's
+                // Rigidbody2D interpolation makes transform.position smooth at render rate.
+                // Sampling bounds here made Ashi pause and restart every physics step.
+                feet = new Vector2(player.transform.position.x, bounds.min.y - .015f),
                 ladder = player.IsOnLadder,
                 grounded = player.IsGrounded && !player.IsOnLadder,
                 rising = !player.IsGrounded && player.VerticalSpeed > .1f,
@@ -282,13 +347,18 @@ namespace EcoQuest
 
             // The delay already provides spacing while running. Only settle back
             // when Tayin has stopped on the same continuous stretch of ground.
-            if (stopped && state.grounded && sample.grounded && Mathf.Abs(target.y - sample.feet.y) < .1f &&
+            // While pushing, the walk speed (1.45 m/s) is much slower than the 0.15s
+            // trail delay assumed, so keep the full lead instead of freezing at ~0.22m.
+            if ((stopped || player.IsPushing) && state.grounded && sample.grounded &&
+                Mathf.Abs(target.y - sample.feet.y) < .1f &&
                 Mathf.Abs(target.x - sample.feet.x) < leadDistance &&
                 Mathf.Abs(start.y - target.y) < .12f)
             {
                 float side = start.x < sample.feet.x ? -1f : 1f;
                 if (Mathf.Abs(start.x - sample.feet.x) < .02f) side = sample.right ? -1f : 1f;
-                float spacing = Mathf.Min(leadDistance, Mathf.Abs(start.x - sample.feet.x));
+                float spacing = player.IsPushing
+                    ? leadDistance
+                    : Mathf.Min(leadDistance, Mathf.Abs(start.x - sample.feet.x));
                 Vector2 rest = SafeOffset(sample.feet, side * spacing, true, width);
                 if ((rest.x - target.x) * side > 0f && Mathf.Abs(rest.y - target.y) < .12f)
                     target = rest;
@@ -337,21 +407,69 @@ namespace EcoQuest
             // a new physics sample should not interrupt a slow walking cycle.
             bool moving = Mathf.Abs(dx) > .28f * Time.deltaTime;
             if (state.ladder || airPose != AirPose.Ground)
-                walkHold = stridePhase = 0f;
+            {
+                walkHold = 0f;
+                walkFrameIndex = 0;
+                walkFrameClock = 0f;
+            }
             else if (moving)
             {
-                if (walkHold <= 0f) stridePhase = 0f;
+                if (walkHold <= 0f)
+                {
+                    walkFrameIndex = 0;
+                    walkFrameClock = 0f;
+                }
                 walkHold = .07f;
-                stridePhase = Mathf.Repeat(stridePhase + Mathf.Min(
-                    Mathf.Abs(dx) / .52f, 6f * Time.deltaTime), 1f);
+                if (walkCycle != null)
+                {
+                    walkFrameClock += Time.deltaTime;
+                    while (walkFrameClock >= WalkFrameSeconds)
+                    {
+                        walkFrameClock -= WalkFrameSeconds;
+                        walkFrameIndex = (walkFrameIndex + 1) % walkCycle.Length;
+                    }
+                }
             }
             else
+            {
                 walkHold = Mathf.Max(0f, walkHold - Time.deltaTime);
+                if (walkHold <= 0f)
+                {
+                    walkFrameIndex = 0;
+                    walkFrameClock = 0f;
+                }
+            }
 
-            if (moving) followDir = Mathf.Sign(dx);
-            else if (walkHold <= 0f) followDir = state.right ? 1f : -1f;
+            if (airPose == AirPose.Ground)
+            {
+                if (moving)
+                {
+                    float moveDir = Mathf.Sign(dx);
+                    if (moveDir == followDir) followTurn = 0f;
+                    else
+                    {
+                        if (moveDir != followTurnDir) followTurnDir = moveDir;
+                        followTurn += Time.deltaTime;
+                        // A landing correction or a one-frame overshoot at a wall
+                        // can briefly reverse dx. Only turn for a sustained direction.
+                        if (followTurn >= .045f)
+                        {
+                            followDir = moveDir;
+                            followTurn = 0f;
+                        }
+                    }
+                }
+                else
+                {
+                    followTurn = 0f;
+                    if (walkHold <= 0f) followDir = state.right ? 1f : -1f;
+                }
+            }
+            else followTurn = 0f;
             sticker.flipX = followDir < 0f;
-            Sprite pose = walkHold > 0f && stridePhase < .6f ? walk : idle;
+            Sprite pose = idle;
+            if (walkHold > 0f)
+                pose = walkCycle != null ? walkCycle[walkFrameIndex] : walk;
             if (state.ladder) SetPose(climb);
             else if (airPose == AirPose.Rising) SetPose(jump);
             else if (airPose == AirPose.Falling) SetPose(fall);

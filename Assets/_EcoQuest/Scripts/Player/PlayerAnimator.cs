@@ -26,10 +26,17 @@ namespace EcoQuest
         private const float MovingCollectSeconds = .15f;
 
         [SerializeField] private Sprite pushingPose;
-        public Sprite PushingPose => pushingPose;   // used by the tutorial preview so its pose matches the level
+        [SerializeField] private Sprite[] pushingFrames;
+        private const float PushingFrameRate = 6f;
+        // Used by the tutorial preview so its static pose matches the push loop.
+        public Sprite PushingPose => HasPushingFrames ? pushingFrames[0] : pushingPose;
         private SpriteRenderer playerSprite;
         private Sprite standingPose;
         private bool showingPushPose;
+        private int pushingFrameIndex;
+        private float pushingFrameClock;
+        private bool HasPushingFrames => pushingFrames != null && pushingFrames.Length > 0 &&
+            pushingFrames[0] != null;
         private Sprite celebratePose;
         private bool celebrating;
         private AudioSource walkAudio;
@@ -37,17 +44,49 @@ namespace EcoQuest
         private void LateUpdate()
         {
             if (celebrating) return;
-            if (pushingPose == null || playerSprite == null) return;
-            if (playerController.IsPushing && playerController.IsGrounded)
+            if (playerSprite == null) return;
+            bool useFrames = HasPushingFrames;
+            if (!useFrames && pushingPose == null) return;
+            bool pushing = playerController.IsPushing && playerController.IsGrounded;
+            if (pushing)
             {
-                if (!showingPushPose) standingPose = playerSprite.sprite;
+                if (!showingPushPose)
+                {
+                    standingPose = playerSprite.sprite;
+                    pushingFrameIndex = 0;
+                    pushingFrameClock = 0f;
+                }
                 showingPushPose = true;
-                playerSprite.sprite = pushingPose;
+                bool moving = Mathf.Abs(rb.velocity.x) > speedThreshold;
+                if (useFrames)
+                {
+                    if (moving)
+                    {
+                        pushingFrameClock += Time.deltaTime * PushingFrameRate;
+                        while (pushingFrameClock >= 1f)
+                        {
+                            pushingFrameClock -= 1f;
+                            pushingFrameIndex = (pushingFrameIndex + 1) % pushingFrames.Length;
+                        }
+                    }
+                    else
+                    {
+                        pushingFrameIndex = 0;
+                        pushingFrameClock = 0f;
+                    }
+                    Sprite frame = pushingFrames[Mathf.Clamp(pushingFrameIndex, 0, pushingFrames.Length - 1)];
+                    if (frame != null) playerSprite.sprite = frame;
+                }
+                else playerSprite.sprite = pushingPose;
             }
             else if (showingPushPose)
             {
                 showingPushPose = false;
-                if (playerSprite.sprite == pushingPose) playerSprite.sprite = standingPose;
+                bool isPushFrame = playerSprite.sprite == pushingPose;
+                if (!isPushFrame && pushingFrames != null)
+                    for (int i = 0; i < pushingFrames.Length; i++)
+                        if (playerSprite.sprite == pushingFrames[i]) { isPushFrame = true; break; }
+                if (isPushFrame) playerSprite.sprite = standingPose;
             }
         }
 
