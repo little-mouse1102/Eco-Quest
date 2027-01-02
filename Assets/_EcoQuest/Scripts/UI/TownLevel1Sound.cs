@@ -29,7 +29,7 @@ namespace EcoQuest
         { events.Add(new Event(time, kind, gain, pitch, pan)); }
         void Jump(float time, float duration, bool dog=false)
         {
-            Add(time, Kind.Jump, dog ? .32f : .58f, dog ? 1.18f : 1f, dog ? .12f : -.04f);
+            if (dog) Add(time, Kind.Jump, .32f, 1.18f, .12f);
             Add(time+duration, Kind.Land, dog ? .28f : .56f, dog ? 1.1f : .94f, dog ? .12f : -.04f);
         }
         void MakeEvents()
@@ -122,7 +122,8 @@ namespace EcoQuest
             clips = Resources.Load<TownLevel1SoundBank>("TownLevel1SoundBank");
             if (clips == null) { Debug.LogWarning("Level 1 story sound bank missing"); return; }
             birds = Source(clips.birds, true); leaves = Source(clips.leaves, true);
-            feet = Source(clips.softStep, false); magic = Source(clips.magic, false);
+            feet = Source(after ? clips.softStep : (clips.stoneStep != null ? clips.stoneStep : clips.softStep), false);
+            magic = Source(clips.magic, false);
             sparkle = Source(clips.sparkle, false); bark = Source(clips.bark, false);
             colorWhooshFx = Source(clips.colorWhoosh, false); trashPopFx = Source(clips.trashPop, false);
             lifeBellsFx = Source(clips.lifeBells, false);

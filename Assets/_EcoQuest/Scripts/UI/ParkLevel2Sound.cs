@@ -38,7 +38,7 @@ namespace EcoQuest
         // one jump: the take-off and the landing, a little lighter for Ashi
         void Hop(float time, float duration, bool dog = false)
         {
-            Add(time, Kind.Jump, dog ? .32f : .58f, dog ? 1.18f : 1f, dog ? .12f : -.04f);
+            if (dog) Add(time, Kind.Jump, .32f, 1.18f, .12f);
             Add(time + duration, Kind.Land, dog ? .28f : .56f, dog ? 1.1f : .94f, dog ? .12f : -.04f);
         }
 

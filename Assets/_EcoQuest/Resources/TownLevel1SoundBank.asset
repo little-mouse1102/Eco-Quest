@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1113061ed4ff45cd855113a9cfa00f76, type: 3}
   m_Name: TownLevel1SoundBank
   m_EditorClassIdentifier: 
-  birds: {fileID: 8300000, guid: 87cb51ce7b3f425788afd2f866f2d86b, type: 3}
+  birds: {fileID: 8300000, guid: ca123ee39bd54cee9a1b5ea5807033e1, type: 3}
   leaves: {fileID: 8300000, guid: 667ec7a2f5bd4473a3508a386db3269d, type: 3}
   footsteps: {fileID: 8300000, guid: eaac7ed8b76405141a984951787168d5, type: 3}
   magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
@@ -23,10 +23,11 @@ MonoBehaviour:
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
   beforeMusic: {fileID: 8300000, guid: 38b7e72dae7590e4fb3fbf0d3996d9cd, type: 3}
   softStep: {fileID: 8300000, guid: b2371b97f64e4ba18cd62b4988901091, type: 3}
+  stoneStep: {fileID: 8300000, guid: 83c56fac4ab54876bc64525fe205fbe2, type: 3}
   afterMusic: {fileID: 8300000, guid: 30377c1b3244b094f835d1134d95dcaa, type: 3}
   jump: {fileID: 8300000, guid: cc4e918237251a644bea6940876e09c8, type: 3}
   disappear: {fileID: 8300000, guid: f84960cf25a438e4f9e0ad0f1059e9f3, type: 3}
   bubble: {fileID: 8300000, guid: 8b9c9c631e1d436d9d5791570bd2066c, type: 3}
-  hmm: {fileID: 8300000, guid: 6dc87b2d6ada4ee0896c27bb6609e02a, type: 3}
+  hmm: {fileID: 8300000, guid: 4d94894656104ab6b485b2545c093698, type: 3}
   oh: {fileID: 8300000, guid: 1270872b30e215248bf64ef98be49c16, type: 3}
   grow: {fileID: 8300000, guid: 1b530f97759d60f42b1a84f4a8722ab9, type: 3}
