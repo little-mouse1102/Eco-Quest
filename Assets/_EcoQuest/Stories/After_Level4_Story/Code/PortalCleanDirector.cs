@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace EcoQuest
 {
-    // The last story (scene "After_Level4_Story"). It plays once for each account, when the player clicks Next on the Map
-    // after Level 4, and then the Ending opens:
+    // The last story (scene "After_Level4_Story"). It plays once for each account, after the Victory page
+    // of Level 4, and then the Ending opens. If the player left before it, the Next button on the Map plays it:
     //   1. the garbage disappears
     //   2. it gets dark, and three lights fall from the sky into her hands like shooting stars: they come from the three
     //      places that she cleaned (the town, the park and the sea). Her power is back (she lost it here in the opening story)

@@ -208,8 +208,13 @@ namespace EcoQuest
                 // its trash disappear and the next level unlock there before entering it.
                 nextButton.onClick.AddListener(() =>
                 {
-                    // every level (including the last one) goes back to the Map first;
-                    // after level 4 the Map shows its bottom-right Next button, which leads to Ending.
+                    // after level 4 the last story plays at once (the first time), and it opens the Ending itself
+                    if (lastLevel && PortalCleanDirector.ShouldPlay())
+                    {
+                        StoryFade.OpenFromBlack(PortalCleanDirector.SceneName, 0.4f);
+                        return;
+                    }
+                    // otherwise the button goes back to the Map. After level 4 the Map has a Next button to the Ending.
                     // The reveal was already recorded at the first clear; do not record it again
                     // here, or replaying a cleared level would re-run the next-level reveal.
                     // the story of this level plays once first (see CleanStory.cs); it opens the Map at its end
