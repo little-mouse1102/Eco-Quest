@@ -23,7 +23,7 @@ namespace EcoQuest
         float finishAt = FilmLength + 12f, lastTime;
         protected override float End => broken ? 1f : finishAt;
         [SerializeField] AudioClip rooftopMusic, rooftopEffects, countdownTick;
-        AudioSource score, foley;
+        AudioSource score, foley, fireworkTrack;
         bool audioStarted, exiting;
         float fade = 1f;
 
@@ -43,13 +43,16 @@ namespace EcoQuest
         void UpdateSound()
         {
             if (exiting || broken) fade = Mathf.MoveTowards(fade, 0f, Time.unscaledDeltaTime / .32f);
-            score.volume = .68f * GameSettings.Music * fade;
-            foley.volume = .66f * fade;
+            // Keep card, phone, voice and fireworks clearly above the new music bed.
+            score.volume = .20f * GameSettings.Music * fade;
+            foley.volume = 1.50f * fade;
+            if (fireworkTrack != null) fireworkTrack.volume = 2.00f * fade;
             if (exiting || broken || film.frame < 0 || !film.isPlaying) return;
 
             float seconds = (float)film.time;
             Sync(score, seconds, !audioStarted);
             Sync(foley, seconds, !audioStarted);
+            if (fireworkTrack != null) Sync(fireworkTrack, seconds, !audioStarted);
             audioStarted = true;
         }
 
@@ -70,8 +73,15 @@ namespace EcoQuest
 
         protected override void Prepare()
         {
+            // Keep the New Year story pinned to its current music and foley even if the
+            // scene still has an older serialized AudioClip reference.
+            var freshMusic = Resources.Load<AudioClip>("HolidayNewYear");
+            if (freshMusic != null) rooftopMusic = freshMusic;
+            var freshFoley = Resources.Load<AudioClip>("NewYearFoley");
+            if (freshFoley != null) rooftopEffects = freshFoley;
             score = Track(rooftopMusic);
             foley = Track(rooftopEffects);
+            fireworkTrack = Track(Resources.Load<AudioClip>("NewYearFireworks"));
             film = gameObject.AddComponent<VideoPlayer>();
             film.playOnAwake = false;
             film.isLooping = false;
@@ -102,6 +112,7 @@ namespace EcoQuest
         {
             score.Stop();
             foley.Stop();
+            if (fireworkTrack != null) fireworkTrack.Stop();
             film.Stop();
             StartCoroutine(Countdown());
         }

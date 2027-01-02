@@ -187,7 +187,7 @@ namespace EcoQuest
         void LateUpdate()
         {
             SyncFinale(score, .68f * GameSettings.Music);
-            SyncFinale(effects, .70f);
+            SyncFinale(effects, 1.25f);
             if (!fromLevel || levelGone) return;
             foreach (var music in levelMusic) if (music != null) music.volume *= 1f - Rise(clock);
         }
@@ -235,14 +235,21 @@ namespace EcoQuest
         IEnumerator Start()
         {
             yield return null;
+            var newMusic = Resources.Load<AudioClip>("NewYearVictoryMusic");
+            if (newMusic != null) finaleMusic = newMusic;
+            var newFirework = Resources.Load<AudioClip>("NewYearVictoryFireworks");
+            if (newFirework != null) finaleEffects = newFirework;
             score = PlayFinale(finaleMusic, .68f * GameSettings.Music);
-            effects = PlayFinale(finaleEffects, .70f);
+            effects = PlayFinale(finaleEffects, 1.25f);
             while (clock < endTime)
             {
                 clock += Mathf.Min(Time.unscaledDeltaTime, .05f);      // no jump after the slow first frame
                 Draw();
                 yield return null;
             }
+            LeaderboardScene.NextMusicTime = clock - Begin;
+            score.Stop();
+            effects.Stop();
             if (!Application.CanStreamedLevelBeLoaded(nextScene))
             {
                 Debug.LogWarning("NewYear_Victory: the scene " + nextScene + " is not in the Build Settings.");

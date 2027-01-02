@@ -23,6 +23,8 @@ namespace EcoQuest
         AudioSource podiumSound;
         public AudioClip rocketSound, burstSound;
         readonly AudioSource[] skySounds = new AudioSource[2];
+        AudioSource musicSource;
+        public static float NextMusicTime;
         int lastLaunch = -1, lastBurst = -1;
         int nextPodium;
         static readonly float[] PodiumTimes = { .55f, .95f, 1.35f };
@@ -89,6 +91,27 @@ namespace EcoQuest
             if (!FindObjectOfType<EventSystem>())
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
+
+            // Same long track as the victory page, continuing from the victory's position.
+            var bgm = Resources.Load<AudioClip>("NewYearVictoryMusic");
+            if (bgm != null)
+            {
+                musicSource = gameObject.AddComponent<AudioSource>();
+                musicSource.clip = bgm;
+                musicSource.loop = true;
+                musicSource.playOnAwake = false;
+                musicSource.volume = .68f * GameSettings.Music;
+                musicSource.time = Mathf.Clamp(NextMusicTime, 0f, Mathf.Max(0f, bgm.length - .1f));
+                musicSource.Play();
+            }
+            NextMusicTime = 0f;
+
+            // Leaderboard fireworks use the same launch / burst sounds as the ending.
+            var launch = Resources.Load<AudioClip>("FireworkLaunch");
+            if (launch != null) rocketSound = launch;
+            var burst = Resources.Load<AudioClip>("FireworkPop");
+            if (burst != null) burstSound = burst;
+
             Build();
             if (OnTop)
             {
@@ -329,7 +352,7 @@ namespace EcoQuest
                 source.panStereo = side == 0 ? -.48f : .48f;
             }
             voice.clip = bark;
-            voice.volume = .45f;
+            voice.volume = 1.40f;
 
             stage = Group(page, "Steps");                     // a little bigger, it grows from the edge of the list
             stage.anchoredPosition = new Vector2(0f, 32f);
@@ -652,7 +675,7 @@ namespace EcoQuest
             {
                 int rank = nextPodium++;
                 if (podiumChimes != null && rank < podiumChimes.Length && podiumChimes[rank])
-                    podiumSound.PlayOneShot(podiumChimes[rank], .68f);
+                    podiumSound.PlayOneShot(podiumChimes[rank], 1.90f);
             }
             if (play.activeSelf != CanPlayAgain) play.SetActive(CanPlayAgain);
             AskFor(podium);
@@ -706,12 +729,12 @@ namespace EcoQuest
                 {
                     lastLaunch = n;
                     sound.pitch = .96f + .10f * FireworkLook.Noise(n + 18);
-                    if (rocketSound) sound.PlayOneShot(rocketSound, n == 0 ? .33f : .61f);
+                    if (rocketSound) sound.PlayOneShot(rocketSound, n == 0 ? 1.00f : 1.90f);
                 }
                 if (now >= flight && n > lastBurst)
                 {
                     lastBurst = n;
-                    if (burstSound) sound.PlayOneShot(burstSound, .62f + .09f * FireworkLook.Noise(n + 30));
+                    if (burstSound) sound.PlayOneShot(burstSound, 1.90f + .20f * FireworkLook.Noise(n + 30));
                 }
                 var at = new Vector2((side == 0 ? -700f : 715f) + 60f * (FireworkLook.Noise(n + 3) - .5f), 330f + 90f * (FireworkLook.Noise(n + 9) - .5f));
                 FireworkLook.Rocket(dots, new Vector2(at.x * .85f, -480f), at, now / flight, FireworkLook.NightOutside(n));
