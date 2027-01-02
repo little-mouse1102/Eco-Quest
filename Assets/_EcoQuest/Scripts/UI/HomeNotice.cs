@@ -26,7 +26,7 @@ namespace EcoQuest
 
         // Add 1 when the board has something new (for example when the extra level is ready):
         // the red dot then comes back once for every account.
-        const int NoticeVersion = 3;
+        const int NoticeVersion = 4;
         ScrollRect scroll;
         float textScale;
 
@@ -424,6 +424,12 @@ namespace EcoQuest
             var prize = Rule("Climb the leaderboard",
                 "Sort more items correctly to rank higher. If two players tie, the faster run wins. Only your best run counts. Good luck!", font);
             PictureAt(prize, Resources.Load<Sprite>("HomeGarden/Ranking_Icon"), 0, 0, 158, 150);      // the steps of the leaderboard
+
+            var rewards = Rule("Top 10 rewards",
+                "Rankings lock at <color=#B64A20>11:59 PM on 14 Feb 2027</color>.\n" +
+                "1st place wins 500 seeds, 2nd wins 300 and 3rd wins 100. Players in 4th to 10th place each win 50 seeds.\n" +
+                "If you win, log in after the results are final to claim your seeds.", font);
+            PictureAt(rewards, Resources.Load<Sprite>("Victory/Seed"), 0, 0, 134, 134);
         }
 
         static void PictureAt(Transform parent, Sprite sprite, float x, float y, float w, float h, bool fit = true)

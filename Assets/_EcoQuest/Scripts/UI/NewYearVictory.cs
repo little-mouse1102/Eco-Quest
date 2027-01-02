@@ -159,9 +159,35 @@ namespace EcoQuest
             SceneManager.UnloadSceneAsync(level);
         }
 
-        // the music of the level gets quiet on the way up (this page has no music)
+        public AudioClip finaleMusic, finaleEffects;
+        AudioSource score, effects;
+
+        AudioSource PlayFinale(AudioClip clip, float gain)
+        {
+            if (!clip) return null;
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.clip = clip;
+            source.volume = gain;
+            // Direct scene previews skip the one-second gate introduction.
+            source.time = clock - Begin;
+            source.Play();
+            return source;
+        }
+
+        void SyncFinale(AudioSource source, float gain)
+        {
+            if (!source || !source.isPlaying) return;
+            source.volume = gain;
+            float position = clock - Begin;
+            if (position >= source.clip.length) source.Stop();
+            else if (Mathf.Abs(source.time - position) > .12f) source.time = position;
+        }
+
         void LateUpdate()
         {
+            SyncFinale(score, .68f * GameSettings.Music);
+            SyncFinale(effects, .70f);
             if (!fromLevel || levelGone) return;
             foreach (var music in levelMusic) if (music != null) music.volume *= 1f - Rise(clock);
         }
@@ -209,6 +235,8 @@ namespace EcoQuest
         IEnumerator Start()
         {
             yield return null;
+            score = PlayFinale(finaleMusic, .68f * GameSettings.Music);
+            effects = PlayFinale(finaleEffects, .70f);
             while (clock < endTime)
             {
                 clock += Mathf.Min(Time.unscaledDeltaTime, .05f);      // no jump after the slow first frame

@@ -261,6 +261,12 @@ MonoBehaviour:
   sky: {fileID: 21300000, guid: 23b6d475bc254d90a4df357a2ec10376, type: 3}
   hill: {fileID: 21300000, guid: 90cb72dc076043f7a740e6355eb5192c, type: 3}
   flake: {fileID: 2800000, guid: 5903a1360b4b4589b830b4da7c3b5d90, type: 3}
+  rocketSound: {fileID: 8300000, guid: 4b0a149ec70a4b87ad11e1c9a652eaa8, type: 3}
+  burstSound: {fileID: 8300000, guid: 5c36f443b3e647dba2c96b2cd1a2632d, type: 3}
+  podiumChimes:
+  - {fileID: 8300000, guid: 92c777685427452e9d844007ec1aec53, type: 3}
+  - {fileID: 8300000, guid: 4b5af780f276489098ccbc10b6c0e5bb, type: 3}
+  - {fileID: 8300000, guid: a903d198636a41d489ec81297477fe25, type: 3}
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
 --- !u!114 &1458700609
 MonoBehaviour:

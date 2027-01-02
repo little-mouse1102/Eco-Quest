@@ -388,6 +388,8 @@ MonoBehaviour:
     time: 5.65
     outside: {r: 0.4392157, g: 0.8392157, b: 1, a: 1}
     inside: {r: 0.76862746, g: 0.5882353, b: 1, a: 1}
+  finaleMusic: {fileID: 8300000, guid: b64b1761ed1941339bd2ca94c9ab1f04, type: 3}
+  finaleEffects: {fileID: 8300000, guid: f02fe689f5224833bb44fc0b6b6bf4df, type: 3}
   fallTime: 7.2
   endTime: 8.7
   nextScene: leaderboard

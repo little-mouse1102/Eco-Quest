@@ -40,6 +40,7 @@ namespace EcoQuest
         Sprite panel, panelBlue, close, gear, green, blue, fill, track, knob, music, volume;
         GameObject dim, confirm;
         Image settingsCard;
+        RectTransform logOutButton, quitButton;
         bool confirmFromLevel;
         Text confirmText;
         UnityAction confirmYes, confirmNo;
@@ -111,6 +112,15 @@ namespace EcoQuest
             if (FindObjectOfType<Level1Game>() != null) gb.SetActive(false);
 
             BuildPanel();
+            if (sceneName == LoginScene) SetLoginActions(false);
+        }
+
+        // Login can reach the Enter screen while Settings is already open.
+        internal void SetLoginActions(bool showLogOut)
+        {
+            logOutButton.gameObject.SetActive(showLogOut);
+            if (quitButton != null)
+                quitButton.anchoredPosition = new Vector2(showLogOut ? 150f : 0f, -215f);
         }
 
         // Called by the level HUD: fade the gear together with the three top-left buttons.
@@ -207,10 +217,10 @@ namespace EcoQuest
             Row(ct, music, "Music", -5f, GameSettings.Music, v => GameSettings.Music = v);
 
 #if UNITY_WEBGL
-            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(0f, -215f), 290f, () => Ask("Log out?", LogOut));
+            logOutButton = MakeButton(ct, green, "Log out", DarkGreen, new Vector2(0f, -215f), 290f, () => Ask("Log out?", LogOut));
 #else
-            MakeButton(ct, green, "Log out", DarkGreen, new Vector2(-150f, -215f), 270f, () => Ask("Log out?", LogOut));
-            MakeButton(ct, blue, "Quit", Navy, new Vector2(150f, -215f), 270f, () => Ask("Quit the game?", Quit));
+            logOutButton = MakeButton(ct, green, "Log out", DarkGreen, new Vector2(-150f, -215f), 270f, () => Ask("Log out?", LogOut));
+            quitButton = MakeButton(ct, blue, "Quit", Navy, new Vector2(150f, -215f), 270f, () => Ask("Quit the game?", Quit));
 #endif
             BuildConfirm(dim.transform);
             dim.SetActive(false);
@@ -343,7 +353,7 @@ namespace EcoQuest
         }
 
         // our button pictures with white words, like the Log in / Create buttons
-        void MakeButton(Transform parent, Sprite pic, string label, Color edge, Vector2 pos, float w, UnityAction onClick)
+        RectTransform MakeButton(Transform parent, Sprite pic, string label, Color edge, Vector2 pos, float w, UnityAction onClick)
         {
             var im = Img(parent, label.Replace(" ", ""), pic, Color.white);
             im.preserveAspect = true; im.raycastTarget = true;
@@ -352,6 +362,7 @@ namespace EcoQuest
             var t = Txt(im.transform, "Label", label, 44, Color.white, new Vector2(0f, 4f), size, false);
             var o = t.gameObject.AddComponent<Outline>(); o.effectColor = edge; o.effectDistance = new Vector2(3f, -3f);
             var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im; b.onClick.AddListener(onClick);
+            return im.rectTransform;
         }
 
         // white words with a green edge, the same as the About panel titles (green settings panel)

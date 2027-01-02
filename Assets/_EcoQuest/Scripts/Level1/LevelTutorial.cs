@@ -11,7 +11,6 @@ namespace EcoQuest
         [SerializeField] private Lesson lesson;
         [SerializeField] private TrashItem newspaper;
         [SerializeField] private Level1Station paperBin;
-        [SerializeField] private SpriteRenderer paperBinArt;
         [SerializeField] private Sprite climbing, jumping, rung;
         [SerializeField] private Sprite falling, dogJumping, dogFalling;
         [SerializeField] private Sprite walking, pushing, boxArt;
@@ -372,14 +371,7 @@ namespace EcoQuest
             Collider2D target = carrying ? paperBin.GetComponent<Collider2D>() : newspaper.GetComponent<Collider2D>();
             if (target == null) return;
             Rect destination = ScreenBox(target.bounds);
-            // no full-screen dim here: the level keeps its normal bright colours; the arrows/key
-            // hints still guide the player to the newspaper or bin
-            if (carrying) { if (paperBinArt != null) DrawWorldRenderer(paperBinArt); }
-            else
-            {
-                var newspaperArt = newspaper.GetComponentInChildren<SpriteRenderer>();
-                if (newspaperArt != null) DrawWorldRenderer(newspaperArt);
-            }
+            // Only draw hints here. The world sprites already sort behind Tayin.
             Rect player = ScreenBox(playerBody.bounds);
             bool near = interactor.CurrentTarget == (carrying ? (IInteractable)paperBin : newspaper);
             if (near)

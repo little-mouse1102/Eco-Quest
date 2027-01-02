@@ -66,6 +66,7 @@ namespace EcoQuest
 
         void ShowChoice()
         {
+            FindObjectOfType<SettingsPanel>()?.SetLoginActions(false);
             if (welcomeText != null) welcomeText.gameObject.SetActive(false);
             Hide(startButton);
             Hide(switchButton);
@@ -74,6 +75,7 @@ namespace EcoQuest
 
         void ShowWelcome(string message)
         {
+            FindObjectOfType<SettingsPanel>()?.SetLoginActions(true);
             Hide(registerButton);
             Hide(loginButton);
             if (welcomeText != null)

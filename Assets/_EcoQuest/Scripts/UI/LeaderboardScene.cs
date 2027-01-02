@@ -19,6 +19,13 @@ namespace EcoQuest
         public Sprite sky, hill;             // the same pictures as in NewYear_Victory
         public Texture flake;
         public AudioClip bark;
+        public AudioClip[] podiumChimes;
+        AudioSource podiumSound;
+        public AudioClip rocketSound, burstSound;
+        readonly AudioSource[] skySounds = new AudioSource[2];
+        int lastLaunch = -1, lastBurst = -1;
+        int nextPodium;
+        static readonly float[] PodiumTimes = { .55f, .95f, 1.35f };
 
         static readonly float[] Lean = { 0f, 18f, -18f };      // the crowns: straight, to the left, to the right
         const float Step = 128f;             // from one row to the next
@@ -313,6 +320,14 @@ namespace EcoQuest
             dogSays = Say(page, 797f, out dogWord);
             voice = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false;
+            podiumSound = gameObject.AddComponent<AudioSource>();
+            podiumSound.playOnAwake = false;
+            for (int side = 0; side < skySounds.Length; side++)
+            {
+                var source = skySounds[side] = gameObject.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.panStereo = side == 0 ? -.48f : .48f;
+            }
             voice.clip = bark;
             voice.volume = .45f;
 
@@ -633,6 +648,12 @@ namespace EcoQuest
         void Update()
         {
             clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            while (nextPodium < PodiumTimes.Length && clock >= PodiumTimes[nextPodium])
+            {
+                int rank = nextPodium++;
+                if (podiumChimes != null && rank < podiumChimes.Length && podiumChimes[rank])
+                    podiumSound.PlayOneShot(podiumChimes[rank], .68f);
+            }
             if (play.activeSelf != CanPlayAgain) play.SetActive(CanPlayAgain);
             AskFor(podium);
             AskFor(rows);
@@ -647,9 +668,9 @@ namespace EcoQuest
         {
             // the list comes up first, then the steps rise from behind it: first, second, third
             panel.anchoredPosition = new Vector2(0f, -660f * (1f - Ease(clock / .5f)));
-            podium[2].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - 1.35f) / .5f)));
-            podium[1].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - .95f) / .5f)));
-            podium[0].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - .55f) / .55f)));
+            podium[2].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - PodiumTimes[2]) / .5f)));
+            podium[1].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - PodiumTimes[1]) / .5f)));
+            podium[0].root.anchoredPosition = new Vector2(0f, -495f * (1f - Spring((clock - PodiumTimes[0]) / .55f)));
             for (int i = 0; i < 3; i++) podium[i].root.gameObject.SetActive(clock > .5f);      // hidden until the list covers them
             for (int i = 0; i < 3; i++)                      // each crown pops out when its step has stopped
             {
@@ -679,6 +700,19 @@ namespace EcoQuest
                 if (t < 0f) continue;
                 int n = Mathf.FloorToInt(t / every) * 2 + side;
                 float now = Mathf.Repeat(t, every);
+                // Use the visual shot number so redraws cannot retrigger a sound.
+                var sound = skySounds[side];
+                if (n > lastLaunch)
+                {
+                    lastLaunch = n;
+                    sound.pitch = .96f + .10f * FireworkLook.Noise(n + 18);
+                    if (rocketSound) sound.PlayOneShot(rocketSound, n == 0 ? .33f : .61f);
+                }
+                if (now >= flight && n > lastBurst)
+                {
+                    lastBurst = n;
+                    if (burstSound) sound.PlayOneShot(burstSound, .62f + .09f * FireworkLook.Noise(n + 30));
+                }
                 var at = new Vector2((side == 0 ? -700f : 715f) + 60f * (FireworkLook.Noise(n + 3) - .5f), 330f + 90f * (FireworkLook.Noise(n + 9) - .5f));
                 FireworkLook.Rocket(dots, new Vector2(at.x * .85f, -480f), at, now / flight, FireworkLook.NightOutside(n));
                 FireworkLook.Burst(dots, at, 128f, now - flight, FireworkLook.NightOutside(n), FireworkLook.NightInside(n), false);
