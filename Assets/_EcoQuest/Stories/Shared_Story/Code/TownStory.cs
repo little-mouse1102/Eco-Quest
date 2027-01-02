@@ -129,8 +129,9 @@ namespace EcoQuest
 
         // ---------- the garbage ----------
 
-        class Litter { public string picture; public float x, y, w, h, start, ground; public bool swims; }
+        class Litter { public int number; public string picture; public float x, y, w, h, start, ground; public bool swims, heap, soil; }
         readonly List<Litter> litter = new List<Litter>();
+        readonly List<Litter> scraps = new List<Litter>();          // the single pieces: they also fly off the big heaps
 
         // the garbage disappears between second start and second end, first near Tayin and then far away
         protected void LoadGarbage(string folder, string name, float start, float end)
@@ -147,61 +148,112 @@ namespace EcoQuest
                 var n = line.Trim().Split(' ');
                 if (n.Length < 6) continue;
                 float w = int.Parse(n[2]), h = int.Parse(n[3]);
-                var piece = new Litter { picture = "Litter" + litter.Count, w = w, h = h, x = int.Parse(n[4]) + w / 2f, y = int.Parse(n[5]) + h / 2f, swims = n.Length > 6 && n[6] == "1" };
+                var piece = new Litter { number = litter.Count, picture = "Litter" + litter.Count, w = w, h = h, x = int.Parse(n[4]) + w / 2f, y = int.Parse(n[5]) + h / 2f, swims = n.Length > 6 && n[6] == "1" };
                 piece.ground = n.Length > 7 ? int.Parse(n[7]) : piece.y + h / 2f;
                 pictures[piece.picture] = Sprite.Create(sheet.texture, new Rect(int.Parse(n[0]), sheet.texture.height - int.Parse(n[1]) - h, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 if (greySheet != null) pictures[piece.picture + "_Grey"] = Sprite.Create(greySheet.texture, new Rect(int.Parse(n[0]), greySheet.texture.height - int.Parse(n[1]) - h, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
                 float dx = (piece.x - TX) / 1000f, dy = (piece.y - Ground) / 420f;
-                piece.start = start + (end - start - 0.6f) * Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
+                piece.start = start + Mathf.Max(0f, end - start - 1f) * Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
                 litter.Add(piece);
+                bool level4 = n.Length > 7;                                     // its pieces are bigger, and some are painted together with the soil
+                piece.soil = level4 && piece.ground <= 0f;
+                piece.heap = piece.soil || (level4 ? w >= 150f || h > 200f : w > 100f);
+                if (!piece.heap && Mathf.Max(w, h) <= (level4 ? 155f : 60f)) scraps.Add(piece);
             }
         }
 
         protected void AllGarbage(float t) { AllGarbage(t, Color.white); }
-        protected void AllGarbage(float t, Color light) { foreach (var piece in litter) Garbage(piece, t, light); }
+        protected void AllGarbage(float t, Color light)
+        {
+            foreach (var piece in litter) Garbage(piece, t, light);
+            foreach (var piece in litter) Stars(piece, t);
+        }
 
         protected float garbageColour = 1f;                         // 0 = grey (needs a grey sheet, see LoadGarbage), 1 = its own colours
 
-        // one piece of garbage: a small pop, then it gets smaller, goes up a little and is gone
-        // with the same small gold sparkles that Home plays when a decoration is removed.
+        const float Flight = 1.35f;                                 // how long the wind carries one piece
+
+        static float Random01(int n) { return Mathf.Repeat(Mathf.Sin(n * 12.9898f) * 43758.5453f, 1f); }
+
+        // the way of one piece in the wind: to the right and up, a little different for each one. u: 0 = on the ground, 1 = gone
+        static Vector2 InTheWind(float x, float y, int seed, float u)
+        {
+            float a = Random01(seed + 1), b = Random01(seed + 41);
+            return new Vector2(x + (170f + 150f * a) * Mathf.Pow(u, 1.7f), y - (70f + 90f * b) * Mathf.Pow(u, 1.2f) - 14f * Mathf.Sin(u * 8f + a * 6f) * u);
+        }
+
+        // grey, and its colour on top of it
+        void Piece(Litter g, float x, float y, float w, float h, float turn, float alpha, Color light)
+        {
+            for (int layer = garbageColour < 1f ? 0 : 1; layer < 2; layer++)
+            {
+                if (layer == 1 && garbageColour <= 0f) break;
+                var r = Next(layer == 0 ? g.picture + "_Grey" : g.picture);
+                Place(r, x, y, w, h, turn);
+                r.color = new Color(light.r, light.g, light.b, alpha * (layer == 0 ? 1f : garbageColour));
+            }
+        }
+
+        // the wind takes one piece: it turns, gets a little smaller and fades away
+        void Blow(Litter g, float x, float y, float bigger, int seed, float t, float start, Color light)
+        {
+            float u = (t - start) / Flight;
+            if (u <= 0f || u >= 1f) return;
+            float a = Random01(seed + 1), size = bigger * (1f - 0.25f * Ease(u, 0.3f, 1f));
+            var p = InTheWind(x, y, seed, u);
+            float turn = -(40f + 90f * a) * Mathf.Pow(u, 1.4f) + 14f * Mathf.Sin(u * 9f + a * 6f) * u;
+            Piece(g, p.x, p.y, g.w * size, g.h * size, turn, 1f - Ease(u, 0.45f, 1f), light);
+        }
+
+        // The garbage flies away with the wind. A small piece goes as it is. A big heap sinks down while small pieces fly off it.
         void Garbage(Litter g, float t, Color light)
         {
-            float u = Part(t, g.start, g.start + (g.w > 100f ? 0.6f : 0.45f));
-            if (u < 1f)
+            float swim = g.swims ? Mathf.Sin(t * 1.7f + g.x * 0.05f) : 0f;
+            if (t <= g.start)
             {
-                float size = 1f + 0.16f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(u / 0.4f)), left = 1f - Smooth(Part(u, 0.3f, 1f));
-                float swim = g.swims ? Mathf.Sin(t * 1.7f + g.x * 0.05f) : 0f;
-                for (int layer = garbageColour < 1f ? 0 : 1; layer < 2; layer++)       // grey, and its colour on top of it
-                {
-                    if (layer == 1 && garbageColour <= 0f) break;
-                    var r = Next(layer == 0 ? g.picture + "_Grey" : g.picture);
-                    Place(r, g.x + 2f * swim, g.y + 3f * swim - 26f * (1f - left), g.w * size * left, g.h * size * left, 14f * (1f - left) + 4f * swim);
-                    r.color = new Color(light.r, light.g, light.b, Mathf.Min(1f, left * 1.6f) * (layer == 0 ? 1f : garbageColour));
-                }
+                Piece(g, g.x + 2f * swim, g.y + 3f * swim, g.w, g.h, 4f * swim, 1f, light);
+                return;
             }
-            // Same timing and motion as Home's deco removal sparkles: small stars drift up and twinkle.
-            int count = g.w > 100f ? 8 : 5;
+            if (!g.heap || scraps.Count == 0)
+            {
+                Blow(g, g.x + 2f * swim, g.y + 3f * swim, 1f, g.number, t, g.start, light);
+                return;
+            }
+            float left = 1f - Ease(t, g.start, g.start + 1f);
+            if (left > 0f)
+            {
+                float flat = g.soil ? 1f : left, h = g.h * (0.35f + 0.65f * flat);           // the soil only fades
+                Piece(g, g.x + 2f * swim, g.y + g.h / 2f - h / 2f + 3f * swim, g.w * (0.8f + 0.2f * flat), h, 0f, Mathf.Min(1f, left * 1.5f), light);
+            }
+            int count = g.soil ? (int)(g.w / 60f) : Mathf.Clamp((int)(g.w * g.h / 2200f), 6, 16);
             for (int i = 0; i < count; i++)
             {
-                float start = g.start + 0.10f + (i % 3) * 0.06f;
-                float life = 0.8f + (i % 4) * 0.12f;
-                float k = (t - start) / life;
+                int seed = g.number * 31 + i * 3;
+                float side = (Random01(seed + 5) - 0.5f) * 0.75f;                // from the whole heap: high in the middle, low at the sides
+                float y = g.y + g.h * (0.45f - 0.8f * Random01(seed + 9) * (1f - Mathf.Abs(side) * 1.6f));
+                var scrap = scraps[(g.number * 5 + i * 7) % scraps.Count];
+                Blow(scrap, g.x + side * g.w, y, Mathf.Min(1.25f, 58f / Mathf.Max(scrap.w, scrap.h)), seed, t, g.start + 0.75f * i / count, light);
+            }
+        }
+
+        // the gold stars of Home stay behind on the way of the garbage, float up and twinkle
+        void Stars(Litter g, float t)
+        {
+            if (t <= g.start || t > g.start + Flight + 1.4f) return;
+            int count = g.heap && g.w > 100f ? Mathf.Clamp((int)(g.w / 9f), 8, 26) : 4;
+            for (int i = 0; i < count; i++)
+            {
+                float way = 0.15f + 0.8f * i / count, a = Random01(g.number * 7 + i + 3), b = Random01(g.number * 5 + i + 90);
+                float k = (t - g.start - way * Flight) / (0.8f + 0.6f * a);
                 if (k <= 0f || k >= 1f) continue;
-
-                float twinkle = 0.72f + 0.28f * Mathf.Sin((t + i) * 13f);
-                float angle = i * 2.399f + g.x * 0.011f;
-                float fromX = g.x + Mathf.Cos(angle) * Mathf.Min(g.w * 0.28f, 28f);
-                float fromY = g.y + Mathf.Sin(angle) * Mathf.Min(g.h * 0.24f, 22f);
-                float rise = 1f - (1f - k) * (1f - k);
-                float px = fromX + Mathf.Sin(angle * 1.7f) * 18f * rise;
-                float py = fromY - (45f + (i % 3) * 18f) * rise;
-                float size = (14f + (i % 3) * 5f) * (0.6f + 0.4f * Mathf.Sin(k * Mathf.PI) * twinkle);
-                float alpha = Mathf.Sin(k * Mathf.PI) * twinkle;
-
+                float twinkle = 0.72f + 0.28f * Mathf.Sin((t + i) * 13f), rise = 1f - (1f - k) * (1f - k), shine = Mathf.Sin(k * Mathf.PI);
+                var p = InTheWind(g.x, g.y, g.number, way);
+                p.x += (a - 0.5f) * Mathf.Max(36f, g.w * 0.8f) + 20f * rise;
+                p.y += (b - 0.5f) * Mathf.Max(30f, g.h * 0.8f) - (45f + 60f * b) * rise;
+                float size = (22f + 20f * a) * (0.6f + 0.4f * shine) * twinkle;
                 var r = Next("Gold_Sparkle");
-                Place(r, px, py, size, size, 0f);
-                r.transform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 55f * k);
-                r.color = new Color(1f, 1f, 1f, alpha);
+                Place(r, p.x, p.y, size, size, (b - 0.5f) * 120f * k);
+                r.color = new Color(1f, 1f, 1f, Mathf.Min(1f, 1.5f * shine) * twinkle);
             }
         }
 
@@ -266,6 +318,7 @@ namespace EcoQuest
             }
             for (; k < stones.Length; k++)
                 if (lies(stones[k])) StoneOnGround(PortalStones.All[stones[k]], colour, light);
+            foreach (var piece in litter) Stars(piece, t);
         }
 
         // the middle of the portal, and one unit of the Ending in pixels of this picture
