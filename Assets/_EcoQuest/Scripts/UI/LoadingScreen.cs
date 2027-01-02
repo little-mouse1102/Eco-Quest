@@ -79,7 +79,7 @@ namespace EcoQuest
         public float tayinFps = 20f;
         public SpriteRenderer ashi;
         public Sprite[] ashiFrames;
-        public float ashiFps = 6f;
+        public float ashiFps = 10f;   // 6 frames at 10 fps = one 0.6s cycle, matching Tayin (12 frames at 20 fps).
 
         [Header("UI")]
         public RectTransform barFill;
@@ -321,9 +321,9 @@ namespace EcoQuest
             {
                 int f = (int)(t * ashiFps) % ashiFrames.Length;
                 ashi.sprite = ashiFrames[f];
-                float inStep = (t * ashiFps) % 1f;                              // 0..1 inside this picture
-                float lift = f % 2 == 1 ? Mathf.Sin(inStep * Mathf.PI) : 0f;  // up a little while the legs pass
-                ashi.transform.localPosition = ashiBase + Vector3.up * lift * 0.07f;
+                // The six WalkCycle frames already contain the foot rise. Moving the
+                // whole dog between frames made the new loop look bouncy.
+                ashi.transform.localPosition = ashiBase;
             }
             if (loadingText != null)
                 loadingText.text = "Loading" + new string('.', 1 + (int)(t * 2.5f) % 3);
