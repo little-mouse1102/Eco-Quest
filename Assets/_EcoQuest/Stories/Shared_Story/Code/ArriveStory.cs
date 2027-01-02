@@ -31,6 +31,8 @@ namespace EcoQuest
 
         protected override float End { get { return 14.8f; } }
         protected const float ColourStart = 7.5f, ColourEnd = 10.1f;    // the colour spreads
+        public const float WalkStart = .35f, WalkEnd = 3.45f;
+        public const int WalkContactA = 3, WalkContactB = 9;
 
         Bubble thinking, woof;
         protected Bubble first, second, last;                           // the words of this story
@@ -63,6 +65,16 @@ namespace EcoQuest
             }
         }
 
+        // The walk picture advances once every 27 * 0.64 pixels. The frames 3 and 9 are the
+        // two foot contacts; TownLevel1Sound uses WalkFrameAt so the step sound follows them.
+        public static int WalkFrameAt(float t, float targetX = 915f)
+        {
+            float u = Part(t, WalkStart, WalkEnd);
+            float way = (u < .86f ? u : .86f + (u - .86f) * (1f - .45f * (u - .86f) / .14f)) / .937f;
+            float girl = Mathf.Lerp(-60f, targetX, way);
+            return Mathf.FloorToInt((girl + 200f) / (27f * .64f)) % 12;
+        }
+
         // ---------- the story ----------
 
         protected override void Draw(float t)
@@ -74,10 +86,10 @@ namespace EcoQuest
             if (turn < 0.5f)
             {
                 // 1. they walk in, and slow down a little at the end
-                float u = Part(t, 0.35f, 3.45f);
+                float u = Part(t, WalkStart, WalkEnd);
                 float way = (u < 0.86f ? u : 0.86f + (u - 0.86f) * (1f - 0.45f * (u - 0.86f) / 0.14f)) / 0.937f;
                 float girl = Mathf.Lerp(-60f, TX, way), dog = girl + AX - TX + 64f * Size * (1f - Ease(u, 0.55f, 1f));   // Ashi walks a little in front
-                int step = u < 1f ? Mathf.FloorToInt((girl + 200f) / (27f * Size)) % 12 : 0;
+                int step = u < 1f ? WalkFrameAt(t, TX) : 0;
                 int paw = Mathf.FloorToInt((dog + 200f) / (15f * Size)) % 16;
                 Shadow(girl, Ground - 1f, 210f * Size, 1f);
                 Shadow(dog, Ground, 200f * Size, 1f);

@@ -19,6 +19,7 @@ namespace EcoQuest
         AudioSource sea, gulls, wind, birds, music;
         AudioSource feet, magic, sparkle, bark, splash, wash, meteor, stones, portalOut, bigJump;
         AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, cheerFx;
+        AudioSource colorWhooshFx, trashPopFx, lifeBellsFx;
         float previous = -10f, voiceUntil = -1f;
         bool ready;
         int triggeredCues;
@@ -133,7 +134,7 @@ namespace EcoQuest
                 Hop(9.3f, .46f); Hop(9.95f, .46f); Hop(10.7f, .46f);
                 Hop(9.45f, .36f, true); Hop(10.1f, .36f, true); Hop(10.8f, .34f, true);
 
-                Add(5.4f, Kind.Grow, .8f); Add(8f, Kind.Grow, .35f, 1.08f); Add(10.4f, Kind.Grow, .3f, 1.12f);
+                Add(5.4f, Kind.Grow, .80f, 1.00f); Add(8f, Kind.Grow, .96f, 1.08f); Add(10.4f, Kind.Grow, 1.12f, 1.16f);
 
                 Vanish("After_Level3_Story/Beach_Litter_Places", 820f, 935f, 3f, 1.4f);
 
@@ -168,7 +169,7 @@ namespace EcoQuest
             Hop(22.8f, .32f, true);
             Hop(24.6f, .3f, true);
 
-            Add(12.1f, Kind.Grow, .85f); Add(13.6f, Kind.Grow, .4f, 1.06f); Add(15.2f, Kind.Grow, .3f, 1.1f);
+            Add(12.1f, Kind.Grow, .85f, 1.00f); Add(13.6f, Kind.Grow, 1.00f, 1.08f); Add(15.2f, Kind.Grow, 1.15f, 1.16f);
 
             Vanish("After_Level4_Story/Portal_Litter_Places", 882f, 985f, 3f, 1.4f);
         }
@@ -188,8 +189,8 @@ namespace EcoQuest
                 case Kind.Woohoo: source = cheerFx; clip = clips.woohoo; break;
                 case Kind.Wow: source = cheerFx; clip = clips.wow; break;
                 case Kind.Aww: source = voiceFx; clip = clips.softAww; break;
-                case Kind.Vanish: source = vanishFx; clip = clips.bubble; break;
-                case Kind.Grow: source = growthFx; clip = clips.grow; break;
+                case Kind.Vanish: source = trashPopFx; clip = clips.trashPop; break;
+                case Kind.Grow: source = lifeBellsFx; clip = clips.lifeBells; break;
                 case Kind.Wash: source = wash; clip = clips.wash; break;
                 case Kind.Splash: source = splash; clip = clips.splash; break;
                 default: source = clothFx; clip = clips.softStep; break;
@@ -247,6 +248,9 @@ namespace EcoQuest
             vanishFx = Source(clips.disappear, false);
             growthFx = Source(clips.grow, false);
             clothFx = Source(clips.softStep, false);
+            colorWhooshFx = Source(clips.colorWhoosh, false);
+            trashPopFx = Source(clips.trashPop, false);
+            lifeBellsFx = Source(clips.lifeBells, false);
 
             MakeEvents();
         }
@@ -329,6 +333,9 @@ namespace EcoQuest
             vanishFx.volume = .18f * otherFade; growthFx.volume = .10f * otherFade;
             clothFx.volume = .12f * otherFade;
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
+            colorWhooshFx.pitch = After ? 1f : .82f;
+            colorWhooshFx.volume = (After ? .18f : .12f) * otherFade; trashPopFx.volume = .18f * otherFade;
+            lifeBellsFx.volume = .24f * otherFade;
             splash.volume = .34f * otherFade; wash.volume = .30f * otherFade;
             meteor.volume = .30f * otherFade; stones.volume = .22f * otherFade;
             // The portal recording swells about two seconds in, directly under the worlds-connected line.
@@ -351,21 +358,19 @@ namespace EcoQuest
             {
                 if (scene == StoryScene.BeachBefore)
                 {
-                    if (Cross(t, 7.5f)) Cue(magic);
-                    if (Cross(t, 10.1f)) Cue(sparkle);
+                    if (Cross(t, 7.5f)) Cue(colorWhooshFx);
                     if (Cross(t, woof)) Cue(bark);
                 }
                 else if (scene == StoryScene.BeachAfter)
                 {
                     if (Cross(t, 2.8f)) Cue(magic);
-                    if (Cross(t, 7.9f)) Cue(sparkle);          // the clean sea starts to shine
+                    if (Cross(t, 7.9f)) Cue(colorWhooshFx);     // the clean sea starts to shine
                     if (Cross(t, woof)) Cue(bark);
                 }
                 else if (scene == StoryScene.PortalBefore)
                 {
                     // The heart only floats here: no extra glints without a matching visual change.
-                    if (Cross(t, 7.5f)) Cue(magic);
-                    if (Cross(t, 10.1f)) Cue(sparkle);
+                    if (Cross(t, 7.5f)) Cue(colorWhooshFx);
                     if (Cross(t, woof)) Cue(bark);
                 }
                 else
@@ -380,7 +385,7 @@ namespace EcoQuest
                     if (Cross(t, 8.65f)) Cue(meteor);
                     // her power is back, the colour returns
                     if (Cross(t, 11.9f)) Cue(magic);
-                    if (Cross(t, 12f)) Cue(sparkle);
+                    if (Cross(t, 12f)) Cue(colorWhooshFx);
                     // the stones fly up and make the portal again
                     if (Cross(t, 14.4f)) Cue(stones);
                     if (Cross(t, 16.4f)) Cue(sparkle);

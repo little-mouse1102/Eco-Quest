@@ -20,6 +20,7 @@ namespace EcoQuest
         public AudioClip portalBeforeMusic, portalAfterMusic;
         // the same action clips as Level 1 and Level 2
         public AudioClip softStep, jump, disappear, bubble, hmm, oh, grow, magic, sparkle, bark;
+        public AudioClip colorWhoosh, trashPop, lifeBells;
         // the light, happy voice of the first line in the after-story (Audio/StoryAfter/AfterYipee.mp3)
         public AudioClip cheer;
         // Quiet girl sigh for the first before-story line; shared with Before Level 2.

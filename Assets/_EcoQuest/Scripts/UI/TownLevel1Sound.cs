@@ -10,6 +10,7 @@ namespace EcoQuest
         public bool after;
         TownLevel1SoundBank clips;
         AudioSource birds, leaves, feet, magic, sparkle, bark, music;
+        AudioSource colorWhooshFx, trashPopFx, lifeBellsFx;
         float previous = -10f;
         bool ready;
         AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx;
@@ -23,6 +24,7 @@ namespace EcoQuest
             { time=t; kind=k; gain=g; pitch=p; pan=stereo; }
         }
         readonly List<Event> events = new List<Event>();
+        readonly List<float> walkContacts = new List<float>();
         void Add(float time, Kind kind, float gain=1f, float pitch=1f, float pan=0f)
         { events.Add(new Event(time, kind, gain, pitch, pan)); }
         void Jump(float time, float duration, bool dog=false)
@@ -51,7 +53,7 @@ namespace EcoQuest
             Jump(8.5f,.46f); Jump(9.15f,.46f); Jump(9.95f,.46f);
             Jump(6.35f,.32f,true); Jump(6.75f,.3f,true); Jump(8.65f,.36f,true);
             Jump(9.3f,.36f,true); Jump(10.05f,.34f,true);
-            Add(7.5f,Kind.Grow,.8f); Add(9f,Kind.Grow,.35f,1.08f);
+            Add(7.5f,Kind.Grow,.8f); Add(9f,Kind.Grow,.98f,1.10f);
             // Use the same distance-based start times as TownStory.LoadGarbage.
             var places=Resources.Load<TextAsset>("After_Level1_Story/Town_Litter_Places");
             var times=new List<Vector2>();
@@ -72,6 +74,20 @@ namespace EcoQuest
             foreach(var at in times) if(at.x-last>=.10f)
             { Add(at.x,Kind.Vanish,.52f,1.18f+(at.x-3f)*.07f,at.y); last=at.x; }
         }
+        // Find the exact moments the walk picture enters its two contact frames (3 and 9).
+        // This uses the same frame function as ArriveStory.Draw, so the feet audio cannot drift.
+        void MakeWalkContacts()
+        {
+            walkContacts.Clear();
+            int last = -1;
+            for (float t = ArriveStory.WalkStart; t <= ArriveStory.WalkEnd; t += .002f)
+            {
+                int frame = ArriveStory.WalkFrameAt(t);
+                if (frame != last && (frame == ArriveStory.WalkContactA || frame == ArriveStory.WalkContactB))
+                    walkContacts.Add(t);
+                last = frame;
+            }
+        }
         void PlayEvent(Event e,float t)
         {
             AudioSource source; AudioClip clip;
@@ -82,8 +98,8 @@ namespace EcoQuest
                 case Kind.Bubble: source=bubbleFx;clip=clips.bubble;break;
                 case Kind.Hmm: source=voiceFx;clip=clips.hmm;break;
                 case Kind.Oh: source=voiceFx;clip=clips.oh;break;
-                case Kind.Vanish: source=vanishFx;clip=clips.bubble;break;
-                case Kind.Grow: source=growthFx;clip=clips.grow;break;
+                case Kind.Vanish: source=trashPopFx;clip=clips.trashPop;break;
+                case Kind.Grow: source=lifeBellsFx;clip=clips.lifeBells;break;
                 default: source=clothFx;clip=clips.softStep;break;
             }
             if(clip==null)return;
@@ -108,11 +124,14 @@ namespace EcoQuest
             birds = Source(clips.birds, true); leaves = Source(clips.leaves, true);
             feet = Source(clips.softStep, false); magic = Source(clips.magic, false);
             sparkle = Source(clips.sparkle, false); bark = Source(clips.bark, false);
+            colorWhooshFx = Source(clips.colorWhoosh, false); trashPopFx = Source(clips.trashPop, false);
+            lifeBellsFx = Source(clips.lifeBells, false);
             music = Source(after ? clips.afterMusic : clips.beforeMusic, true);
             jumpFx=Source(clips.jump,false); landingFx=Source(clips.softStep,false);
             bubbleFx=Source(clips.bubble,false); voiceFx=Source(clips.hmm,false);
             vanishFx=Source(clips.disappear,false); growthFx=Source(clips.grow,false); clothFx=Source(clips.softStep,false);
             MakeEvents();
+            MakeWalkContacts();
         }
         bool Cross(float t, float cue) { return previous < cue && t >= cue; }
         static float Ramp(float t, float a, float b) { return Mathf.InverseLerp(a, b, t); }
@@ -140,9 +159,9 @@ namespace EcoQuest
             // Individual, normalized foley hits follow the visible walk-in; no trailing loop.
             feet.volume = .30f * otherFade;
             if (!after && leaving < 0f)
-                for (int i = 0; i < 10; i++)
-                    if (Cross(t, .43f + i * .30f))
-                    { feet.pitch = i % 2 == 0 ? 1f : .97f; Cue(feet); }
+                foreach (float at in walkContacts)
+                    if (Cross(t, at))
+                    { feet.pitch = Mathf.RoundToInt(at * 10f) % 2 == 0 ? 1f : .97f; Cue(feet); }
             if ((after || t >= 3.45f || leaving >= 0f) && feet.isPlaying) feet.Stop();
             bool speaking=t<voiceUntil;
             Bed(music, (after ? .19f : .18f) * (speaking ? .58f : 1f) * GameSettings.Music * otherFade);
@@ -151,11 +170,14 @@ namespace EcoQuest
             vanishFx.volume=.18f*otherFade;growthFx.volume=.10f*otherFade;clothFx.volume=.12f*otherFade;
             if(leaving<0f) foreach(var e in events) if(Cross(t,e.time)) PlayEvent(e,t);
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
+            colorWhooshFx.pitch = after ? 1f : .82f;
+            colorWhooshFx.volume = (after ? .18f : .12f) * otherFade; trashPopFx.volume = .18f * otherFade;
+            lifeBellsFx.volume = .24f * otherFade;
             bark.volume = .20f * fade * (1f - Ramp(t, woof + .45f, woof + .8f));
             if (leaving < 0f)
             {
-                if (Cross(t, after ? 2.8f : 7.5f)) Cue(magic);
-                if (Cross(t, after ? 5.7f : 10.1f)) Cue(sparkle);
+                if (after && Cross(t, 2.8f)) Cue(magic);
+                if (Cross(t, after ? 5.7f : 7.5f)) Cue(colorWhooshFx);
                 if (Cross(t, woof)) Cue(bark);
             }
             if(leaving>=0f && fade<=.0001f)

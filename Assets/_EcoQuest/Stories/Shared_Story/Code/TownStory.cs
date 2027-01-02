@@ -53,6 +53,8 @@ namespace EcoQuest
             Time.timeScale = 1f;
             GameSettings.Apply();
             foreach (var n in new[] { "Shadow", "Smoke", "Glow", "Vignette", "White", "Skip" }) Share("Shared_Story", "Story_" + n);
+            // The after-stories use the same gold sparkle that Home uses when a decoration is removed.
+            Share("HomeGarden", "Gold_Sparkle");
             LoadPictures();
 
             cam = Camera.main;
@@ -160,7 +162,8 @@ namespace EcoQuest
 
         protected float garbageColour = 1f;                         // 0 = grey (needs a grey sheet, see LoadGarbage), 1 = its own colours
 
-        // one piece of garbage: a small pop, then it gets smaller, goes up a little and is gone with a star
+        // one piece of garbage: a small pop, then it gets smaller, goes up a little and is gone
+        // with the same small gold sparkles that Home plays when a decoration is removed.
         void Garbage(Litter g, float t, Color light)
         {
             float u = Part(t, g.start, g.start + (g.w > 100f ? 0.6f : 0.45f));
@@ -176,15 +179,30 @@ namespace EcoQuest
                     r.color = new Color(light.r, light.g, light.b, Mathf.Min(1f, left * 1.6f) * (layer == 0 ? 1f : garbageColour));
                 }
             }
-            float s = Part(t, g.start + 0.15f, g.start + 0.8f);
-            if (s <= 0f || s >= 1f) return;
-            float shine = Mathf.Sin(Mathf.PI * s), big = Mathf.Clamp(g.w * 0.8f, 26f, 90f);
-            if (g.w > 100f)
+            // Same timing and motion as Home's deco removal sparkles: small stars drift up and twinkle.
+            int count = g.w > 100f ? 8 : 5;
+            for (int i = 0; i < count; i++)
             {
-                Glow(g.x, g.y, g.w * 1.5f, 0.55f * shine);
-                for (int i = 0; i < 4; i++) Star(g.x + g.w * 0.34f * Mathf.Cos(i * 1.7f + 0.6f), g.y + g.h * 0.32f * Mathf.Sin(i * 1.7f + 0.6f) - 30f * s, big * (0.45f + 0.15f * i % 0.4f), shine, 40f * s);
+                float start = g.start + 0.10f + (i % 3) * 0.06f;
+                float life = 0.8f + (i % 4) * 0.12f;
+                float k = (t - start) / life;
+                if (k <= 0f || k >= 1f) continue;
+
+                float twinkle = 0.72f + 0.28f * Mathf.Sin((t + i) * 13f);
+                float angle = i * 2.399f + g.x * 0.011f;
+                float fromX = g.x + Mathf.Cos(angle) * Mathf.Min(g.w * 0.28f, 28f);
+                float fromY = g.y + Mathf.Sin(angle) * Mathf.Min(g.h * 0.24f, 22f);
+                float rise = 1f - (1f - k) * (1f - k);
+                float px = fromX + Mathf.Sin(angle * 1.7f) * 18f * rise;
+                float py = fromY - (45f + (i % 3) * 18f) * rise;
+                float size = (14f + (i % 3) * 5f) * (0.6f + 0.4f * Mathf.Sin(k * Mathf.PI) * twinkle);
+                float alpha = Mathf.Sin(k * Mathf.PI) * twinkle;
+
+                var r = Next("Gold_Sparkle");
+                Place(r, px, py, size, size, 0f);
+                r.transform.localRotation = Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 55f * k);
+                r.color = new Color(1f, 1f, 1f, alpha);
             }
-            else Star(g.x, g.y - 26f * s, big, shine, 40f * s);
         }
 
         protected void Star(float x, float y, float size, float shine, float turn)

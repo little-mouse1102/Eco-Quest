@@ -33,5 +33,8 @@ MonoBehaviour:
   grow: {fileID: 8300000, guid: 1b530f97759d60f42b1a84f4a8722ab9, type: 3}
   magic: {fileID: 8300000, guid: 8554e37c036dd4f41b499bddd2a8726e, type: 3}
   sparkle: {fileID: 8300000, guid: 16f7efc1288671d4f90b5882c353e779, type: 3}
+  colorWhoosh: {fileID: 8300000, guid: 94101a1204624858a619c1054db7d407, type: 3}
+  trashPop: {fileID: 8300000, guid: 47750cec9c214013a9cd5782f7e5c279, type: 3}
+  lifeBells: {fileID: 8300000, guid: c93c17d5399044a4822c95b9029e874d, type: 3}
   bark: {fileID: 8300000, guid: 06697701c97a9b34ab6882625a53b6cf, type: 3}
   cheer: {fileID: 8300000, guid: 1217c6a42a294af4a79618ef663fac9a, type: 3}

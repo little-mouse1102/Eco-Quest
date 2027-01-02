@@ -13,6 +13,7 @@ namespace EcoQuest
 
         ParkLevel2SoundBank clips;
         AudioSource wind, fountain, splash, birds, leaves, feet, magic, sparkle, bark, music;
+        AudioSource colorWhooshFx, trashPopFx, lifeBellsFx;
         AudioSource jumpFx, landingFx, bubbleFx, voiceFx, vanishFx, growthFx, clothFx, dialogueFx, cheerFx;
         float previous = -10f;
         float voiceUntil = -1f;
@@ -73,7 +74,7 @@ namespace EcoQuest
             Hop(7.25f, .32f, true); Hop(7.65f, .3f, true);
             Hop(9.65f, .36f, true); Hop(10.3f, .36f, true); Hop(11.05f, .34f, true);
 
-            Add(5.4f, Kind.Grow, .8f); Add(8f, Kind.Grow, .35f, 1.08f); Add(10.4f, Kind.Grow, .3f, 1.12f);
+            Add(5.4f, Kind.Grow, .80f, 1.00f); Add(8f, Kind.Grow, .96f, 1.08f); Add(10.4f, Kind.Grow, 1.12f, 1.16f);
 
             // Use the same distance-based start times as TownStory.LoadGarbage (TX 735, start 3.0, span 1.4).
             var places = Resources.Load<TextAsset>("After_Level2_Story/Park_Litter_Places");
@@ -117,8 +118,8 @@ namespace EcoQuest
                 case Kind.Concern: source = voiceFx; clip = clips.concern; break;
                 case Kind.Encourage: source = dialogueFx; clip = clips.encourage; break;
                 case Kind.Happy: source = voiceFx; clip = clips.happy; break;
-                case Kind.Vanish: source = vanishFx; clip = clips.bubble; break;
-                case Kind.Grow: source = growthFx; clip = clips.grow; break;
+                case Kind.Vanish: source = trashPopFx; clip = clips.trashPop; break;
+                case Kind.Grow: source = lifeBellsFx; clip = clips.lifeBells; break;
                 default: source = clothFx; clip = clips.softStep; break;
             }
             if (clip == null) return;
@@ -152,6 +153,9 @@ namespace EcoQuest
             feet = Source(clips.softStep, false);
             magic = Source(clips.magic, false);
             sparkle = Source(clips.sparkle, false);
+            colorWhooshFx = Source(clips.colorWhoosh, false);
+            trashPopFx = Source(clips.trashPop, false);
+            lifeBellsFx = Source(clips.lifeBells, false);
             bark = Source(clips.bark, false);
             music = Source(after ? clips.afterMusic : clips.beforeMusic, true);
 
@@ -223,6 +227,9 @@ namespace EcoQuest
                     if (Cross(t, e.time)) PlayEvent(e, t);
 
             magic.volume = .13f * otherFade; sparkle.volume = .18f * otherFade;
+            colorWhooshFx.pitch = after ? 1f : .82f;
+            colorWhooshFx.volume = (after ? .18f : .12f) * otherFade; trashPopFx.volume = .18f * otherFade;
+            lifeBellsFx.volume = .24f * otherFade;
             splash.volume = .30f * otherFade;
             // After uses the same recording and fade window as the other after-stories, slightly louder.
             bark.volume = (after ? .54f : .34f) * fade *
@@ -231,8 +238,8 @@ namespace EcoQuest
 
             if (leaving < 0f)
             {
-                if (Cross(t, after ? 2.8f : 7.5f)) Cue(magic);
-                if (Cross(t, after ? 5.6f : 10.1f)) Cue(sparkle);
+                if (after && Cross(t, 2.8f)) Cue(magic);
+                if (Cross(t, after ? 5.6f : 7.5f)) Cue(colorWhooshFx);
                 if (after && Cross(t, 6.9f)) Cue(splash);
                 if (Cross(t, woof)) Cue(bark);
             }
