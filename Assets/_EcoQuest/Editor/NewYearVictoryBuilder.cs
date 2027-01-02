@@ -87,6 +87,8 @@ namespace EcoQuest.EditorTools
             scaler.referenceResolution = new Vector2(1810f, 1280f);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var page = root.AddComponent<NewYearVictory>();
+            page.finaleMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/SnowlightFinale.wav");
+            page.finaleEffects = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/SnowlightFireworks.wav");
 
             // places are from the middle of the page, 1810 x 1280
             page.sky = Picture(root.transform, "Sky", Art + "Sky.png", 0f, 0f, 3000f, 1600f);

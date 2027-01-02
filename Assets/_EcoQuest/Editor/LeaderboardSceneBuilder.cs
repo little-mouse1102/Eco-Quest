@@ -29,6 +29,14 @@ namespace EcoQuest
             scaler.referenceResolution = new Vector2(1810, 1280);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var page = root.AddComponent<LeaderboardScene>();
+            page.rocketSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/DistantRocket.wav");
+            page.burstSound = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/DistantBurst.wav");
+            page.podiumChimes = new AudioClip[]
+            {
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/PodiumGold.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/PodiumSilver.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_EcoQuest/Audio/NewYearVictory/PodiumBronze.wav"),
+            };
             // Use the same sprite references as Profile, including the two default portraits.
             var home = EditorSceneManager.OpenScene("Assets/_EcoQuest/Scenes/Home.unity", OpenSceneMode.Additive);
             try
