@@ -20,11 +20,13 @@ namespace EcoQuest
         public Texture flake;
         public AudioClip bark;
         public AudioClip[] podiumChimes;
-        AudioSource podiumSound;
+        AudioSource podiumSound, rankSound;
+        readonly AudioClip[] rankClips = new AudioClip[4];      // 0 = up to the fourth place or going down, 1 to 3 = reaching that step
+        float quiet = 1f;                    // the music and the fireworks are lower while the place changes
         public AudioClip rocketSound, burstSound;
         readonly AudioSource[] skySounds = new AudioSource[2];
         AudioSource musicSource;
-        public static float NextMusicTime;
+        public static AudioSource Music;     // the music of NewYear_Victory, it goes on here without a break
         int lastLaunch = -1, lastBurst = -1;
         int nextPodium;
         static readonly float[] PodiumTimes = { .55f, .95f, 1.35f };
@@ -78,7 +80,24 @@ namespace EcoQuest
         SparkSheet lights, snow, flakes;
         Image dark;
         public static bool OnTop;            // the page opens over NewYear_Victory and fades in
+        public static bool Hold;             // the page is ready but waits, unseen, until NewYear_Victory lets it in
         public const float FadeIn = .9f;
+
+        // NewYear_Victory loads these before the page opens, so the opening does not stop
+        public static readonly string[] Pictures =
+        {
+            "Leaderboard/Badge_Blue", "Leaderboard/Badge_Bronze", "Leaderboard/Badge_Gold", "Leaderboard/Badge_Silver",
+            "Leaderboard/Crown", "Leaderboard/Crown_Bronze", "Leaderboard/Crown_Silver", "Leaderboard/Down_Tag",
+            "Leaderboard/Icon_Time", "Leaderboard/Icon_Trash", "Leaderboard/List_Panel", "Leaderboard/List_Row",
+            "Leaderboard/List_Row_You", "Leaderboard/List_Snow", "Leaderboard/Ring_Bronze", "Leaderboard/Ring_Gold",
+            "Leaderboard/Ring_Plain", "Leaderboard/Ring_Silver", "Leaderboard/Say", "Leaderboard/Sit_Ashi",
+            "Leaderboard/Sit_Tayin", "Leaderboard/Snow_Seat", "Leaderboard/Step_1", "Leaderboard/Step_2", "Leaderboard/Step_3",
+            "Leaderboard/Up_Tag", "Leaderboard/You_Tag", "Victory/MaskCircle", "Victory/Btn_Green", "HomeShop/Shop_BackButton",
+        };
+        public static readonly string[] Sounds =
+        {
+            "FireworkLaunch", "FireworkPop", "Leaderboard/Rank_Move", "Leaderboard/Rank_1", "Leaderboard/Rank_2", "Leaderboard/Rank_3"
+        };
         CanvasGroup over;
         Font font;
         float clock;
@@ -92,8 +111,10 @@ namespace EcoQuest
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
 
-            // Same long track as the victory page, continuing from the victory's position.
-            var bgm = Resources.Load<AudioClip>("NewYearVictoryMusic");
+            // Same long track as the victory page. After the victory it is still playing, so it just goes on.
+            musicSource = Music;
+            Music = null;
+            var bgm = musicSource == null ? Resources.Load<AudioClip>("NewYearVictoryMusic") : null;
             if (bgm != null)
             {
                 musicSource = gameObject.AddComponent<AudioSource>();
@@ -101,10 +122,8 @@ namespace EcoQuest
                 musicSource.loop = true;
                 musicSource.playOnAwake = false;
                 musicSource.volume = .68f * GameSettings.Music;
-                musicSource.time = Mathf.Clamp(NextMusicTime, 0f, Mathf.Max(0f, bgm.length - .1f));
                 musicSource.Play();
             }
-            NextMusicTime = 0f;
 
             // Leaderboard fireworks use the same launch / burst sounds as the ending.
             var launch = Resources.Load<AudioClip>("FireworkLaunch");
@@ -118,7 +137,9 @@ namespace EcoQuest
                 over = gameObject.AddComponent<CanvasGroup>();
                 var canvas = GetComponentInParent<Canvas>();
                 if (canvas != null) canvas.sortingOrder = 1;
+                over.blocksRaycasts = !Hold;
             }
+            else Hold = false;
             OnTop = false;
             Refresh();
             Animate();
@@ -255,7 +276,12 @@ namespace EcoQuest
             // my picture comes to a step: the step gets bigger for a moment
             int near = Mathf.RoundToInt(way);
             if (near <= 3 && near != lastLit && Mathf.Abs(way - near) < .02f) lit[near - 1] = clock;
-            if (Mathf.Abs(way - near) < .02f) lastLit = near;
+            if (Mathf.Abs(way - near) < .02f)
+            {
+                // on the way up: one sound for the fourth place, then a higher one on every step
+                if (near != lastLit && near <= 4 && climbTo < climbFrom && (near < 4 || climbTo < 4)) RankSound(near == 4 ? 0 : near);
+                lastLit = near;
+            }
 
             // between two steps the two pictures change places: mine flies over, the other one goes below
             int low = Mathf.FloorToInt(way);
@@ -277,6 +303,25 @@ namespace EcoQuest
         {
             slot.root.anchoredPosition = Vector2.Lerp(FacePlace(low), FacePlace(low + 1), part) + Vector2.up * (arc * Mathf.Sin(part * Mathf.PI));
             slot.root.localScale = Vector3.one * Mathf.Lerp(low == 1 ? 1f : .85f, .85f, part);
+        }
+
+        void RankSound(int which)
+        {
+            if (rankClips[which] == null) return;
+            rankSound.Stop();                // the next one is never covered by the one before
+            rankSound.clip = rankClips[which];
+            rankSound.volume = 1f;
+            rankSound.Play();
+        }
+
+        // the music and the fireworks make room for the sounds of the move, and come back softly
+        void Duck()
+        {
+            float t = climbStart < 0f ? -1f : clock - climbStart;
+            bool busy = t > 0f && t < PopOut + moveTime + Land + 1f;
+            quiet = Mathf.MoveTowards(quiet, busy ? .3f : 1f, Time.unscaledDeltaTime * (busy ? 3f : 1f));
+            if (musicSource != null) musicSource.volume = .68f * GameSettings.Music * quiet;
+            foreach (var source in skySounds) if (source != null) source.volume = quiet;
         }
 
         // a step that my picture has just reached gets bigger for a moment
@@ -345,6 +390,10 @@ namespace EcoQuest
             voice.playOnAwake = false;
             podiumSound = gameObject.AddComponent<AudioSource>();
             podiumSound.playOnAwake = false;
+            rankSound = gameObject.AddComponent<AudioSource>();
+            rankSound.playOnAwake = false;
+            rankSound.priority = 0;
+            for (int i = 0; i < 4; i++) rankClips[i] = Resources.Load<AudioClip>("Leaderboard/Rank_" + (i == 0 ? "Move" : i.ToString()));
             for (int side = 0; side < skySounds.Length; side++)
             {
                 var source = skySounds[side] = gameObject.AddComponent<AudioSource>();
@@ -670,6 +719,13 @@ namespace EcoQuest
         // ---------- movement ----------
         void Update()
         {
+            if (Hold)                        // the portraits can come in already
+            {
+                AskFor(podium);
+                AskFor(rows);
+                return;
+            }
+            if (over != null) over.blocksRaycasts = true;
             clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
             while (nextPodium < PodiumTimes.Length && clock >= PodiumTimes[nextPodium])
             {
@@ -685,6 +741,7 @@ namespace EcoQuest
             if (keys != 0f && end > 1f)
                 scroll.content.anchoredPosition = new Vector2(0f, Mathf.Clamp(scroll.content.anchoredPosition.y + keys * 460f * Time.unscaledDeltaTime, 0f, end));
             Animate();
+            Duck();
         }
 
         void Animate()
@@ -777,6 +834,7 @@ namespace EcoQuest
                 if (done > Land)
                 {
                     moving = false;
+                    if (climbTo > climbFrom || climbTo >= 4) RankSound(0);
                     flying.root.gameObject.SetActive(false);
                     flyer.root.gameObject.SetActive(false);
                     passed.root.gameObject.SetActive(false);

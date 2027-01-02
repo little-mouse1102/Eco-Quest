@@ -161,11 +161,17 @@ namespace EcoQuest
 
         public AudioClip finaleMusic, finaleEffects;
         AudioSource score, effects;
+        const float Early = .75f;            // the leaderboard comes in this much before endTime, while the last sparks fall
+        AsyncOperation loading;              // the leaderboard, loaded and waiting
+        readonly List<Object> ready = new List<Object>();      // its pictures and sounds
+        bool opening;
 
         AudioSource PlayFinale(AudioClip clip, float gain)
         {
             if (!clip) return null;
-            var source = gameObject.AddComponent<AudioSource>();
+            var player = new GameObject(clip.name);                    // on its own, so the music can go on in the leaderboard
+            SceneManager.MoveGameObjectToScene(player, gameObject.scene);
+            var source = player.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.clip = clip;
             source.volume = gain;
@@ -179,6 +185,7 @@ namespace EcoQuest
         {
             if (!source || !source.isPlaying) return;
             source.volume = gain;
+            if (opening) return;                                       // no jump in the sound when the new page opens
             float position = clock - Begin;
             if (position >= source.clip.length) source.Stop();
             else if (Mathf.Abs(source.time - position) > .12f) source.time = position;
@@ -241,29 +248,40 @@ namespace EcoQuest
             if (newFirework != null) finaleEffects = newFirework;
             score = PlayFinale(finaleMusic, .68f * GameSettings.Music);
             effects = PlayFinale(finaleEffects, 1.25f);
-            while (clock < endTime)
-            {
-                clock += Mathf.Min(Time.unscaledDeltaTime, .05f);      // no jump after the slow first frame
-                Draw();
-                yield return null;
-            }
-            LeaderboardScene.NextMusicTime = clock - Begin;
-            score.Stop();
-            effects.Stop();
+            StartCoroutine(Prepare());
+            while (clock < fallTime - .5f) { Go(); yield return null; }
             if (!Application.CanStreamedLevelBeLoaded(nextScene))
             {
                 Debug.LogWarning("NewYear_Victory: the scene " + nextScene + " is not in the Build Settings.");
                 yield break;
             }
 
-            // The leaderboard has the same night sky. It opens on top of this page and fades in, so the screen is never empty.
+            // The leaderboard has the same night sky. It is put together unseen while the words still stand, and it
+            // fades in while their last sparks fall. So nothing stops and the screen is never empty.
+            while (loading == null || loading.progress < .9f) { Go(); yield return null; }
+            opening = true;
             var mine = new HashSet<GameObject>(gameObject.scene.GetRootGameObjects());
-            LeaderboardScene.OnTop = true;
-            var loading = SceneManager.LoadSceneAsync(nextScene, LoadSceneMode.Additive);
+            if (score != null)                                           // the same music simply goes on there
+            {
+                mine.Remove(score.gameObject);
+                score.loop = true;
+                LeaderboardScene.Music = score;
+                score = null;
+            }
+            LeaderboardScene.OnTop = LeaderboardScene.Hold = true;
+            loading.allowSceneActivation = true;
             while (!loading.isDone) { Go(); yield return null; }
             var next = SceneManager.GetSceneByName(nextScene);
-            foreach (var root in gameObject.scene.GetRootGameObjects())      // the gear and the mouse of the new page stay with it
-                if (!mine.Contains(root)) SceneManager.MoveGameObjectToScene(root, next);
+            var late = new List<Canvas>();
+            foreach (var root in gameObject.scene.GetRootGameObjects())      // the music, the gear and the mouse of the new page stay with it
+            {
+                if (mine.Contains(root)) continue;
+                SceneManager.MoveGameObjectToScene(root, next);
+                var canvas = root.GetComponent<Canvas>();
+                if (canvas == null || !canvas.enabled) continue;
+                canvas.enabled = false;                                  // the gear is shown together with the page
+                late.Add(canvas);
+            }
             foreach (var root in mine)
             {
                 if (root == null) continue;
@@ -274,8 +292,49 @@ namespace EcoQuest
                 if (ears != null) ears.enabled = false;
             }
             SceneManager.SetActiveScene(next);
-            for (float t = 0f; t < LeaderboardScene.FadeIn + .2f; t += Mathf.Min(Time.unscaledDeltaTime, .05f)) { Go(); yield return null; }
+
+            while (clock < endTime - Early) { Go(); yield return null; }
+            LeaderboardScene.Hold = false;
+            foreach (var canvas in late) if (canvas != null) canvas.enabled = true;
+            float from = clock;
+            while (clock < from + LeaderboardScene.FadeIn + .1f) { Go(); yield return null; }
+            foreach (var root in mine)                                   // nothing of this page can be seen now
+            {
+                var canvas = root != null ? root.GetComponent<Canvas>() : null;
+                if (canvas != null) canvas.enabled = false;
+            }
+            while (clock < from + 2.2f)                                  // it is removed when the three steps stand still
+            {
+                clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
+                yield return null;
+            }
             SceneManager.UnloadSceneAsync(gameObject.scene);
+        }
+
+        // Loads the leaderboard little by little while the words are written. It waits there until Start() opens it.
+        IEnumerator Prepare()
+        {
+            while (clock < 3.9f || (fromLevel && !levelGone)) yield return null;
+            foreach (string file in LeaderboardScene.Pictures)
+            {
+                var picture = Resources.LoadAsync<Sprite>(file);
+                yield return picture;
+                ready.Add(picture.asset);
+            }
+            foreach (string file in LeaderboardScene.Sounds)
+            {
+                var sound = Resources.LoadAsync<AudioClip>(file);
+                yield return sound;
+                ready.Add(sound.asset);
+            }
+            if (!Application.CanStreamedLevelBeLoaded(nextScene)) yield break;
+            loading = SceneManager.LoadSceneAsync(nextScene, LoadSceneMode.Additive);
+            loading.allowSceneActivation = false;
+        }
+
+        void OnDestroy()
+        {
+            LeaderboardScene.Hold = false;
         }
 
         void Go()
