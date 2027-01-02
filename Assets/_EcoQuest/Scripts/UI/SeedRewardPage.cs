@@ -28,6 +28,11 @@ namespace EcoQuest
         int after;
         int trophyMask;
 
+        // the sound of a seed that lands on the sign: the five seeds of one reward go up in pitch
+        const float PopVolume = .93f;
+        static readonly float[] Notes = { 1f, 1.122f, 1.26f, 1.498f, 1.682f };
+        readonly AudioSource[] pops = new AudioSource[5];
+
         public static void Show(VictoryScene source)
         {
             Transform panel = source.transform.Find("Shade/Panel");
@@ -46,6 +51,16 @@ namespace EcoQuest
         void Build()
         {
             seed = Resources.Load<Sprite>("Victory/Seed");
+            var pop = Resources.Load<AudioClip>("Victory/SeedPop");
+            for (int i = 0; i < pops.Length; i++)
+            {
+                pops[i] = gameObject.AddComponent<AudioSource>();
+                pops[i].playOnAwake = false;
+                pops[i].spatialBlend = 0f;
+                pops[i].clip = pop;
+                pops[i].pitch = Notes[i];
+                pops[i].volume = PopVolume;
+            }
             font = victory.rewardTitle != null ? victory.rewardTitle.font : null;
             if (font == null) font = Resources.Load<Font>("Settings/Fredoka-SemiBold");
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -125,13 +140,14 @@ namespace EcoQuest
                 for (int j = 0; j < 5; j++)
                 {
                     int credit = amount / 5;
-                    StartCoroutine(FlySeed(start, credit));
+                    StartCoroutine(FlySeed(start, credit, j));
                     yield return new WaitForSecondsRealtime(.115f);
                 }
                 yield return new WaitForSecondsRealtime(.72f);
             }
             shown = after;
             balance.text = shown.ToString();
+            if (victory.trophyChime != null) pops[0].PlayOneShot(victory.trophyChime, .7f);
             total.text = "+" + (after - before) + " seeds added to your collection";
             AddContinue();
         }
@@ -186,7 +202,7 @@ namespace EcoQuest
             Destroy(gameObject);
         }
 
-        IEnumerator FlySeed(Vector2 start, int credit)
+        IEnumerator FlySeed(Vector2 start, int credit, int note)
         {
             var flying = Picture(transform, "FlyingSeed", seed, start, new Vector2(43f, 43f));
             Vector2 end = WalletPlace + new Vector2(WalletSeedX, 0f);
@@ -203,6 +219,7 @@ namespace EcoQuest
             shown = Mathf.Min(after, shown + credit);
             balance.text = shown.ToString();
             pulse = 1f;
+            if (pops[note].clip != null) pops[note].Play();
         }
 
         void Update()

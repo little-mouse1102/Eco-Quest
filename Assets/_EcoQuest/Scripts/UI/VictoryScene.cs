@@ -109,16 +109,6 @@ namespace EcoQuest
         bool drumStarted;
         const float DrumStart = 1.25f, DrumFade = 0.8f, DrumVolume = 0.55f;
 
-        struct Piece
-        {
-            public RectTransform rt;
-            public float x, y, vy, phase, sway, spin;
-        }
-
-        readonly List<Piece> pieces = new List<Piece>();
-        RectTransform confettiRoot;
-        System.Random rng = new System.Random();
-        float elapsed;
         bool seedPageStarted;
         float seedPageDelay;
 
@@ -236,7 +226,6 @@ namespace EcoQuest
                 var r = (RectTransform)nextButton.transform; var p = r.anchoredPosition; p.x = 0f; r.anchoredPosition = p;
             }
 
-            BuildConfetti();
             // The seed page comes next, so there are no buttons yet. They come out after its Continue.
             if (VictoryState.SeedRewardsAvailable && VictoryState.SeedRewardAccount == PlayerProfile.AccountName)
             {
@@ -279,27 +268,6 @@ namespace EcoQuest
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-
-            if (pieces.Count > 0)
-            {
-                elapsed += dt;
-                for (int i = 0; i < pieces.Count; i++)
-                {
-                    var p = pieces[i];
-                    p.y -= p.vy * dt;
-                    float x = p.x + Mathf.Sin(elapsed * 1.3f + p.phase) * p.sway;
-                    if (p.y < -1120f)
-                    {
-                        p.y = 70f + (float)rng.NextDouble() * 200f;
-                        p.x = (float)rng.NextDouble() * 1920f;
-                        p.phase = (float)rng.NextDouble() * 6.28f;
-                    }
-                    if (p.rt == null) continue;
-                    p.rt.anchoredPosition = new Vector2(x, p.y);
-                    p.rt.localRotation = Quaternion.Euler(0f, 0f, p.phase * 57.3f + elapsed * p.spin);
-                    pieces[i] = p;
-                }
-            }
 
             if (!introStarted || anims.Count == 0) return;
             animTime += dt;
@@ -590,63 +558,5 @@ namespace EcoQuest
             const float c1 = 1.70158f, c3 = c1 + 1f;
             return 1f + c3 * Mathf.Pow(x - 1f, 3f) + c1 * Mathf.Pow(x - 1f, 2f);
         }
-
-        // ---------------------------------------------------------------- confetti
-
-        void BuildConfetti()
-        {
-            // only the Ending ribbons and flowers fall on the victory page (no shredded-paper confetti, no fireworks)
-            var ribbonList = new List<Sprite>();
-            var flowerList = new List<Sprite>();
-            var sprites = Resources.LoadAll<Sprite>("Victory");
-            if (sprites != null)
-            {
-                for (int i = 0; i < sprites.Length; i++)
-                {
-                    var sp = sprites[i];
-                    if (sp == null) continue;
-                    string n = sp.name;
-                    if (n.StartsWith("Ribbon_")) ribbonList.Add(sp);
-                    else if (n.StartsWith("Flower_")) flowerList.Add(sp);
-                }
-            }
-            if (ribbonList.Count == 0 && flowerList.Count == 0) return;
-
-            var rootGo = new GameObject("Confetti", typeof(RectTransform));
-            var shade = transform.Find("Shade");
-            rootGo.transform.SetParent(shade != null ? shade : transform, false);
-            rootGo.transform.SetAsFirstSibling();                // falls behind the board, so it never covers the words
-            confettiRoot = (RectTransform)rootGo.transform;
-            confettiRoot.anchorMin = Vector2.zero; confettiRoot.anchorMax = Vector2.one;
-            confettiRoot.offsetMin = Vector2.zero; confettiRoot.offsetMax = Vector2.zero;
-
-            // the same large ribbons and flowers as Ending, but more of them and falling faster
-            for (int i = 0; i < 14 && ribbonList.Count > 0; i++) AddFallingPiece(ribbonList[rng.Next(ribbonList.Count)], 80f, 135f, 150f, 250f, 28f, 52f, 38f);
-            for (int i = 0; i < 26 && flowerList.Count > 0; i++) AddFallingPiece(flowerList[rng.Next(flowerList.Count)], 42f, 78f, 170f, 300f, 16f, 36f, 70f);
-        }
-
-        void AddFallingPiece(Sprite sp, float minW, float maxW, float minVy, float maxVy, float minSway, float maxSway, float spinDeg)
-        {
-            if (sp == null) return;
-            var go = new GameObject("Piece" + pieces.Count, typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(confettiRoot, false);
-            var im = go.GetComponent<Image>();
-            im.sprite = sp; im.raycastTarget = false; im.preserveAspect = true;
-            var rt = im.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0.5f, 0.5f);
-            float w = Mathf.Lerp(minW, maxW, (float)rng.NextDouble());
-            rt.sizeDelta = new Vector2(w, w * sp.rect.height / sp.rect.width);
-            var p = new Piece();
-            p.rt = rt;
-            p.x = (float)rng.NextDouble() * 1920f;
-            p.y = -(float)rng.NextDouble() * 1120f;
-            p.vy = Mathf.Lerp(minVy, maxVy, (float)rng.NextDouble());
-            p.phase = (float)rng.NextDouble() * 6.28f;
-            p.sway = Mathf.Lerp(minSway, maxSway, (float)rng.NextDouble());
-            p.spin = ((float)rng.NextDouble() * 2f - 1f) * spinDeg;
-            rt.anchoredPosition = new Vector2(p.x, p.y);
-            pieces.Add(p);
-        }
-
     }
 }

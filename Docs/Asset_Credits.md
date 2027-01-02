@@ -33,6 +33,7 @@ This file lists the external visual and audio assets used in Eco Quest, together
 | MapLevelClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #2569](https://assets.mixkit.co/active_storage/sfx/2569/2569-preview.mp3) | Mixkit SFX Free | Map-level click |
 | TutorialClick.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1113](https://assets.mixkit.co/active_storage/sfx/1113/1113-preview.mp3) | Mixkit SFX Free | Tutorial / Home click |
 | UnlockNotification.wav | Sound | Mixkit (Envato) | [Mixkit SFX #253](https://assets.mixkit.co/active_storage/sfx/253/253-preview.mp3) | Mixkit SFX Free | Unlock notification |
+| SeedPop.mp3 (“bubble pop 1”) | Sound | nomentero | [freesound.org/people/nomentero/sounds/744139](https://freesound.org/people/nomentero/sounds/744139/) | CC0 1.0 | Seeds landing on the seed reward page |
 | ForestBirdsAmbience.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1210](https://assets.mixkit.co/active_storage/sfx/1210/1210-preview.mp3) | Mixkit SFX Free | Home / Map ambience |
 | VictoryDrums.wav | Sound | Mixkit (Envato) | [Mixkit SFX #555](https://assets.mixkit.co/active_storage/sfx/555/555-preview.mp3) | Mixkit SFX Free | Victory drum loop |
 | LoginWalk.wav | Sound | Mixkit (Envato) | [Mixkit SFX #1921](https://assets.mixkit.co/active_storage/sfx/1921/1921-preview.mp3) | Mixkit SFX Free | Login grass walk |
