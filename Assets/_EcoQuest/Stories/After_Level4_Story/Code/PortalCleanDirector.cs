@@ -7,7 +7,8 @@ namespace EcoQuest
     //   1. the garbage disappears
     //   2. it gets dark, and three lights fall from the sky into her hands like shooting stars: they come from the three
     //      places that she cleaned (the town, the park and the sea). Her power is back (she lost it here in the opening story)
-    //   3. she raises her hands, the same move as in the opening story: the bright colours come back
+    //   3. she raises her hands, the same move as in the opening story: the bright colours come back, and the bare trees get
+    //      their leaves, leaf by leaf
     //   4. the stones fly up around the heart and make the portal again, and the green hole opens
     //   5. Tayin jumps in, then Ashi, and it gets black. In the Ending they come out of the same portal, Tayin first again
     //
@@ -22,6 +23,7 @@ namespace EcoQuest
         const float CloseStart = 8.5f, CloseEnd = 11.6f;            // close to Tayin
         const float PowerAt = 11.9f;                                // she raises her hands
         const float GrowStart = 12.1f, GrowEnd = 16.6f;             // the grow map: ground, plants, sky
+        const float LeafStart = 14.3f, LeafEnd = 17.6f;             // the trees and the bushes get their leaves
         const float RiseStart = 14.4f, RiseEnd = 18.3f;             // the stones fly up
         const float HoleAt = 18.5f;                                 // the green hole opens
         const float TayinJump = 24.3f, AshiJump = 25.2f, JumpTime = 1.05f;
@@ -43,7 +45,7 @@ namespace EcoQuest
         // ---------- set up ----------
 
         Bubble bye, woof, back, woof2, worlds, go;
-        Layer cleanPlace;
+        Layer cleanPlace, leaves;
 
         protected override void LoadPictures()
         {
@@ -60,6 +62,10 @@ namespace EcoQuest
         {
             gameObject.AddComponent<StorySceneSound>().scene = StoryScene.PortalAfter;
             cleanPlace = NewGrowLayer("Portal_Bright", "Portal_Grow");
+            leaves = NewGrowLayer("Portal_Leaves", "Portal_Leaves_Grow");
+            leaves.picture.transform.position += Vector3.back * 0.01f;      // always on top of the meadow
+            var sway = Picture("Portal_Leaves_Sway");
+            if (leaves.material != null && sway != null) leaves.material.SetTexture("_SwayTex", sway.texture);
             LoadGarbage("After_Level4_Story", "Portal_Litter", CleanStart, CleanEnd);
         }
 
@@ -88,6 +94,12 @@ namespace EcoQuest
             LookAt(Mathf.Lerp(PX, TX + 30f, close), Mathf.Lerp(700f, 780f, close), Mathf.Lerp(1.2f - 0.2f * wide, 2f, close));
             Page("Portal_Dead", 1f);
             Grow(cleanPlace, Part(t, GrowStart, GrowEnd));
+            Grow(leaves, Part(t, LeafStart, LeafEnd));
+            if (leaves.material != null)
+            {
+                leaves.material.SetFloat("_Wind", Ease(t, LeafEnd, LeafEnd + 1.5f));        // then they move softly in the wind
+                leaves.material.SetFloat("_WindTime", t);
+            }
             Hole(t);
             float colour = 0.45f + 0.55f * Ease(t, PowerAt, PowerAt + 1.6f);                            // the stones get their power back too
             GarbageAndStones(t, colour, Color.white, i => t < Rise(i));
